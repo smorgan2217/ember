@@ -11,7 +11,7 @@ const SWATCH: Record<ThemeId, [string, string]> = {
 };
 
 /** Three theme buttons; the choice applies at once and is remembered on this device. */
-export function ThemePicker({ current }: { current: ThemeId }) {
+export function ThemePicker({ current, compact }: { current: ThemeId; compact?: boolean }) {
   const [chosen, setChosen] = useOptimistic(current);
   const [, startTransition] = useTransition();
 
@@ -32,17 +32,17 @@ export function ThemePicker({ current }: { current: ThemeId }) {
                 await setTheme(t.id);
               })
             }
-            className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left min-h-11 ${
+            className={`flex flex-col items-start rounded-2xl border text-left min-h-11 ${compact ? "gap-1.5 p-2" : "gap-2 p-3"} ${
               on ? "border-accent bg-accent-soft" : "border-line"
             }`}
           >
             <span
               aria-hidden="true"
-              className="w-full h-8 rounded-lg border border-line"
+              className={`w-full rounded-lg border border-line ${compact ? "h-6" : "h-8"}`}
               style={{ background: `linear-gradient(135deg, ${SWATCH[t.id][0]} 60%, ${SWATCH[t.id][1]})` }}
             />
-            <span className="text-sm font-semibold">{t.label}</span>
-            <span className="text-xs text-sub">{t.hint}</span>
+            <span className={`font-semibold ${compact ? "text-xs" : "text-sm"}`}>{compact ? t.label.replace("Classic Dark", "Classic") : t.label}</span>
+            {!compact && <span className="text-xs text-sub">{t.hint}</span>}
           </button>
         );
       })}

@@ -30,7 +30,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 function Body({ children }: { children: ReactNode }) {
-  return <div className="h-full px-5 py-[18px] flex flex-col gap-3.5">{children}</div>;
+  return <div className="h-full overflow-y-auto px-5 py-[18px] flex flex-col gap-3.5">{children}</div>;
 }
 
 export function WaterPanel({ onClose }: { onClose: () => void }) {
@@ -187,7 +187,7 @@ export function SettingsPanel({ onClose, theme, version, isAdmin }: { onClose: (
         </span>
       </div>
       <span className="label text-sub">Theme</span>
-      <ThemePicker current={theme} />
+      <ThemePicker current={theme} compact />
       <div className="flex flex-col">
         {links.map((l) => (
           <Link key={l.href} href={l.href} onClick={onClose} className="min-h-11 flex items-center text-sm border-b border-white/8">

@@ -27,7 +27,7 @@ export function TodayView(p: Props) {
     <>
       {/* Desktop: the four-column grid of the approved design, stretched to fill the window's height
           (never below 640px; shorter windows scroll). Tablet: two columns at natural height. */}
-      <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(640px,calc(100dvh-40px))]">
+      <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(600px,calc(100dvh-40px))]">
         <Hero {...p} pct={pct} className="col-span-2" />
         <TopThree {...state} />
         <ClaudeNote reply />
@@ -131,10 +131,11 @@ function ClaudeNote({ reply }: { reply?: boolean }) {
 
 function Plan() {
   return (
-    <Card label="Today's plan" className="gap-1.5!">
+    <Card label="Today's plan" className="gap-1.5! min-h-0">
       <CardHead title="Today's plan" right="Lock = feed" />
+      <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto">
       {SAMPLE.plan.map((ev) => (
-        <div key={ev.time + ev.title} className="flex gap-2.5 items-stretch min-h-[36px] max-h-[72px] flex-1">
+        <div key={ev.time + ev.title} className="flex gap-2.5 items-stretch min-h-[44px] max-h-[72px] flex-1 shrink-0">
           <div className="num w-10 shrink-0 text-[13px] text-sub self-center">{ev.time}</div>
           <div
             className={`flex-1 min-w-0 rounded-xl px-3 py-1 flex items-center justify-between gap-2 border ${
@@ -149,6 +150,7 @@ function Plan() {
           </div>
         </div>
       ))}
+      </div>
     </Card>
   );
 }
@@ -226,7 +228,7 @@ function Supplements({ supps, toggleSupp, grow }: { supps: boolean[]; toggleSupp
   return (
     <Card label="Supplements" className={grow ? "flex-1 min-h-0" : ""}>
       <CardHead title="Supplements" right={<span className="num">{supps.filter(Boolean).length}/{supps.length}</span>} />
-      <div className={grow ? "flex-1 min-h-0 flex flex-col gap-2" : "grid grid-cols-2 gap-2"}>
+      <div className={grow ? "flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto -mx-1 px-1" : "grid grid-cols-2 gap-2"}>
         {SAMPLE.supplements.map((s, i) => (
           <button
             key={s.name}
@@ -308,8 +310,8 @@ function Gratitude({ grow }: { grow?: boolean }) {
       <div className="text-sm min-h-[30px] flex items-center border-b border-[var(--amber-line)]">{SAMPLE.gratitude}</div>
       {grow && (
         <>
-          <div aria-hidden="true" className="flex-1 min-h-[26px] max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
-          <div aria-hidden="true" className="flex-1 min-h-[26px] max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
+          <div aria-hidden="true" className="flex-1 min-h-0 max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
+          <div aria-hidden="true" className="flex-1 min-h-0 max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
           <div aria-hidden="true" className="flex-1" />
         </>
       )}
@@ -344,7 +346,7 @@ const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 function ThisWeek() {
   const rows = SAMPLE.week.map((r) => ({ ...r, color: `var(--${r.color})` }));
   return (
-    <Card label="This week" className="flex-1 min-h-0 gap-1.5!">
+    <Card label="This week" className="flex-1 min-h-0 gap-1.5! overflow-hidden">
       <CardHead title="This week" right="Mon–Sun" />
       <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1 text-[11px] text-sub">
         <span />

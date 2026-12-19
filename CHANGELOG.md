@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.4 — 2026-12-18
+
+- The Settings and Habits panels now join the edge menu cleanly; panels sit clearly inside the bar's height or reach well past it.
+- The bar springs out more slowly and glides back in smoothly, without the jerk.
+- When the window is short, cards like Supplements and Today's plan scroll inside themselves instead of spilling out.
+- The theme choice in the menu's Settings panel is more compact.
+
 ## 0.1.3 — 2026-12-18
 
 - Sign in with a 6-digit code from the email, typed on the device you're using. The link still works too.

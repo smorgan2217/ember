@@ -23,12 +23,16 @@ type PanelId = "move" | "water" | "habits" | "claude" | "settings";
 
 const RAIL_H = 496;
 const RAIL_W = 62;
+// A panel either sits well inside the bar's height or reaches well past it. Close to the bar's
+// height, the corners of the two shapes would collide, so the geometry keeps clear of that band.
+const SHORT_MAX = RAIL_H - 96; // 48 px of bar above and below a short panel
+const TALL_MIN = RAIL_H + 64; // a tall panel reaches 32 px or more past each end of the bar
 const PANELS: Record<PanelId, { w: number; h: number; label: string }> = {
   claude: { w: 380, h: 640, label: "Claude" },
   water: { w: 300, h: 320, label: "Water" },
   move: { w: 300, h: 390, label: "Move" },
-  habits: { w: 300, h: 450, label: "Today's habits" },
-  settings: { w: 320, h: 470, label: "Settings" },
+  habits: { w: 300, h: SHORT_MAX, label: "Today's habits" },
+  settings: { w: 300, h: SHORT_MAX, label: "Settings" },
 };
 const WINDOW_MARGIN = 16;
 
@@ -72,13 +76,14 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
       setPanel(null);
       return;
     }
-    const h = Math.min(PANELS[id].h, window.innerHeight - WINDOW_MARGIN * 2);
+    let h = Math.min(PANELS[id].h, window.innerHeight - WINDOW_MARGIN * 2);
+    if (h < TALL_MIN) h = Math.min(h, SHORT_MAX); // a short window turns a tall panel into a short, scrolling one
     const centre = item ? item.offsetTop + item.offsetHeight / 2 : RAIL_H / 2;
     const want = id === "claude" ? 0 : centre - RAIL_H / 2;
     const room =
       h > RAIL_H
-        ? Math.max(0, Math.min((h - RAIL_H) / 2 - 30, (window.innerHeight - h) / 2 - WINDOW_MARGIN))
-        : (RAIL_H - h) / 2;
+        ? Math.max(0, Math.min((h - TALL_MIN) / 2, (window.innerHeight - h) / 2 - WINDOW_MARGIN))
+        : (SHORT_MAX - h) / 2;
     setPanelH(h);
     setShift(Math.max(-room, Math.min(room, want)));
     setPanel(id);
@@ -202,7 +207,7 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
       {/* Levels 1 and 2: the same element, morphing from the thin tab into the icon bar. */}
       <div
         ref={railRef}
-        className="relative edge-spring transition-[width,height,border-radius,background-color]"
+        className={`relative transition-[width,height,border-radius,background-color] ${open ? "edge-bar-open" : "edge-bar-close"}`}
         style={{
           width: open ? RAIL_W : 6,
           height: open ? RAIL_H : 88,
@@ -217,7 +222,7 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
         <nav
           aria-label="Main"
           aria-hidden={!open}
-          className={`h-full flex flex-col items-center justify-center gap-[3px] pl-px transition-opacity duration-200 ${open ? "opacity-100 delay-150" : "opacity-0 pointer-events-none"}`}
+          className={`h-full flex flex-col items-center justify-center gap-[3px] pl-px transition-opacity ${open ? "opacity-100 duration-300 delay-200" : "opacity-0 duration-150 pointer-events-none"}`}
         >
           {item("today", "Today", <Icon name="today" />, { href: "/", active: pathname === "/" })}
           {item("week", "Week", <Icon name="week" />, { later: "Milestone 2" })}

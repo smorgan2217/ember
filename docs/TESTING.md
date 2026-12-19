@@ -34,6 +34,8 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Clicking Water, Move or Habits springs out its panel beside that ring; "+ Glass" there also moves the Water card and ring
 - [ ] Clicking Claude (or Reply on the Claude card) opens the chat, centred on the bar; the bar keeps its size
 - [ ] The gear opens Settings: the theme switches at once; "All settings" opens the full page
+- [ ] Every panel (Water, Move, Habits, Claude, Settings) joins the bar with smooth curves, no bumps; the bar opens and closes smoothly
+- [ ] Shrink the window's height: cards like Supplements scroll inside themselves rather than spilling out
 - [ ] Escape or clicking elsewhere closes it; on a phone the bottom tab bar and the top-right gear are there instead
 - [ ] Settings > Account > Authenticator app: turn it on with Apple Passwords (or another app), confirm a code. Sign out and in: after the email code it asks for the app's code
 - [ ] Turn the authenticator off again, or leave it on (your call)

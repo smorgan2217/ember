@@ -2,6 +2,14 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18: Panel sizes and bar motion after Seth's first look
+
+Seth: "The popped out item does not connect well with the side bar... can we slow down the motion just slightly on the bar in and out?... the supplements container is not responsive. That should probably turn into an interior scroll within that container?"
+
+- A panel is either at least 48 px shorter than the bar at each end or at least 32 px taller, never in between, so their curves never collide (my call on the numbers).
+- The bar springs out with a softer bounce and glides in without one; moving between icons is unchanged, as Seth asked.
+- Cards that can grow (plan, supplements) scroll inside themselves when the window is short.
+
 ## 2026-12-18: Sprint 1.2b review fixes and an accepted risk
 
 The independent review (`docs/reviews/2026-12-18-sprint-1.2b-sign-in.md`) found one must-fix: the app decided "needs the authenticator step?" from the session cookie, which a visitor can edit. Fixed: it now asks Supabase's server with the session's token, and fails closed. Also fixed: the authenticator rule is now a CLAUDE.md rule with a database check (18); a second authenticator can't be added while one is on; the sign-in form can't get stuck; the unchecked user lookup is private.

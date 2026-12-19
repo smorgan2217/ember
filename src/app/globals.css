@@ -201,6 +201,16 @@ body {
   transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   transition-duration: 420ms;
 }
+/* The bar itself: a slower, softer spring out, and a smooth glide back in with no bounce. */
+.edge-bar-open {
+  transition-timing-function: cubic-bezier(0.3, 1.32, 0.5, 1);
+  transition-duration: 620ms;
+}
+.edge-bar-close {
+  transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  transition-duration: 480ms;
+  transition-delay: 80ms;
+}
 .edge-fillet {
   position: absolute;
   width: var(--r);
@@ -216,7 +226,10 @@ body {
   filter: drop-shadow(0 0 12px rgba(255, 106, 61, 0.6));
 }
 @media (prefers-reduced-motion: reduce) {
-  .edge-spring {
+  .edge-spring,
+  .edge-bar-open,
+  .edge-bar-close {
     transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
   }
 }

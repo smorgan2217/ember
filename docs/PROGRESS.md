@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-18 — Sprint 1.2b fixes from Seth's first look (0.1.4)
+
+- **Fixed:** panels whose height was close to the bar's (Settings, Habits) collided with the bar's corners. Panels now either sit 48 px inside the bar at each end (Habits and Settings capped at 400 px and scroll inside) or reach at least 32 px past it (Claude); a short window turns a tall panel into a short one. Bar open is slower (620 ms, softer spring) and close glides with no bounce (480 ms). Today's plan, Supplements and the gratitude lines scroll or shrink inside their cards when the window is short.
+- **Checks:** every panel captured beside the bar at 1440 by 780 and 1440 by 600; no card content spills out at 660, 700 or 740 tall; Today is the window height from 640 up. Type check, lint and build clean.
+- **Next:** Seth's check of 1.2b (setup steps under 0.1.3 below).
+
 ## 2026-12-18 — Sprint 1.2b Navigation and sign-in built (0.1.3)
 
 - **Built:** the edge menu from the approved canvas (resting tab, icon bar, sliding name labels, panels for Water, Move, Habits, Claude and Settings; one dark surface with curved joins, halo and spring motion; Escape or a click elsewhere closes it; keyboard reachable). Today has no header, fills the window, and gains a "This week" card; Claude moved from a column to the menu panel, with Reply on Today's Claude card opening it. Phone keeps the bottom bar and gets a top-right gear.
