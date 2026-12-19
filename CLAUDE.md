@@ -84,6 +84,10 @@ Next.js (App Router), TypeScript, Tailwind · Supabase (Postgres, row-level secu
 - **Claude reaches data only through the tools** listed in `docs/ARCHITECTURE.md`. Every call is logged to `claude_actions`.
 - **Secrets** stay in Vercel's environment settings. The Supabase service key never reaches the browser.
 
+## Commands
+
+`npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build` · `bash supabase/tests/run.sh` (database rules). Next.js 16 has breaking changes from older versions: read `node_modules/next/dist/docs/` before using an API you are unsure of (see `AGENTS.md`). Route protection lives in `src/proxy.ts` (the old `middleware.ts` name is retired).
+
 ## Versioning
 
 Versions read `0.<milestone>.<push>`: 0.1.3 is the third push after Milestone 1 began. Show the version in Settings > About. Every push to main updates the hosted build and adds a `CHANGELOG.md` entry. Push at the end of a sprint, not after every commit; commit often.

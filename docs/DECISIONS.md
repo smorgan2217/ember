@@ -2,6 +2,17 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18 — Sprint 1.1 build decisions
+
+- **Next.js Cache Components is off.** Every page sits behind sign-in and reads the session, so prerendering gains nothing and adds complexity.
+- **Invites use Ember's own `invites` table**, not Supabase's built-in invite email: Supabase email links last at most a day, and the spec says 7 days. Ember stores only a hash of each invite token and sends the invite through Resend.
+- **Invite-only is enforced twice:** Supabase's "Allow new users to sign up" is off, and the database refuses any new account without an accepted invite (except the very first, admin, account).
+- **Sign-in links use the token-hash form** (`/auth/callback?token_hash=…&type=email`, set in Supabase's Magic Link email template) so a link works even when opened in a different browser than the one that asked for it, which the Home Screen app needs.
+- **Sign-out ends only the current device's session**, not every device.
+- **The Supabase secret key is used server-side for invites** (sending, checking and accepting them), as well as for scheduled jobs. The architecture's Security section says scheduled jobs only; that sentence needs updating through the change process.
+- **Removing an account** (spec, Accounts and invites) moves to Sprint 1.4.
+- **First admin:** created by hand in Supabase, then marked admin with `supabase/make-admin.sql`.
+
 ## 2026-12-18 — How development runs
 
 - Development is coordinated from the Claude chat, not by Seth driving Claude Code himself: "Typically you would build it here, and then ask a separate independent agent with no history to do the reviews." Seth watches progress from the chat. `KICKOFF.md` removed.

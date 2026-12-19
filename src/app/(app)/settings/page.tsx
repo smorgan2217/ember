@@ -1,0 +1,113 @@
+import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { inviteStatus, type InviteStatus } from "@/lib/invites";
+import { appVersion } from "@/lib/env";
+import { FirstNameRow, InviteForm } from "./forms";
+import { cancelInvite, resendInvite } from "./actions";
+
+const STATUS_TEXT: Record<InviteStatus, string> = {
+  pending: "Waiting",
+  accepted: "Joined",
+  expired: "Expired",
+  revoked: "Cancelled",
+};
+
+function shortDate(iso: string) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", month: "short", day: "numeric" }).format(new Date(iso));
+}
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+
+  let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }[] = [];
+  if (user.isAdmin) {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("invites")
+      .select("id, email, created_at, expires_at, accepted_at, revoked_at")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    invites = data ?? [];
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-2xl flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">Settings</h1>
+
+      <section className="card p-5 flex flex-col gap-4" aria-labelledby="account">
+        <h2 id="account" className="label text-sub">
+          Account
+        </h2>
+        <div>
+          <div className="text-sm text-sub">Email</div>
+          <div className="text-[15px] font-semibold break-all">{user.email}</div>
+        </div>
+        <FirstNameRow current={user.firstName} />
+        <form action="/auth/sign-out" method="post">
+          <button type="submit" className="btn-quiet">
+            Sign out
+          </button>
+        </form>
+      </section>
+
+      {user.isAdmin && (
+        <section className="card p-5 flex flex-col gap-4" aria-labelledby="invites">
+          <div className="flex items-center justify-between">
+            <h2 id="invites" className="label text-sub">
+              Invites
+            </h2>
+            <span className="text-xs text-sub">Links work once and expire after 7 days</span>
+          </div>
+          <InviteForm />
+          {invites.length > 0 && (
+            <ul className="flex flex-col divide-y divide-line">
+              {invites.map((inv) => {
+                const status = inviteStatus(inv);
+                return (
+                  <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold break-all">{inv.email}</div>
+                      <div className="text-xs text-sub">
+                        {STATUS_TEXT[status]} · sent {shortDate(inv.created_at)}
+                        {status === "pending" && ` · expires ${shortDate(inv.expires_at)}`}
+                      </div>
+                    </div>
+                    {status !== "accepted" && (
+                      <div className="flex gap-2">
+                        <form action={resendInvite}>
+                          <input type="hidden" name="email" value={inv.email} />
+                          <button type="submit" className="btn-quiet text-sm">
+                            Resend
+                          </button>
+                        </form>
+                        {status === "pending" && (
+                          <form action={cancelInvite}>
+                            <input type="hidden" name="id" value={inv.id} />
+                            <button type="submit" className="btn-quiet text-sm">
+                              Cancel
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section className="card p-5 flex flex-col gap-2" aria-labelledby="about">
+        <h2 id="about" className="label text-sub">
+          About
+        </h2>
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm text-sub">Version</span>
+          <span className="num text-[15px] font-semibold">{appVersion}</span>
+        </div>
+        <p className="text-xs text-sub">Ember, by idle=false;</p>
+      </section>
+    </main>
+  );
+}
