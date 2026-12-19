@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon, Spark } from "@/components/icons";
-import { useSampleDay } from "@/components/today/sample-day";
-import { SAMPLE } from "@/components/today/sample";
+import { useDay } from "@/components/today/day-state";
 import { ClaudePanel, HabitsPanel, MovePanel, SettingsPanel, WaterPanel } from "./panels";
 import type { ThemeId } from "@/lib/theme";
 import { OPEN_CLAUDE_EVENT } from "./events";
@@ -39,7 +38,7 @@ const WINDOW_MARGIN = 16;
 type Props = { theme: ThemeId; version: string; isAdmin: boolean };
 
 export function EdgeMenu({ theme, version, isAdmin }: Props) {
-  const day = useSampleDay();
+  const day = useDay();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<PanelId | null>(null);
@@ -145,6 +144,7 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
             r="15"
             fill="none"
             stroke={color}
+            strokeOpacity={pct > 0 ? 1 : 0}
             strokeWidth="3.5"
             strokeLinecap="round"
             strokeDasharray={`${2 * Math.PI * 15 * Math.min(1, pct)} ${2 * Math.PI * 15}`}
@@ -158,7 +158,7 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
     );
 
   const p = panel ? PANELS[panel] : null;
-  const water = day.water;
+  const w = day.data.water;
 
   return (
     <div
@@ -230,8 +230,8 @@ export function EdgeMenu({ theme, version, isAdmin }: Props) {
           {item("notes", "Notes", <Icon name="notes" />, { later: "Milestone 2" })}
           <Divider />
           {ring("move", "Move", 3 / 4, "3/4", "#ff6a3d")}
-          {ring("water", "Water", water / SAMPLE.water.target, `${water}/${SAMPLE.water.target}`, "#4cc3ff")}
-          {ring("habits", "Habits", day.done / day.total, `${Math.round((day.done / day.total) * 100)}%`, "#3dd68c")}
+          {ring("water", "Water", w ? w.count / w.target : 0, w ? `${w.count}/${w.target}` : "–", "#4cc3ff")}
+          {ring("habits", "Habits", day.total ? day.done / day.total : 0, day.total ? `${Math.round((day.done / day.total) * 100)}%` : "–", "#3dd68c")}
           <Divider />
           {item(
             "claude",

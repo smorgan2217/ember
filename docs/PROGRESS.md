@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 1.3 Logging built (0.1.7)
+
+- **Built:** migration `0003_logging.sql` (habits, dated targets, log entries with undo marks, the day's top three; own rows only, the authenticator rule, no deletes, only listed columns changeable). Today's Water, Supplements and Top 3 cards and the edge menu's Water and Habits panels and rings use real data. Taps show at once and save in order; the screen settles on what was saved; reopening the window reloads the day, so the other device's taps appear. Empty cards set up in place (water goal, supplements with time of day, priorities typed in place). Settings > Habits: water goal and name with history, supplements renamed, reordered, timed and removed (removal keeps past days). A short message shows if a save fails.
+- **Independent review** (`docs/reviews/2026-12-19-sprint-1.3-logging.md`). Fixed: if today's data can't load (for example before 0003 is applied), the app still opens and the cards say to reload, instead of every page failing; the database now guards history itself (only today can be logged, undone or edited, targets only from today on, a removal can't be backdated or reversed, who and when are set by the database); after a failed save the screen goes back to what the server has; a new calendar day refreshes the header; Escape no longer saves an edit; renaming water no longer adds a goal-history entry; supplement actions check they are given a supplement; the Settings preview never saves and is labelled sample; the Water panel shows a bar for goals over 12; up to 30 supplements. Left as notes: water setup is two writes (a retry repairs it); the focus refresh relies on Next.js running saves one at a time.
+- **Still sample:** plan, workout, fuel, check-in, gratitude, connection, this week and streaks (labelled).
+- **Checks:** 21 unit tests (including targets in force on a day, retired supplements on earlier days, undone taps not counted) and 33 database checks pass (history kept, no second water habit, no deleting or editing a logged value, no cross-person reads or writes, authenticator rule on the new tables, and the history guards below). First-run setup and logging walked through in the preview at 1440 by 780; Settings habits previewed. Type check, lint and build clean.
+- **Not checked here:** saving against the live Supabase project, until Seth applies 0003.
+- **Seth's setup:** apply `supabase/migrations/0003_logging.sql` (SQL Editor > New query > paste > Run; expect "Success. No rows returned").
+- **Deviations:** top three reordering by drag and "move to tomorrow" are left for Sprint 1.4 with the day rollover (backlog).
+- **Next:** Seth's check of 1.3, then Sprint 1.4 Reflection and streaks.
+
 ## 2026-12-18 — Sprint 1.2b natural water motion (0.1.6)
 
 - **Changed:** Seth found the 0.1.5 wave "a cartoon ocean". The surface is now drawn each frame from three damped motions of water in a glass (side-to-side slosh, a centre bob, fine travelling ripples) as a smooth curve. Six motions (set down, slid, tapped, wobble, barely touched, small splash), one picked at random per tap with every value varied by about 20 percent; the hop's height, lean and timing vary too. Settles in about a second; reduced-motion users get no movement.

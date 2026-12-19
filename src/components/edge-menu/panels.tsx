@@ -5,7 +5,8 @@ import { useState, type ReactNode } from "react";
 import { Spark } from "@/components/icons";
 import { SampleTag } from "@/components/today/parts";
 import { SAMPLE } from "@/components/today/sample";
-import { useSampleDay } from "@/components/today/sample-day";
+import { useDay } from "@/components/today/day-state";
+import { TIME_LABEL } from "@/lib/day-data/types";
 import { WaterGlass } from "@/components/today/water-glass";
 import { ThemePicker } from "@/app/(app)/settings/theme-picker";
 import type { ThemeId } from "@/lib/theme";
@@ -35,32 +36,44 @@ function Body({ children }: { children: ReactNode }) {
 }
 
 export function WaterPanel({ onClose }: { onClose: () => void }) {
-  const { water, addWater, subWater } = useSampleDay();
-  const target = SAMPLE.water.target;
+  const { data, addWater, subWater, sample } = useDay();
+  const w = data.water;
   return (
     <Body>
-      <Head title="Water" color="text-water" onClose={onClose} />
-      <div className="flex items-end gap-3">
-        <WaterGlass value={water} target={target} className="w-10 h-14" />
-        <div>
-          <span className="num text-5xl font-bold leading-none">{water}</span>
-          <span className="num text-lg text-sub"> / {target} glasses</span>
-        </div>
-      </div>
-      <div className="grid grid-cols-8 gap-[5px]" role="img" aria-label={`${water} of ${target} glasses`}>
-        {Array.from({ length: target }, (_, i) => (
-          <span key={i} className={`h-[34px] rounded-lg transition-colors duration-300 ${i < water ? "bg-[linear-gradient(180deg,var(--water),var(--water-2))]" : "bg-white/10"}`} />
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <button type="button" onClick={addWater} className="flex-1 min-h-11 rounded-xl bg-water text-[#06202e] text-[15px] font-bold active:scale-[0.97] transition-transform">
-          + Glass
-        </button>
-        <button type="button" onClick={subWater} className="min-h-11 px-4 rounded-xl border border-white/15 text-sm font-semibold">
-          Undo
-        </button>
-      </div>
-      <div className="text-xs text-sub">{SAMPLE.streaks[0].n}-day streak · {SAMPLE.streaks[0].meta.split("· ")[1]}</div>
+      <Head title="Water" color="text-water" onClose={onClose} sample={sample} />
+      {!w ? (
+        <p className="text-sm text-sub">Set a daily water goal on the Water card on Today.</p>
+      ) : (
+        <>
+          <div className="flex items-end gap-3">
+            <WaterGlass value={w.count} target={w.target} className="w-10 h-14" />
+            <div>
+              <span className="num text-5xl font-bold leading-none">{w.count}</span>
+              <span className="num text-lg text-sub"> / {w.target} glasses</span>
+            </div>
+          </div>
+          {w.target <= 12 ? (
+            <div className="grid gap-[5px]" style={{ gridTemplateColumns: `repeat(${w.target}, minmax(0, 1fr))` }} role="img" aria-label={`${w.count} of ${w.target} glasses`}>
+              {Array.from({ length: w.target }, (_, i) => (
+                <span key={i} className={`h-[34px] rounded-lg transition-colors duration-300 ${i < w.count ? "bg-[linear-gradient(180deg,var(--water),var(--water-2))]" : "bg-white/10"}`} />
+              ))}
+            </div>
+          ) : (
+            <div className="h-[34px] rounded-lg bg-white/10 overflow-hidden" role="img" aria-label={`${w.count} of ${w.target} glasses`}>
+              <div className="h-full bg-[linear-gradient(90deg,var(--water-2),var(--water))] transition-[width] duration-500" style={{ width: `${Math.min(100, (w.count / w.target) * 100)}%` }} />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button type="button" onClick={addWater} className="flex-1 min-h-11 rounded-xl bg-water text-[#06202e] text-[15px] font-bold active:scale-[0.97] transition-transform">
+              + Glass
+            </button>
+            <button type="button" onClick={subWater} disabled={w.count === 0} className="min-h-11 px-4 rounded-xl border border-white/15 text-sm font-semibold disabled:opacity-40">
+              Undo
+            </button>
+          </div>
+          {sample && <div className="text-xs text-sub">{SAMPLE.streaks[0].n}-day streak · {SAMPLE.streaks[0].meta.split("· ")[1]}</div>}
+        </>
+      )}
     </Body>
   );
 }
@@ -98,33 +111,38 @@ export function MovePanel({ onClose }: { onClose: () => void }) {
 }
 
 export function HabitsPanel({ onClose }: { onClose: () => void }) {
-  const { top, toggleTop, supps, toggleSupp, water, done, total } = useSampleDay();
+  const { data, toggleTop, toggleSupp, done, total, sample } = useDay();
+  const w = data.water;
   const rows = [
-    { label: `Water ${SAMPLE.water.target} glasses`, on: water >= SAMPLE.water.target, toggle: undefined as undefined | (() => void) },
-    ...SAMPLE.top3.map((t, i) => ({ label: t.text, on: top[i], toggle: () => toggleTop(i) })),
-    ...SAMPLE.supplements.map((s, i) => ({ label: s.name, on: supps[i], toggle: () => toggleSupp(i) })),
+    ...(w ? [{ key: "water", label: `${w.name} ${w.target} glasses`, on: w.count >= w.target, toggle: undefined as undefined | (() => void) }] : []),
+    ...data.top3.filter((t) => t.text.trim()).map((t) => ({ key: `top-${t.position}`, label: t.text, on: t.done, toggle: () => toggleTop(t.position) })),
+    ...data.supplements.map((s) => ({ key: s.habitId, label: `${s.name}${s.timeOfDay ? ` · ${TIME_LABEL[s.timeOfDay]}` : ""}`, on: s.taken, toggle: () => toggleSupp(s.habitId) })),
   ];
   return (
     <Body>
-      <Head title={`Today · ${done} of ${total}`} color="text-green" onClose={onClose} />
-      <div className="flex flex-col overflow-y-auto">
-        {rows.map((r) => (
-          <button
-            key={r.label}
-            type="button"
-            role="checkbox"
-            aria-checked={r.on}
-            disabled={!r.toggle}
-            onClick={r.toggle}
-            className="flex items-center gap-2.5 min-h-[38px] text-sm text-left border-b border-white/7"
-          >
-            <span className={`w-[18px] h-[18px] rounded-md border-[1.5px] flex items-center justify-center text-[11px] font-extrabold text-[#06120b] transition-colors ${r.on ? "bg-green border-green" : "border-white/30"}`}>
-              {r.on ? "✓" : ""}
-            </span>
-            <span className={r.on ? "text-sub" : ""}>{r.label}</span>
-          </button>
-        ))}
-      </div>
+      <Head title={`Today · ${done} of ${total}`} color="text-green" onClose={onClose} sample={sample} />
+      {rows.length === 0 ? (
+        <p className="text-sm text-sub">Set up water, supplements or your top three on Today, and they show here.</p>
+      ) : (
+        <div className="flex flex-col overflow-y-auto">
+          {rows.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              role="checkbox"
+              aria-checked={r.on}
+              disabled={!r.toggle}
+              onClick={r.toggle}
+              className="flex items-center gap-2.5 min-h-[38px] text-sm text-left border-b border-white/7"
+            >
+              <span className={`w-[18px] h-[18px] shrink-0 rounded-md border-[1.5px] flex items-center justify-center text-[11px] font-extrabold text-[#06120b] transition-colors ${r.on ? "bg-green border-green" : "border-white/30"}`}>
+                {r.on ? "✓" : ""}
+              </span>
+              <span className={`truncate ${r.on ? "text-sub" : ""}`}>{r.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </Body>
   );
 }

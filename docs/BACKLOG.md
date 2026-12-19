@@ -12,6 +12,7 @@
 
 - A way for the admin to reset someone's lost authenticator from Settings (today it is done in Supabase, Authentication > Users).
 - A per-account limit on wrong sign-in and authenticator codes (from the Sprint 1.2b review; Supabase's own limits see Vercel's servers, not the visitor).
+- Top three: reorder by drag, and "move to tomorrow" for unfinished items (spec; with the day rollover in 1.4).
 - Phone: open Claude and the rings from the bottom bar the way the edge menu does on desktop.
 
 ## Known issues

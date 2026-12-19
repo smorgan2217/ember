@@ -10,6 +10,9 @@ import { createClient } from "@/lib/supabase/server";
 import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
+import { HabitSettings, type HabitSettingsData } from "./habits";
+import { dayKey } from "@/lib/day";
+import { activeOn } from "@/lib/day-data/build";
 
 const STATUS_TEXT: Record<InviteStatus, string> = {
   pending: "Waiting",
@@ -25,7 +28,9 @@ function shortDate(iso: string) {
 export default async function SettingsPage() {
   const user = await requireUser();
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
-  const factor = await verifiedTotpFactor(await createClient());
+  const supabase = await createClient();
+  const factor = await verifiedTotpFactor(supabase);
+  const habits = await loadHabitSettings(supabase);
 
   let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }[] = [];
   if (user.isAdmin) {
@@ -57,6 +62,13 @@ export default async function SettingsPage() {
             Sign out
           </button>
         </form>
+      </section>
+
+      <section className="card p-5 flex flex-col gap-4" aria-labelledby="habits">
+        <h2 id="habits" className="label text-sub">
+          Habits
+        </h2>
+        <HabitSettings data={habits} />
       </section>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="appearance">
@@ -129,4 +141,24 @@ export default async function SettingsPage() {
       </section>
     </main>
   );
+}
+
+async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClient>>): Promise<HabitSettingsData> {
+  const day = dayKey();
+  const [{ data: habits }, { data: targets }] = await Promise.all([
+    supabase.from("habits").select("id, card, name, time_of_day, sort, active_from, retired_on").order("sort"),
+    supabase.from("habit_targets").select("habit_id, target, effective_from").order("effective_from", { ascending: false }),
+  ]);
+  const active = (habits ?? []).filter((h) => activeOn(h, day));
+  const water = active.find((h) => h.card === "water");
+  return {
+    water: water
+      ? {
+          habitId: water.id,
+          name: water.name,
+          history: (targets ?? []).filter((t) => t.habit_id === water.id && t.effective_from <= day).map((t) => ({ target: Number(t.target), from: t.effective_from })),
+        }
+      : null,
+    supplements: active.filter((h) => h.card === "supplements").map((h) => ({ habitId: h.id, name: h.name, timeOfDay: h.time_of_day })),
+  };
 }

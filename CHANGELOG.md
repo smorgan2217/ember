@@ -2,6 +2,14 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.7 — 2026-12-19
+
+- Water, supplements and your top three are now real and saved. They show on your phone and laptop, and a reload keeps them.
+- Empty cards set themselves up in place: pick a water goal, add your supplements with a time of day, and type up to three priorities.
+- Tap − (or Undo) to take back a glass; untick a supplement or priority. Nothing is ever erased behind the scenes.
+- Settings has a new Habits section: change the water goal (earlier days keep theirs, with a goal history), rename, reorder, set the time of day for, or remove supplements.
+- The Water and Habits rings in the edge menu, and the day ring, now count your real habits.
+
 ## 0.1.6 — 2026-12-18
 
 - The water now moves like a real glass set on a table: a gentle slosh and a few ripples that calm to flat. Each tap picks one of six motions at random, varied a little each time, and the glass's hop changes slightly too.

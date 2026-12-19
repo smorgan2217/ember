@@ -69,6 +69,8 @@ export function Ring({ pct, size, stroke, children }: { pct: number; size: numbe
           cy={size / 2}
           r={r}
           fill="none"
+          opacity={pct > 0 ? 1 : 0}
+          className="transition-[stroke-dasharray] duration-500"
           stroke="var(--accent)"
           strokeWidth={stroke}
           strokeLinecap="round"

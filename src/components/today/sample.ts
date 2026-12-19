@@ -69,3 +69,19 @@ export const SAMPLE = {
   ],
   quickReplies: ["Add the 5:00 walk", "+1 water", "Plan my weekend"],
 };
+
+/** The sample day for the layout preview, in the same shape as a real one. */
+export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
+  const times = { Morning: "morning", Evening: "evening", "Any time": "any" } as const;
+  return {
+    day,
+    water: { habitId: "sample-water", name: "Water", target: SAMPLE.water.target, count: SAMPLE.water.logged },
+    supplements: SAMPLE.supplements.map((s) => ({
+      habitId: `sample-${s.name}`,
+      name: s.name,
+      timeOfDay: times[s.when as keyof typeof times],
+      taken: s.taken,
+    })),
+    top3: SAMPLE.top3.map((t, i) => ({ position: (i + 1) as 1 | 2 | 3, text: t.text, done: t.done })),
+  };
+}

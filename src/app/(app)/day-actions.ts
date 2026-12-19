@@ -1,0 +1,215 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { dayKey } from "@/lib/day";
+import { loadDay } from "@/lib/day-data/load";
+import type { DayData, TimeOfDay } from "@/lib/day-data/types";
+
+/**
+ * Logging on Today. Every action works on the signed-in person's own rows (row rules enforce it)
+ * and on today in Mountain Time, and returns the day as saved, so the screen can settle on it.
+ * Undo never erases: it marks the entry undone.
+ */
+
+type Result = { ok: true; day: DayData } | { ok: false; error: string; day?: DayData };
+
+async function withDay(work: (sb: Awaited<ReturnType<typeof createClient>>, day: string) => Promise<string | void>): Promise<Result> {
+  await requireUser();
+  const supabase = await createClient();
+  const day = dayKey();
+  try {
+    const problem = await work(supabase, day);
+    const fresh = await loadDay(supabase, day);
+    return problem ? { ok: false, error: problem, day: fresh } : { ok: true, day: fresh };
+  } catch {
+    const fresh = await loadDay(supabase, day).catch(() => undefined);
+    return { ok: false, error: "That didn't save. Check your connection and try again.", day: fresh };
+  }
+}
+
+const TIMES: TimeOfDay[] = ["morning", "midday", "evening", "any"];
+const cleanName = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
+
+/** Today as saved; used when the window regains focus, to pick up taps from another device. */
+export async function getToday(): Promise<Result> {
+  return withDay(async () => {});
+}
+
+export async function changeWater(delta: 1 | -1): Promise<Result> {
+  return withDay(async (sb, day) => {
+    const { data: habit, error: lookup } = await sb.from("habits").select("id").eq("card", "water").maybeSingle();
+    if (lookup) throw lookup;
+    if (!habit) return "Set a water goal first.";
+    if (delta === 1) {
+      const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day });
+      if (error) throw error;
+      return;
+    }
+    const { data: last } = await sb
+      .from("log_entries")
+      .select("id")
+      .eq("habit_id", habit.id)
+      .eq("day", day)
+      .is("undone_at", null)
+      .order("logged_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!last) return;
+    const { error } = await sb.from("log_entries").update({ undone_at: new Date().toISOString() }).eq("id", last.id);
+    if (error) throw error;
+  });
+}
+
+export async function setSupplement(habitId: string, taken: boolean): Promise<Result> {
+  return withDay(async (sb, day) => {
+    const { data: habit, error: lookup } = await sb.from("habits").select("id").eq("id", habitId).eq("card", "supplements").maybeSingle();
+    if (lookup) throw lookup;
+    if (!habit) return "That supplement wasn't found.";
+    const { data: active, error: listError } = await sb.from("log_entries").select("id").eq("habit_id", habitId).eq("day", day).is("undone_at", null);
+    if (listError) throw listError;
+    if (taken) {
+      if (active && active.length > 0) return;
+      const { error } = await sb.from("log_entries").insert({ habit_id: habitId, day });
+      if (error) throw error;
+    } else if (active && active.length > 0) {
+      const { error } = await sb
+        .from("log_entries")
+        .update({ undone_at: new Date().toISOString() })
+        .in(
+          "id",
+          active.map((a) => a.id),
+        );
+      if (error) throw error;
+    }
+  });
+}
+
+async function saveItem(sb: Awaited<ReturnType<typeof createClient>>, day: string, position: number, change: { text?: string; done?: boolean }) {
+  if (![1, 2, 3].includes(position)) return "Unknown item.";
+  const { data: existing } = await sb.from("daily_items").select("id").eq("day", day).eq("list", "top3").eq("position", position).maybeSingle();
+  const fields: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (change.text !== undefined) fields.text = change.text.replace(/\s+/g, " ").trim().slice(0, 120);
+  if (change.done !== undefined) fields.done_at = change.done ? new Date().toISOString() : null;
+  const { error } = existing
+    ? await sb.from("daily_items").update(fields).eq("id", existing.id)
+    : await sb.from("daily_items").insert({ day, list: "top3", position, text: "", ...fields });
+  if (error) throw error;
+}
+
+export async function setTopText(position: number, text: string): Promise<Result> {
+  return withDay((sb, day) => saveItem(sb, day, position, { text }));
+}
+
+export async function setTopDone(position: number, done: boolean): Promise<Result> {
+  return withDay((sb, day) => saveItem(sb, day, position, { done }));
+}
+
+// ---- Setting up and changing habits (on Today's empty cards and in Settings) ----
+
+/** Sets the daily water goal from today on. Earlier days keep the goal they had. */
+export async function setWaterGoal(target: number, name?: string): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const t = Math.round(Number(target));
+    if (!Number.isFinite(t) || t < 1 || t > 40) return "Choose between 1 and 40 glasses.";
+    const found = await sb.from("habits").select("id").eq("card", "water").maybeSingle();
+    if (found.error) throw found.error;
+    let habit = found.data;
+    if (!habit) {
+      const { data, error } = await sb
+        .from("habits")
+        .insert({ card: "water", kind: "count", name: cleanName(name ?? "") || "Water", active_from: day })
+        .select("id")
+        .single();
+      if (error) throw error;
+      habit = data;
+    }
+    // Nothing to record if this goal is already the one in force.
+    const { data: inForce } = await sb
+      .from("habit_targets")
+      .select("target")
+      .eq("habit_id", habit.id)
+      .lte("effective_from", day)
+      .order("effective_from", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (inForce && Number(inForce.target) === t) return;
+    const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", habit.id).eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("habit_targets").update({ target: t }).eq("id", same.id)
+      : await sb.from("habit_targets").insert({ habit_id: habit.id, target: t, effective_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function addSupplement(name: string, timeOfDay: TimeOfDay): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const n = cleanName(name);
+    if (!n) return "Type a name.";
+    if (!TIMES.includes(timeOfDay)) return "Pick a time of day.";
+    const { count } = await sb.from("habits").select("id", { count: "exact", head: true }).eq("card", "supplements").is("retired_on", null);
+    if ((count ?? 0) >= 30) return "That's the most supplements Ember tracks (30).";
+    const { data: last } = await sb.from("habits").select("sort").eq("card", "supplements").order("sort", { ascending: false }).limit(1).maybeSingle();
+    const { error } = await sb
+      .from("habits")
+      .insert({ card: "supplements", kind: "yesno", name: n, time_of_day: timeOfDay, sort: (last?.sort ?? 0) + 1, active_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Renames a habit. Its history stays with it. */
+export async function renameHabit(habitId: string, name: string): Promise<Result> {
+  const result = await withDay(async (sb) => {
+    const n = cleanName(name);
+    if (!n) return "Type a name.";
+    const { error } = await sb.from("habits").update({ name: n }).eq("id", habitId);
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function setSupplementTime(habitId: string, timeOfDay: TimeOfDay): Promise<Result> {
+  const result = await withDay(async (sb) => {
+    if (!TIMES.includes(timeOfDay)) return "Pick a time of day.";
+    const { error } = await sb.from("habits").update({ time_of_day: timeOfDay }).eq("id", habitId).eq("card", "supplements");
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Moves a supplement up or down the list. */
+export async function moveSupplement(habitId: string, direction: -1 | 1): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const { data } = await sb.from("habits").select("id, sort, active_from, retired_on").eq("card", "supplements").order("sort");
+    const list = (data ?? []).filter((h) => h.active_from <= day && (h.retired_on === null || h.retired_on > day));
+    const i = list.findIndex((h) => h.id === habitId);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    // Renumber the whole list so ties can't stick.
+    const order = list.map((h) => h.id);
+    [order[i], order[j]] = [order[j], order[i]];
+    for (let k = 0; k < order.length; k++) {
+      const { error } = await sb.from("habits").update({ sort: k + 1 }).eq("id", order[k]);
+      if (error) throw error;
+    }
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Removes a supplement from today on. Its past days are kept. */
+export async function retireSupplement(habitId: string): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", habitId).eq("card", "supplements").is("retired_on", null);
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}

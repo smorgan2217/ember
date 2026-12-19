@@ -2,8 +2,8 @@
 
 import { Card, CardHead, LockIcon, Ring } from "./parts";
 import { SAMPLE } from "./sample";
-import { useSampleDay } from "./sample-day";
-import { WaterGlass } from "./water-glass";
+import { useDay } from "./day-state";
+import { Supplements, TopThree, Water } from "./live-cards";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 
 type Props = {
@@ -16,27 +16,33 @@ type Props = {
 };
 
 /**
- * The Today screen from the approved Ember design. Until each card is wired to real data
- * (Sprints 1.3, 1.4 and later milestones), it shows sample content, labelled as sample,
- * and taps only change this screen.
+ * The Today screen from the approved Ember design. Top 3, Water and Supplements are real and
+ * saved (Sprint 1.3); the other cards show sample content, labelled as sample, until they are built.
  */
 export function TodayView(p: Props) {
-  const state = useSampleDay();
-  const pct = state.done / state.total;
+  const state = useDay();
+  const pct = state.total ? state.done / state.total : 0;
+  const hint = state.sample
+    ? "Sample day shown in the preview."
+    : state.data.loadFailed
+      ? "Today's data didn't load. Reload the page to try again."
+      : state.total === 0
+        ? "Set up water, supplements and your top three below to start."
+        : "";
 
   return (
     <>
       {/* Desktop: the four-column grid of the approved design, stretched to fill the window's height
           (never below 640px; shorter windows scroll). Tablet: two columns at natural height. */}
       <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(600px,calc(100dvh-40px))]">
-        <Hero {...p} pct={pct} className="col-span-2" />
-        <TopThree {...state} />
+        <Hero {...p} pct={pct} hint={hint} className="col-span-2" />
+        <TopThree />
         <ClaudeNote reply />
         <Plan />
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Experiment />
-          <Water {...state} />
-          <Supplements {...state} grow />
+          <Water />
+          <Supplements grow />
         </div>
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Fuel />
@@ -52,12 +58,12 @@ export function TodayView(p: Props) {
 
       {/* Phone: one column, in the order set out in the spec. */}
       <div className="sm:hidden flex flex-col gap-3">
-        <Hero {...p} pct={pct} compact />
+        <Hero {...p} pct={pct} hint={hint} compact />
         <ClaudeNote />
-        <TopThree {...state} />
+        <TopThree />
         <NextUp />
-        <Water {...state} />
-        <Supplements {...state} />
+        <Water />
+        <Supplements />
         <Experiment />
         <Fuel />
         <CheckIn {...state} />
@@ -69,7 +75,7 @@ export function TodayView(p: Props) {
   );
 }
 
-function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, compact, className = "" }: Props & { pct: number; compact?: boolean; className?: string }) {
+function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, hint, compact, className = "" }: Props & { pct: number; hint: string; compact?: boolean; className?: string }) {
   return (
     <section
       aria-label="Today"
@@ -85,7 +91,7 @@ function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, com
           {month} <span className="text-accent" style={{ textShadow: "0 0 36px var(--glow-lg)" }}>{day}</span>
         </h1>
         <p className="mt-1.5 text-sm text-sub">
-          {greeting} <span className="opacity-80">Sample day shown until your habits are set up.</span>
+          {greeting} {hint && <span className="opacity-80">{hint}</span>}
         </p>
       </div>
       <Ring pct={pct} size={compact ? 64 : 108} stroke={compact ? 6 : 9}>
@@ -93,20 +99,6 @@ function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, com
         {!compact && <span className="text-[11px] text-sub">of today</span>}
       </Ring>
     </section>
-  );
-}
-
-function TopThree({ top, toggleTop }: { top: boolean[]; toggleTop: (i: number) => void }) {
-  return (
-    <Card label="Top three">
-      <CardHead title="Top 3" right={<span className="num">{top.filter(Boolean).length}/3</span>} />
-      {SAMPLE.top3.map((t, i) => (
-        <label key={t.text} className="flex items-center gap-3 text-sm min-h-8 cursor-pointer">
-          <input type="checkbox" checked={top[i]} onChange={() => toggleTop(i)} className="w-[18px] h-[18px] accent-[var(--accent)]" />
-          <span className={top[i] ? "text-sub line-through" : ""}>{t.text}</span>
-        </label>
-      ))}
-    </Card>
   );
 }
 
@@ -195,57 +187,6 @@ function Experiment() {
         })}
       </div>
       <div className="text-xs min-[1100px]:hidden">Rate enjoyment 1–10 after each session. Day 7: keep, tweak or drop.</div>
-    </Card>
-  );
-}
-
-function Water({ water, addWater, subWater }: { water: number; addWater: () => void; subWater: () => void }) {
-  const target = SAMPLE.water.target;
-  return (
-    <Card label="Water" className="flex-row! items-center gap-4!">
-      <WaterGlass value={water} target={target} className="w-[46px] h-[80px] min-[1100px]:h-[64px]" />
-      <div className="flex-1 min-w-0">
-        <CardHead title="Water" color="text-water" />
-        <div>
-          <span className="num text-[38px] font-bold">{water}</span>
-          <span className="num text-base text-sub"> /{target} glasses</span>
-        </div>
-      </div>
-      <div className="flex flex-col min-[1100px]:flex-row-reverse gap-2">
-        <button type="button" aria-label="Add a glass" onClick={addWater} className="w-11 h-11 rounded-full bg-water text-[#06202e] text-[22px] font-bold">
-          +
-        </button>
-        <button type="button" aria-label="Remove a glass" onClick={subWater} className="w-11 h-11 rounded-full border border-line text-[22px]">
-          −
-        </button>
-      </div>
-    </Card>
-  );
-}
-
-function Supplements({ supps, toggleSupp, grow }: { supps: boolean[]; toggleSupp: (i: number) => void; grow?: boolean }) {
-  return (
-    <Card label="Supplements" className={grow ? "flex-1 min-h-0" : ""}>
-      <CardHead title="Supplements" right={<span className="num">{supps.filter(Boolean).length}/{supps.length}</span>} />
-      <div className={grow ? "flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto -mx-1 px-1" : "grid grid-cols-2 gap-2"}>
-        {SAMPLE.supplements.map((s, i) => (
-          <button
-            key={s.name}
-            type="button"
-            aria-pressed={supps[i]}
-            onClick={() => toggleSupp(i)}
-            className={`rounded-xl px-3 text-[13px] font-semibold border flex items-center ${grow ? "flex-1 min-h-[34px] max-h-[54px] justify-between" : "min-h-[38px] justify-center"} ${
-              supps[i] ? "bg-accent-soft text-accent border-accent-line" : "border-line"
-            }`}
-          >
-            <span>
-              {supps[i] ? "✓ " : ""}
-              {s.name}
-            </span>
-            {grow && <span className="text-xs font-medium text-sub">{s.when}</span>}
-          </button>
-        ))}
-      </div>
     </Card>
   );
 }

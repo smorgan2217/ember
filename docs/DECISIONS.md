@@ -2,6 +2,17 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Sprint 1.3 logging choices
+
+Seth: "Continue." (after 0.1.6), taken as his check of 1.2b and the go-ahead for 1.3.
+
+- Supplements are habits of their own (one row each) with a time of day, so each keeps its own history and can be retired from a day on without touching past days.
+- An undo marks the latest entry undone; a supplement "untake" marks that day's entries undone. Nothing is deleted, and logged values can't be edited (the database allows only the undo mark).
+- Today's taps show at once and save in order; when all have saved the screen takes the saved day. Other devices' taps appear when the window comes back into focus (no live push yet; a backlog idea if it's needed).
+- A water goal change applies from today. Changing it twice in a day keeps the last value for that day.
+- Top three reorder and "move to tomorrow" moved to 1.4 with the day rollover.
+- After the independent review: the database itself keeps history fixed for signed-in people (only today can be logged, undone or edited; targets only from today on; removals can't be backdated or reversed; the database sets who and when). Server code with the secret key, such as the future Claude tools, is not limited, so it must apply the same rules itself; a deliberate repair stays possible.
+
 ## 2026-12-18: Water motion
 
 Seth: "It looks like a cartoon ocean. I want it to be imperfect, and not exactly the same every time. Like a glass of water was set on a table... There should be a handful of random animations, and one of them will play each time at random."

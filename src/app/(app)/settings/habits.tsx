@@ -1,0 +1,255 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { addSupplement, moveSupplement, renameHabit, retireSupplement, setSupplementTime, setWaterGoal } from "../day-actions";
+import { TIME_LABEL, type TimeOfDay } from "@/lib/day-data/types";
+
+export type HabitSettingsData = {
+  water: { habitId: string; name: string; history: { target: number; from: string }[] } | null;
+  supplements: { habitId: string; name: string; timeOfDay: TimeOfDay | null }[];
+};
+
+const fmt = (day: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+
+/** Habits in Settings: the water goal with its history, and the supplement list. Edits open in place. */
+export function HabitSettings({ data, preview = false }: { data: HabitSettingsData; preview?: boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const act = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
+    start(async () => {
+      if (preview) return; // the layout preview never saves
+      setError(null);
+      const r = await fn().catch(() => ({ ok: false, error: "That didn't save. Try again." }));
+      if (!r.ok) setError(r.error ?? "That didn't save.");
+    });
+
+  return (
+    <div className={`flex flex-col gap-5 ${pending ? "opacity-80" : ""}`}>
+      <WaterGoal data={data.water} act={act} />
+      <div className="border-t border-line pt-4 flex flex-col gap-2">
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm text-sub">Supplements</span>
+          <span className="text-xs text-sub">Removing one keeps its past days</span>
+        </div>
+        {data.supplements.length === 0 && <p className="text-sm text-sub">None yet.</p>}
+        {data.supplements.map((s, i) => (
+          <SupplementRow key={s.habitId} s={s} first={i === 0} last={i === data.supplements.length - 1} act={act} />
+        ))}
+        <NewSupplement act={act} />
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+type Act = (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+
+function WaterGoal({ data, act }: { data: HabitSettingsData["water"]; act: Act }) {
+  const current = data?.history[0]?.target ?? 8;
+  const [editing, setEditing] = useState(false);
+  const [target, setTarget] = useState(current);
+  const [name, setName] = useState(data?.name ?? "Water");
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 min-h-11">
+        <div>
+          <div className="text-sm text-sub">{data?.name ?? "Water"} goal</div>
+          <div className="text-[15px] font-semibold">{data ? `${current} glasses a day` : "Not set"}</div>
+        </div>
+        {!editing && (
+          <button
+            type="button"
+            className="btn-quiet"
+            onClick={() => {
+              setTarget(current);
+              setName(data?.name ?? "Water");
+              setEditing(true);
+            }}
+          >
+            {data ? "Change" : "Set"}
+          </button>
+        )}
+      </div>
+      {editing && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-line p-3">
+          <label className="flex flex-col gap-1 text-sm text-sub">
+            Name
+            <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="field" />
+          </label>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-sub">Glasses a day</span>
+            <button type="button" aria-label="Fewer" onClick={() => setTarget((t) => Math.max(1, t - 1))} className="w-11 h-11 rounded-full border border-line text-xl">
+              −
+            </button>
+            <span className="num text-2xl font-bold w-8 text-center">{target}</span>
+            <button type="button" aria-label="More" onClick={() => setTarget((t) => Math.min(40, t + 1))} className="w-11 h-11 rounded-full border border-line text-xl">
+              +
+            </button>
+          </div>
+          <p className="text-xs text-sub">A new goal applies from today. Earlier days keep the goal they had.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn-accent"
+              onClick={() => {
+                setEditing(false);
+                act(async () => {
+                  // Save only what changed, so a rename doesn't add a goal-history entry.
+                  if (!data) return setWaterGoal(target, name);
+                  if (target !== current) {
+                    const r = await setWaterGoal(target);
+                    if (!r.ok) return r;
+                  }
+                  if (name.trim() && name.trim() !== data.name) return renameHabit(data.habitId, name);
+                  return { ok: true };
+                });
+              }}
+            >
+              Save
+            </button>
+            <button type="button" className="btn-quiet" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {data && data.history.length > 1 && (
+        <details className="text-xs text-sub">
+          <summary className="cursor-pointer min-h-8 flex items-center">Goal history</summary>
+          <ul className="mt-1 flex flex-col gap-1">
+            {data.history.map((h) => (
+              <li key={h.from}>
+                {h.target} glasses from {fmt(h.from)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function SupplementRow({ s, first, last, act }: { s: HabitSettingsData["supplements"][number]; first: boolean; last: boolean; act: Act }) {
+  const [editing, setEditing] = useState(false);
+  const done = useRef(false); // set once Enter or Escape has handled the edit, so the blur after it does nothing
+  const [name, setName] = useState(s.name);
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line px-3 py-2">
+      <div className="flex items-center gap-2 min-h-10">
+        {editing ? (
+          <input
+            autoFocus
+            value={name}
+            maxLength={60}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                done.current = true;
+                setEditing(false);
+                if (name.trim() && name.trim() !== s.name) act(() => renameHabit(s.habitId, name));
+              }
+              if (e.key === "Escape") {
+                done.current = true;
+                setName(s.name);
+                setEditing(false);
+              }
+            }}
+            onBlur={() => {
+              if (done.current) return;
+              setEditing(false);
+              if (name.trim() && name.trim() !== s.name) act(() => renameHabit(s.habitId, name));
+            }}
+            aria-label="Supplement name"
+            className="field min-h-9! py-1! text-sm! flex-1 min-w-0"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              done.current = false;
+              setEditing(true);
+            }}
+            className="flex-1 min-w-0 text-left text-sm font-semibold truncate"
+            title="Rename"
+          >
+            {s.name}
+          </button>
+        )}
+        <select
+          value={s.timeOfDay ?? "any"}
+          onChange={(e) => act(() => setSupplementTime(s.habitId, e.target.value as TimeOfDay))}
+          aria-label={`Time of day for ${s.name}`}
+          className="field min-h-9! py-1! text-xs! w-auto!"
+        >
+          {(Object.keys(TIME_LABEL) as TimeOfDay[]).map((t) => (
+            <option key={t} value={t}>
+              {TIME_LABEL[t]}
+            </option>
+          ))}
+        </select>
+        <button type="button" aria-label={`Move ${s.name} up`} disabled={first} onClick={() => act(() => moveSupplement(s.habitId, -1))} className="w-9 h-9 rounded-lg border border-line disabled:opacity-30">
+          ↑
+        </button>
+        <button type="button" aria-label={`Move ${s.name} down`} disabled={last} onClick={() => act(() => moveSupplement(s.habitId, 1))} className="w-9 h-9 rounded-lg border border-line disabled:opacity-30">
+          ↓
+        </button>
+        {!confirm && (
+          <button type="button" aria-label={`Remove ${s.name}`} onClick={() => setConfirm(true)} className="w-9 h-9 rounded-lg border border-line text-sub">
+            ×
+          </button>
+        )}
+      </div>
+      {confirm && (
+        <div className="flex items-center gap-2 text-sm pb-1">
+          <span className="flex-1 text-sub">Remove {s.name} from today on? Past days keep it.</span>
+          <button type="button" className="btn-accent min-h-9! py-0!" onClick={() => act(() => retireSupplement(s.habitId))}>
+            Remove
+          </button>
+          <button type="button" className="btn-quiet min-h-9! py-0!" onClick={() => setConfirm(false)}>
+            Keep
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NewSupplement({ act }: { act: Act }) {
+  const [name, setName] = useState("");
+  const [time, setTime] = useState<TimeOfDay>("morning");
+  const submit = () => {
+    if (!name.trim()) return;
+    const n = name;
+    setName("");
+    act(() => addSupplement(n, time));
+  };
+  return (
+    <div className="flex gap-2">
+      <input
+        value={name}
+        maxLength={60}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && submit()}
+        placeholder="Add a supplement"
+        aria-label="New supplement name"
+        className="field text-sm! flex-1 min-w-0"
+      />
+      <select value={time} onChange={(e) => setTime(e.target.value as TimeOfDay)} aria-label="Time of day" className="field text-sm! w-auto!">
+        {(Object.keys(TIME_LABEL) as TimeOfDay[]).map((t) => (
+          <option key={t} value={t}>
+            {TIME_LABEL[t]}
+          </option>
+        ))}
+      </select>
+      <button type="button" onClick={submit} disabled={!name.trim()} className="btn-quiet">
+        Add
+      </button>
+    </div>
+  );
+}

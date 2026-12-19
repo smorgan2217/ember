@@ -23,6 +23,21 @@ Planned kinds, from `docs/ARCHITECTURE.md`:
 
 ## Use checklist
 
+### Sprint 1.3
+
+Before checking: apply `supabase/migrations/0003_logging.sql`.
+
+- [ ] Today's Water card says "Track glasses of water each day": Set a goal, pick a number, Save. The card shows 0 of that number
+- [ ] Tap + a few times and − once: the count follows; reload the page and it is the same
+- [ ] Supplements: Add, type a name, pick a time of day, Add again for a second, Done. Tap one to take it, tap again to untake it
+- [ ] Top 3: tap "Add a priority…", type, press Return. Tick it; tap the text to change it in place
+- [ ] Open Ember on the phone (or another browser): the same water, supplements and priorities show. Log one there, come back to the laptop window: it appears
+- [ ] The day ring and the edge menu's Water and Habits rings match what you logged
+- [ ] Settings > Habits: change the water goal; Today shows the new goal. "Goal history" lists the old one with its date
+- [ ] Settings > Habits: rename, move up or down, change the time of, and remove a supplement; Today follows
+- [ ] Turn off Wi-Fi and tap +: a short message says it didn't save; turn it back on and it works again
+
+
 ### Sprint 1.2b
 
 Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic Link email (steps in PROGRESS, 0.1.3).

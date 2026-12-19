@@ -165,4 +165,161 @@ begin
   if missing is not null then raise exception 'FAIL 18: tables without the authenticator rule: %', missing; end if;
 end $$;
 
-select 'All 18 database checks passed' as result;
+-- Logging tables (migration 0003). Each person is at the authenticator level they need.
+-- Past rows are added first as the database owner (the history guards don't limit the owner).
+do $$
+declare w uuid;
+begin
+  insert into public.habits (user_id, card, kind, name, active_from)
+    values (current_setting('test.admin_id')::uuid, 'water', 'count', 'Water', public.app_today() - 30) returning id into w;
+  insert into public.habit_targets (user_id, habit_id, target, effective_from)
+    values (current_setting('test.admin_id')::uuid, w, 8, public.app_today() - 30);
+  insert into public.log_entries (user_id, habit_id, day)
+    values (current_setting('test.admin_id')::uuid, w, public.app_today() - 1);
+  insert into public.daily_items (user_id, day, position, text)
+    values (current_setting('test.admin_id')::uuid, public.app_today() - 1, 1, 'Yesterday');
+  perform set_config('test.admin_water', w::text, false);
+end $$;
+
+set role authenticated;
+do $$
+declare
+  w uuid := current_setting('test.admin_water')::uuid; s1 uuid; n int; src text;
+begin
+  -- As the admin (no authenticator): add a supplement, set a new goal, log, undo.
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  insert into public.habits (card, kind, name, time_of_day, active_from) values ('supplements', 'yesno', 'Vitamin D', 'morning', '2020-01-01') returning id into s1;
+  insert into public.habit_targets (habit_id, target, effective_from) values (w, 10, public.app_today());
+  insert into public.log_entries (habit_id, day, source, logged_at) values (w, public.app_today(), 'claude_app', '2001-01-01'), (w, public.app_today(), 'app', now()), (s1, public.app_today(), 'app', now());
+  update public.log_entries set undone_at = now()
+    where id = (select id from public.log_entries where habit_id = w and day = public.app_today() limit 1);
+  insert into public.daily_items (day, position, text) values (public.app_today(), 1, 'Plan the week');
+
+  -- 19. History stays: both targets are kept; the undone entry is still there, marked.
+  select count(*) into n from public.habit_targets where habit_id = w;
+  if n <> 2 then raise exception 'FAIL 19: both water targets should be kept'; end if;
+  select count(*) into n from public.log_entries where habit_id = w and day = public.app_today() and undone_at is null;
+  if n <> 1 then raise exception 'FAIL 19b: one of today''s water entries should remain active'; end if;
+
+  -- 20. A second water habit for the same person is refused.
+  begin
+    insert into public.habits (card, kind, name, active_from) values ('water', 'count', 'More water', public.app_today());
+    raise exception 'FAIL 20: second water habit allowed';
+  exception when unique_violation then null;
+  end;
+
+  -- 21. Nothing can be deleted by the app.
+  begin
+    delete from public.log_entries where habit_id = w;
+    raise exception 'FAIL 21: log entries can be deleted';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 22. A logged value can't be changed, only undone.
+  begin
+    update public.log_entries set value = 50 where habit_id = w;
+    raise exception 'FAIL 22: log value can be changed';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 28. New habits start today, whatever is sent.
+  select count(*) into n from public.habits where id = s1 and active_from = public.app_today();
+  if n <> 1 then raise exception 'FAIL 28: a new habit should start today'; end if;
+
+  -- 29. Who and when are set by the database, not the caller.
+  select string_agg(distinct source, ',') into src from public.log_entries where day = public.app_today();
+  if src <> 'app' then raise exception 'FAIL 29: source could be chosen by the caller (%)', src; end if;
+  select count(*) into n from public.log_entries where day = public.app_today() and logged_at < now() - interval '1 minute';
+  if n <> 0 then raise exception 'FAIL 29b: logged_at could be backdated'; end if;
+
+  -- 30. Past targets can't change, and none can be added for a past day.
+  begin
+    update public.habit_targets set target = 3 where habit_id = w and effective_from < public.app_today();
+    raise exception 'FAIL 30: a past target was changed';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.habit_targets (habit_id, target, effective_from) values (w, 3, public.app_today() - 5);
+    raise exception 'FAIL 30b: a target was added for a past day';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 31. A habit can't be removed from a past day, and a removal stays.
+  begin
+    update public.habits set retired_on = public.app_today() - 3 where id = w;
+    raise exception 'FAIL 31: a habit was removed from a past day';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.habits set retired_on = public.app_today() where id = s1;
+  begin
+    update public.habits set retired_on = null where id = s1;
+    raise exception 'FAIL 31b: a removal was undone';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 32. Past days can't be logged, undone or edited.
+  begin
+    insert into public.log_entries (habit_id, day) values (w, public.app_today() - 2);
+    raise exception 'FAIL 32: a past day was logged';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.log_entries set undone_at = now() where habit_id = w and day < public.app_today();
+    raise exception 'FAIL 32b: a past entry was undone';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.daily_items set text = 'Rewritten' where day < public.app_today();
+    raise exception 'FAIL 32c: a past item was edited';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 33. An undo can't be taken back.
+  begin
+    update public.log_entries set undone_at = null where habit_id = w and undone_at is not null;
+    raise exception 'FAIL 33: an undo was taken back';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+
+do $$
+declare n int;
+begin
+  -- As the friend (who has an authenticator on, and passed it).
+  perform set_config('request.jwt.claim.sub', current_setting('test.friend_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+
+  -- 23. Sees none of the admin's habits, targets, logs or items.
+  select (select count(*) from public.habits) + (select count(*) from public.habit_targets)
+       + (select count(*) from public.log_entries) + (select count(*) from public.daily_items) into n;
+  if n <> 0 then raise exception 'FAIL 23: friend sees someone else''s logging data'; end if;
+
+  -- 24. Can't log against the admin's habit, even naming it directly.
+  begin
+    insert into public.log_entries (habit_id, day) values (current_setting('test.admin_water')::uuid, public.app_today());
+    raise exception 'FAIL 24: logged against another person''s habit';
+  exception when foreign_key_violation or insufficient_privilege then null;
+  end;
+
+  -- 25. Can't write a row as the admin.
+  begin
+    insert into public.daily_items (user_id, day, position, text) values (current_setting('test.admin_id')::uuid, public.app_today(), 2, 'x');
+    raise exception 'FAIL 25: wrote a row as someone else';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 26. Can't change the admin's rows (the update finds nothing).
+  update public.daily_items set text = 'hacked' where true;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 26: changed someone else''s item'; end if;
+
+  -- 27. Without the authenticator step, the friend's own logging data is hidden too.
+  insert into public.daily_items (day, position, text) values (public.app_today(), 1, 'Mine');
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.daily_items;
+  if n <> 0 then raise exception 'FAIL 27: aal1 session sees logging data despite authenticator'; end if;
+end $$;
+reset role;
+
+select 'All 33 database checks passed' as result;
