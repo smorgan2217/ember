@@ -1,0 +1,182 @@
+# Ember build plan
+
+Dec 18, 2026 · @Seth
+
+## Summary
+
+Ember is a private, invite-only web app at ember.idlefalse.com, built in six milestones after a planning milestone. It follows the standard project framework: approved architecture and spec before code, a stop after every sprint, and a full gate at every milestone.
+
+Decisions already made:
+
+- **Purpose:** daily habits and 2027 goals for Seth and a few invited family or friends, each with separate data. Not for sale, not for the App Store.
+- **Design:** the Ember direction from the [design canvas](https://claude.ai/artifact/KT3gj8Zxx8LiLEHwgY1aMs), with Light, Dark and Classic Dark themes. Desktop fits one screen. Phone and desktop get equal weight.
+- **Areas covered:** workouts run as experiments, supplements, water, eating out and meal prep, mood check-in, gratitude, connection, and a daily top three.
+- **Calendar:** Coparent Sidekick events appear read-only next to Seth’s own events, in one hub calendar.
+- **Claude:** a chat inside the app, kept focused on the dashboard. Claude Duet handles proactive briefs and nudges.
+- **Repo:** new and separate from Ops Console.
+- **Nudges:** Claude Duet and iPhone push. No Telegram.
+
+## Architecture and hosting
+
+The recommended setup reuses tools already in place for Coparent Sidekick and Ops Console, so nothing new has to be learned. This is a proposal: it is locked only when the architecture document is approved in Milestone 0.
+
+| Part | Recommendation | Why |
+| --- | --- | --- |
+| Web address | ember.idlefalse.com | Matches the rule that each app’s subdomain is where you sign in. No product page is needed for a personal tool. |
+| Hosting | Vercel, as its own project | Same host as idlefalse.com. A separate project keeps a bad deploy here from touching the company site. |
+| App | Next.js, TypeScript, Tailwind | Same stack as the other builds. |
+| Data and sign-in | Supabase, as its own project | Keeps personal data apart from business data. Sign-in by emailed link, limited to one approved address. |
+| Sign-in email | Existing Resend account | Already set up on idlefalse.com. Volume is tiny, but it shares the quota with Coparent Sidekick and Ops Console. |
+| Phone | Installable web app on the iPhone Home Screen | Gives a full-screen app and push notifications without the App Store. |
+| Scheduled jobs | Vercel or Supabase scheduled functions | Calendar refresh, day rollover and push reminders. No separate worker to pay for. |
+| Claude chat | Anthropic API, called from the server | The key never reaches the browser. |
+
+Hosting on the idlefalse subdomain is sound. Two cautions:
+
+- **Privacy:** the site is hidden from search engines and every page sits behind sign-in. Database rules allow only the signed-in owner to read or write.
+- **Vercel’s free tier** is for non-commercial use, which this is. The company site’s later move to Pro does not affect it.
+
+## Calendar sync
+
+A new Google account is the hub, holding two calendars: one fed by Coparent Sidekick that nothing else can edit, and one the dashboard writes to. Seth creates the account before Milestone 2.
+
+1. **Coparent Sidekick publishes a private calendar feed link.** This is a small new feature in that app and a dependency for Milestone 2.
+2. **The hub calendar subscribes to that feed.** Subscribed calendars are read-only, so coparent events cannot be changed from the hub or the dashboard.
+3. **The dashboard writes Seth’s own events** (workouts, meal prep, walks) to a separate “Life” calendar in the same account.
+4. **The dashboard reads both** and shows them together, with coparent events marked by a lock.
+
+Two details to settle in the architecture document:
+
+- **Freshness:** Google can take hours to refresh a subscribed feed. The dashboard reads the Coparent Sidekick feed directly as well, so its own view stays current.
+- **Direction:** changes to custody events are made only in Coparent Sidekick. The dashboard never writes back to it.
+
+## Claude in the dashboard
+
+The in-app Claude is kept on task by limiting what it can do, not only by what it is told. Its instructions set the tone; its short list of allowed actions sets the boundary.
+
+**Access.** Claude can use only these actions, each logged where Seth can see it:
+
+| Claude can | Claude cannot |
+| --- | --- |
+| Read today’s and this week’s dashboard data and calendar | Change or delete Coparent Sidekick events |
+| Log water, supplements, workouts, enjoyment ratings, mood and gratitude | Send email, texts or messages to anyone |
+| Add, move or remove events on the “Life” calendar | Browse the web or reach other apps and accounts |
+| Suggest a new experiment, goal or reach-out for Seth to accept | Change goals, settings or its own instructions |
+| Save a short note to its memory list | Delete history or bulk-edit past days |
+
+**Instructions.** The standing instructions live in the repo and are shown in Settings, with a version number and change history. They cover:
+
+- **Scope:** habits, goals, schedule, and reflection on them. An off-topic question gets a short answer and a return to the dashboard, within reason.
+- **Tone:** no guilt or shame. A missed habit gets a smaller option, in line with the “want, not should” approach.
+- **Honesty:** it says so plainly when the data shows a goal slipping.
+- **Limits:** it tracks supplements but gives no medical advice.
+
+**Reducing drift.**
+
+- **Fresh context each conversation.** Claude is given current data from the database every time, so it does not rely on a long chat history that can wander.
+- **A visible memory list.** Anything it keeps between conversations is a short list Seth can read, edit and delete in its own tab.
+- **A fixed test set.** About 20 sample messages, including off-topic and pushy ones, are run against the instructions at each milestone gate and whenever the instructions change.
+- **A monthly spend cap** on the API key.
+
+**Claude Duet.** Duet gets a connector to the same data with the same allowed actions, so its briefs and the in-app chat agree. Whether Duet accepts a custom connector like this is confirmed at the start of Milestone 5; iPhone push works without it.
+
+## Milestones
+
+Each milestone ends with something usable every day, so the dashboard is in real use from Milestone 1. Only Milestone 1 is planned in detail; later ones are detailed when reached, because daily use will change what they should contain.
+
+| Milestone | Version | At the end, Seth can | Status |
+| --- | --- | --- | --- |
+| 0 · Plan | none | Read and approve the architecture, the spec and this plan. No feature code. | Approved December 18, 2026 |
+| 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Not started |
+| 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | Not started |
+| 3 · Experiments and goals | 0.3 | Run workout experiments, set goals with a stated want, track eating out, meal prep and reach-outs, and do a weekly review. | Not started |
+| 4 · Claude | 0.4 | Talk to Claude in the app and in the Claude app through the connector, with Memory and Activity. | Not started |
+| 5 · Nudges | 0.5 | Get iPhone push reminders and Claude Duet briefs and check-ins. | Not started |
+| 6 · Apple Health | 0.6 | Install a small personal iPhone app that sends Apple Health workouts, steps and sleep to Ember. | Not started |
+
+Notes on the order:
+
+- **Calendar comes second** because Today’s plan is the centre of the design and Claude is far more useful once it can see the day.
+- **Milestone 2 depends on Coparent Sidekick** publishing its calendar feed. If that is not ready, Milestones 2 and 3 swap.
+- **Sample data** shown before a feature is real is always labelled as sample.
+
+## Milestone 1 sprint plan
+
+Milestone 1 is five sprints, each leaving a working build on the hosted site and stopping for a go-ahead.
+
+| Sprint | Goal | Done when |
+| --- | --- | --- |
+| 1.1 Foundation | Repo, project records, hosting, sign-in | The site loads at the subdomain; only invited emails can sign in, and Seth can send an invite from Settings; Settings shows the version number; a push to main updates the hosted build. |
+| 1.2 Ember shell | The Today screen, desktop and phone, in all three themes | Desktop matches the approved canvas and fits a 1440 by 900 window without scrolling; phone layout matches; theme choice is remembered; cards not yet built are labelled as sample. |
+| 1.3 Logging | Water, supplements and top three with real data | Each can be logged and undone on phone and desktop; data survives a reload and shows on the other device; edits expand in place in the card. |
+| 1.4 Reflection and streaks | Mood check-in, gratitude, streaks, day rollover | Streak counts are correct across a week of test data, including a missed day; the day rolls over at midnight Mountain Time; changing a goal leaves earlier days’ results unchanged. |
+| 1.5 Phone install and gate | Home Screen app, then the milestone gate | The app installs to the iPhone Home Screen and opens full screen; a log made with a weak connection is not lost; tests pass; independent review done; Seth has used it for several days. |
+
+From sprint 1.3 the water goal, supplement list and habit names are editable in Settings, and day-to-day items are edited in place on the main page. Settings are stored with the date they take effect, so nothing personal is hard-coded and past days keep the goals they were measured against.
+
+## How the project runs
+
+The project follows the standard kickoff framework without changes, with Claude Code doing the development.
+
+**Pace**
+
+- Work stops at the end of every sprint and waits for “continue”.
+- Every milestone ends with a gate: full testing, an independent review, a period of real use, and Seth’s approval.
+- Questions are asked only when they block work or change the plan. Other choices are made and written down.
+
+**Records in the repo**
+
+| File | Holds |
+| --- | --- |
+| `CLAUDE.md` | Standing rules, the stack, how to build, test and deploy |
+| `docs/ARCHITECTURE.md`, `docs/SPEC.md` | The approved architecture and spec, changed only through the change process |
+| `docs/PLAN.md` | Milestones, sprints, acceptance criteria and status |
+| `docs/PROGRESS.md` | Sprint log, newest first |
+| `docs/DECISIONS.md` | Dated decisions and approved changes, in Seth’s words where he made the call |
+| `docs/BACKLOG.md` | Ideas, feedback and known issues not yet scheduled |
+| `docs/TESTING.md`, `docs/reviews/` | How to test; one review report per milestone |
+| `docs/AGENT.md` | The in-app Claude’s instructions, allowed actions and test set |
+| `CHANGELOG.md` | What changed in each version, in plain words |
+
+Every session starts by reading the rules, plan and latest progress, then reports in three lines where things stand. Records are updated in the same commit as the work.
+
+**Changes.** Feedback from daily use is sorted into fix now, next milestone or backlog before anything is acted on. A change to the approved architecture, spec or milestone order needs approval and an entry in the decisions log.
+
+**Versioning.** Versions read 0.milestone.push, so 0.2.3 is the third push after Milestone 2 was approved. The number shows in Settings and goes up with every push to the hosted build.
+
+**Testing and review**
+
+- Automated tests for streak and date logic, calendar merging and the Claude action limits.
+- A use checklist on iPhone and desktop each sprint.
+- An independent review at each milestone by a fresh session that has not seen the build work. Risky pieces (sign-in, database rules, calendar writes, Claude actions) get a lighter review inside the sprint.
+
+**Always stop and ask before** starting a sprint or milestone, changing the approved documents, deleting data, creating accounts, spending money, or removing an approved feature.
+
+## What Seth sets up
+
+Only the first four items are needed to start Milestone 1; the rest come with the milestone that uses them. Exact click-by-click steps are given when each is due.
+
+- [ ] Create a new private GitHub repo for the project (Milestone 1)
+- [ ] Create a Vercel project linked to that repo (Milestone 1)
+- [ ] Add the subdomain record at GoDaddy pointing to Vercel (Milestone 1)
+- [ ] Create a new Supabase project and share its keys with the build through Vercel settings (Milestone 1)
+- [ ] Add the dashboard to the iPhone Home Screen (Milestone 1, sprint 1.5)
+- [ ] Create the hub calendar account and approve the dashboard’s access to it (Milestone 2)
+- [ ] Add the calendar feed link to Coparent Sidekick, built in that repo (before Milestone 2)
+- [ ] Create an Anthropic API key with a monthly spend limit (Milestone 4)
+- [ ] Allow notifications on the iPhone and connect Claude Duet (Milestone 5)
+
+* [ ] Install the Ember Health iPhone app from Xcode and allow Health access (Milestone 6)
+
+## Milestone 0 decisions
+
+Seth confirmed these six points on December 18, 2026. They carry into the architecture document and spec.
+
+1. **Name and address:** Ember, at ember.idlefalse.com, repo named `ember`.
+2. **Calendar hub:** a new Google account, which Seth sets up.
+3. **Day rollover:** midnight Mountain Time.
+4. **Where things are edited:** anything that changes by the day, week or month is edited in place on the main page: top three, the current experiment, this week’s goals, people to reach out to, the meal-prep plan. Slow-changing targets such as the water goal, supplement list and weekly workout goal live in Settings.
+5. **History is kept:** changing a setting applies from that day forward and never rewrites earlier days. Each day is judged against the goal that was in force on that day.
+6. **Milestone order:** as listed, with Apple Health added as Milestone 6 through a small personal iPhone app.
+7. **Claude’s memory:** on, shown as a list each user can read, edit and delete in its own tab.
+8. **Accounts:** invite only, for Seth and a few family or friends, each with separate data.

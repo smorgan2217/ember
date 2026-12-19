@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ember — desktop dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+.num{font-family:'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.s2{grid-column:span 2}
+.chat{grid-column:4;grid-row:1/span 3}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(max-width:1100px){.g{grid-template-columns:repeat(2,minmax(0,1fr))}.chat{grid-column:span 2;grid-row:auto}}
+@media(max-width:640px){.g{grid-template-columns:minmax(0,1fr)}.s2,.chat{grid-column:auto}}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; min-height: 100vh; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; color-scheme: {{t.scheme}}; font-family: Inter, system-ui, sans-serif; padding: 18px 28px 22px">
+<div aria-hidden="true" style="position: absolute; left: -160px; top: -220px; width: 820px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, {{t.g1}}, transparent); pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; right: -220px; top: 120px; width: 760px; height: 760px; border-radius: 50%; background: radial-gradient(closest-side, {{t.g2}}, transparent); pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; left: 30%; bottom: -330px; width: 900px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, {{t.g3}}, transparent); pointer-events: none"></div>
+
+<div style="position: relative; max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div class="num" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #FF8A4D, #E8402A); box-shadow: 0 0 24px {{t.glowSm}}; display: flex; align-items: center; justify-content: center; color: #1A0B06; font-weight: 700">S</div>
+<div style="font-weight: 700; font-size: 15px">Seth's 2027</div>
+</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px)">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="4">
+<button type="button" onClick="{{tab.pick}}" style="border: 0; padding: 7px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; background: {{tab.bg}}; color: {{tab.fg}}">{{tab.label}}</button>
+</sc-for>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.sub}}"><span style="width: 8px; height: 8px; border-radius: 4px; background: #3DD68C; box-shadow: 0 0 10px #3DD68C"></span>Calendar synced 2 min ago</div>
+</header>
+
+<div class="g">
+
+<section class="s2" style="position: relative; overflow: hidden; border-radius: 22px; padding: 20px 24px; background: {{t.heroBg}}; border: 1px solid {{t.accentLine}}; box-shadow: 0 20px 70px -30px {{t.glowLg}}; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<div aria-hidden="true" style="position: absolute; right: -80px; top: -140px; width: 460px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, {{t.heroFlare}}, transparent)"></div>
+<div style="position: relative; display: flex; flex-direction: column; gap: 4px">
+<div class="lbl" style="color: {{t.accent}}">Friday · 14 days to 2027</div>
+<h1 class="num" style="margin: 0; font-size: 76px; line-height: 1; letter-spacing: -0.03em">DEC <span style="color: {{t.accent}}; text-shadow: 0 0 36px {{t.glowLg}}">18</span></h1>
+<p style="margin: 6px 0 0; font-size: 14px; color: {{t.sub}}">Good afternoon, Seth. Kids with you this weekend · pickup 3:00</p>
+</div>
+<div style="position: relative; width: 108px; height: 108px; flex: none">
+<svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true" style="filter: drop-shadow(0 0 10px {{t.glowLg}})"><circle cx="54" cy="54" r="46" fill="none" stroke="{{t.track}}" stroke-width="9"></circle><circle cx="54" cy="54" r="46" fill="none" stroke="{{t.accent}}" stroke-width="9" stroke-linecap="round" stroke-dasharray="179 289" transform="rotate(-90 54 54)"></circle></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="num" style="font-size: 28px; font-weight: 700">62%</span><span style="font-size: 11px; color: {{t.sub}}">of today</span></div>
+</div>
+</section>
+
+<section style="border-radius: 22px; padding: 16px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Top 3</span><span class="num" style="font-size: 13px; color: {{t.sub}}">{{topDone}}/3</span></div>
+<sc-for list="{{top3}}" as="it" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 12px; font-size: 14px; min-height: 30px"><input type="checkbox" checked="{{it.done}}" onChange="{{it.toggle}}" style="width: 18px; height: 18px; accent-color: {{t.accent}}"><span style="color: {{it.color}}; text-decoration: {{it.deco}}">{{it.text}}</span></label>
+</sc-for>
+</section>
+
+<aside class="chat" aria-label="Claude chat" style="position: relative; overflow: hidden; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.accentLine}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; min-height: 420px">
+<div aria-hidden="true" style="position: absolute; right: -120px; top: -160px; width: 380px; height: 340px; border-radius: 50%; background: radial-gradient(closest-side, {{t.heroFlare}}, transparent)"></div>
+<div style="position: relative; padding: 16px 18px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid {{t.line}}">
+<span style="width: 30px; height: 30px; border-radius: 15px; background: linear-gradient(135deg, #FF8A4D, #E8402A); box-shadow: 0 0 20px {{t.glowSm}}"></span>
+<div style="flex: 1"><div style="font-size: 15px; font-weight: 700">Claude</div><div style="font-size: 12px; color: {{t.sub}}">Sees this dashboard and your calendar</div></div>
+</div>
+<div style="position: relative; flex: 1; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
+<div style="align-self: {{m.align}}; max-width: 90%; border-radius: {{m.radius}}; padding: 10px 13px; background: {{m.bg}}; color: {{m.fg}}; font-size: 14px; line-height: 1.45">{{m.text}}</div>
+</sc-for>
+</div>
+<div style="position: relative; padding: 0 16px 10px; display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{c.go}}" style="min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 12px; font-weight: 600; background: transparent; color: {{t.text}}; border: 1px solid {{t.line}}">{{c.label}}</button></sc-for>
+</div>
+<div style="position: relative; padding: 0 16px 16px; display: flex; gap: 8px">
+<input aria-label="Message Claude" placeholder="Ask or log anything…" value="{{draft}}" onChange="{{setDraft}}" style="flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 11px 14px; border-radius: 22px; border: 1px solid {{t.line}}; background: {{t.inset}}; color: {{t.text}}">
+<button type="button" aria-label="Send" onClick="{{send}}" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 22px; background: linear-gradient(135deg, #FF8A4D, #E8502A); color: #1A0B06; box-shadow: 0 0 22px {{t.glowSm}}; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></button>
+</div>
+</aside>
+
+<section style="border-radius: 22px; padding: 16px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: {{t.sub}}">Today's plan</span><span style="font-size: 12px; color: {{t.sub}}">Lock = coparent, read-only</span></div>
+<sc-for list="{{plan}}" as="ev" hint-placeholder-count="7">
+<div style="flex: 1; display: flex; gap: 10px; align-items: stretch; min-height: 42px">
+<div class="num" style="width: 40px; flex: none; font-size: 13px; color: {{t.sub}}; align-self: center">{{ev.time}}</div>
+<div style="flex: 1; min-width: 0; border-radius: 12px; padding: 5px 12px; background: {{ev.bg}}; border: 1px solid {{ev.border}}; box-shadow: {{ev.glow}}; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<div style="min-width: 0"><div style="font-size: 14px; font-weight: 600">{{ev.title}}</div><div style="font-size: 12px; color: {{t.sub}}">{{ev.meta}}</div></div>
+<sc-if value="{{ev.locked}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{t.sub}}" stroke-width="2" role="img" aria-label="Read-only coparent event"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+
+<div class="col">
+<section style="border-radius: 22px; padding: 16px 18px; background: linear-gradient(140deg, #FF8A4D 0%, #F0562C 100%); color: #1A0B06; box-shadow: 0 18px 60px -22px {{t.glowLg}}; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span class="lbl">Move · Experiment 4 of 15</span><span style="font-size: 12px; font-weight: 600">Day 3 of 7</span></div>
+<div style="font-size: 20px; font-weight: 700; line-height: 1.25">Lift with a friend, music you actually love</div>
+<div style="font-size: 13px; line-height: 1.4">Why I want this: feel strong chasing the kids.</div>
+<div style="display: flex; gap: 5px" role="img" aria-label="Enjoyment ratings so far: 7, 8, today not yet rated">
+<sc-for list="{{enjoy}}" as="e" hint-placeholder-count="7"><div class="num" style="flex: 1; height: 32px; border-radius: 8px; background: {{e.bg}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: {{e.fg}}">{{e.v}}</div></sc-for>
+</div>
+<div style="font-size: 12px">Rate enjoyment 1–10 after each session. Day 7: keep, tweak or drop.</div>
+</section>
+
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; gap: 16px; align-items: center">
+<div style="width: 50px; height: 80px; border-radius: 12px; border: 2px solid {{t.track}}; position: relative; overflow: hidden; flex: none; box-shadow: 0 0 26px -6px {{t.water}}"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{waterPct}}; background: linear-gradient(180deg, {{t.water}}, {{t.water2}})"></div></div>
+<div style="flex: 1"><span class="lbl" style="color: {{t.water}}">Water</span><div><span class="num" style="font-size: 38px; font-weight: 700">{{water}}</span><span class="num" style="font-size: 16px; color: {{t.sub}}"> /8 glasses</span></div></div>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="Remove a glass" onClick="{{subWater}}" style="width: 44px; height: 44px; border-radius: 22px; background: transparent; border: 1px solid {{t.line}}; color: {{t.text}}; font-size: 22px">−</button>
+<button type="button" aria-label="Add a glass" onClick="{{addWater}}" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: {{t.water}}; color: #06202E; font-size: 22px; font-weight: 700">+</button>
+</div>
+</section>
+
+<section style="flex: 1; border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Supplements</span><span class="num" style="font-size: 13px; color: {{t.sub}}">{{suppDone}}/4 · 5-day streak</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{supps}}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{s.toggle}}" aria-pressed="{{s.on}}" style="min-height: 38px; border-radius: 12px; font-size: 13px; font-weight: 600; background: {{s.bg}}; color: {{s.fg}}; border: 1px solid {{s.border}}">{{s.label}}</button>
+</sc-for>
+</div>
+</section>
+</div>
+
+<div class="col">
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.green}}">Fuel · this week</span><span style="font-size: 12px; color: {{t.sub}}">Eat out ≤ 2</span></div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{meals}}" as="m" hint-placeholder-count="7"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 30px; border-radius: 8px; background: {{m.bg}}; box-shadow: {{m.glow}}"></div><span style="font-size: 11px; color: {{t.sub}}">{{m.d}}</span></div></sc-for>
+</div>
+<div style="display: flex; gap: 14px; font-size: 13px"><span><b class="num">9</b> home</span><span><b class="num">1</b> eaten out</span><span style="color: {{t.sub}}">Prep Sun 2pm</span></div>
+</section>
+
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 8px">
+<span class="lbl" style="color: {{t.sub}}">Check-in · how's it going?</span>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="5"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="flex: 1; min-height: 40px; border-radius: 10px; font-size: 12px; font-weight: 600; background: {{m.bg}}; color: {{m.fg}}; border: 1px solid {{m.border}}; box-shadow: {{m.glow}}">{{m.label}}</button></sc-for>
+</div>
+</section>
+
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.amberBg}}; border: 1px solid {{t.amberLine}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 6px">
+<span class="lbl" style="color: {{t.amber}}">Grateful for · 1 of 3</span>
+<div style="font-size: 14px; line-height: 1.4">The kids laughing at breakfast.</div>
+<input aria-label="Add something you're grateful for" placeholder="Add another, small counts…" style="font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 10px; border: 1px solid {{t.line}}; background: {{t.inset}}; color: {{t.text}}">
+</section>
+
+<section style="flex: 1; border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Connection</span><span style="font-size: 12px; color: {{t.sub}}">2 this week</span></div>
+<sc-for list="{{people}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px"><div><div style="font-size: 14px; font-weight: 600">{{p.name}}</div><div style="font-size: 12px; color: {{t.sub}}">{{p.meta}}</div></div><button type="button" style="min-height: 34px; border-radius: 9px; padding: 0 12px; font-size: 12px; font-weight: 600; background: transparent; color: {{t.text}}; border: 1px solid {{t.line}}">{{p.cta}}</button></div>
+</sc-for>
+</section>
+</div>
+
+<sc-for list="{{streaks}}" as="s" hint-placeholder-count="3">
+<section style="border-radius: 18px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; backdrop-filter: blur(18px); display: flex; gap: 14px; align-items: center">
+<span class="num" style="font-size: 34px; font-weight: 700; line-height: 1; color: {{s.c}}; text-shadow: 0 0 22px {{s.c}}">{{s.n}}</span>
+<div><div style="font-size: 14px; font-weight: 600">{{s.label}}</div><div style="font-size: 12px; color: {{t.sub}}">{{s.meta}}</div></div>
+</section>
+</sc-for>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Classic Dark","Dark","Light"],"default":"Classic Dark"},"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { water: 4, tab: 0, mood: 3, top: [true,false,false], supps: [true,true,false,false], draft: '', extra: [] }; }
+  renderVals() {
+    const P = {
+      'Classic Dark': { scheme:'dark', bg:'#0B0B0C', card:'rgba(24,24,26,0.72)', inset:'rgba(0,0,0,0.35)', line:'rgba(255,255,255,0.09)', track:'rgba(255,255,255,0.12)', text:'#F5F5F7', sub:'#A6A6AB', accent:'#FF6A3D', accentLine:'rgba(255,106,61,0.38)', soft:'rgba(255,106,61,0.16)',
+        heroBg:'linear-gradient(120deg, rgba(30,18,14,0.9), rgba(60,20,12,0.85))', heroFlare:'rgba(255,90,40,0.55)', g1:'rgba(255,84,36,0.34)', g2:'rgba(200,30,20,0.26)', g3:'rgba(255,140,50,0.16)', glowSm:'rgba(255,106,61,0.55)', glowLg:'rgba(255,90,40,0.6)',
+        water:'#4CC3FF', water2:'#1E7FD0', green:'#3DD68C', amber:'#FFC25A', amberBg:'rgba(60,42,12,0.55)', amberLine:'rgba(255,194,90,0.28)', bubble:'rgba(255,255,255,0.08)' },
+      'Dark': { scheme:'dark', bg:'#0A1120', card:'rgba(17,26,44,0.74)', inset:'rgba(4,8,18,0.45)', line:'rgba(160,190,255,0.12)', track:'rgba(160,190,255,0.16)', text:'#E9EEF8', sub:'#9DABC2', accent:'#FF7A4D', accentLine:'rgba(255,122,77,0.4)', soft:'rgba(255,122,77,0.16)',
+        heroBg:'linear-gradient(120deg, rgba(20,28,50,0.9), rgba(58,26,30,0.85))', heroFlare:'rgba(255,100,50,0.5)', g1:'rgba(255,96,48,0.3)', g2:'rgba(70,90,220,0.22)', g3:'rgba(255,140,60,0.14)', glowSm:'rgba(255,122,77,0.55)', glowLg:'rgba(255,100,50,0.55)',
+        water:'#4CC3FF', water2:'#1E7FD0', green:'#3DD68C', amber:'#FFC25A', amberBg:'rgba(52,40,22,0.6)', amberLine:'rgba(255,194,90,0.28)', bubble:'rgba(160,190,255,0.1)' },
+      'Light': { scheme:'light', bg:'#F4F2EF', card:'rgba(255,255,255,0.78)', inset:'rgba(255,255,255,0.9)', line:'rgba(20,20,20,0.1)', track:'rgba(20,20,20,0.12)', text:'#151515', sub:'#5A5F6A', accent:'#C93F14', accentLine:'rgba(201,63,20,0.32)', soft:'rgba(201,63,20,0.1)',
+        heroBg:'linear-gradient(120deg, rgba(255,255,255,0.85), rgba(255,226,210,0.9))', heroFlare:'rgba(255,120,60,0.4)', g1:'rgba(255,130,70,0.3)', g2:'rgba(255,90,60,0.16)', g3:'rgba(255,180,90,0.2)', glowSm:'rgba(232,80,42,0.4)', glowLg:'rgba(232,80,42,0.4)',
+        water:'#0B6FB3', water2:'#3FA6E6', green:'#1B7A47', amber:'#8A5A00', amberBg:'rgba(255,240,205,0.85)', amberLine:'rgba(138,90,0,0.25)', bubble:'rgba(20,20,20,0.06)' }
+    };
+    const t = P[this.props.theme ?? 'Classic Dark'] || P['Classic Dark'];
+    const s = this.state;
+    const dark = '#1A0B06';
+    const tabs = ['Today','Week','2027','Notes'].map((label,i)=>({ label, bg: s.tab===i? '#F0562C':'transparent', fg: s.tab===i? dark: t.sub, pick: ()=>this.setState({tab:i}) }));
+    const top3 = ['Send roof bid to CREC','Gym: experiment day 3','Call [family member]'].map((text,i)=>({ text, done: s.top[i], color: s.top[i]? t.sub: t.text, deco: s.top[i]? 'line-through':'none', toggle: ()=>{ const n=[...s.top]; n[i]=!n[i]; this.setState({top:n}); } }));
+    const plan = [
+      ['6:30','Morning lift','Experiment 4 · with friend',0,0],
+      ['8:00','Work block','Deep work',0,0],
+      ['12:00','Meal-prep lunch','From Sunday batch',0,0],
+      ['3:00','Kids: school pickup','Coparent Sidekick',1,0],
+      ['5:00','Walk + podcast','Suggested by Claude',0,1],
+      ['5:30','Kids: exchange','Coparent Sidekick',1,0],
+      ['8:30','Phone down, read','Habit',0,0]
+    ].map(([time,title,meta,locked,sugg])=>({ time,title,meta, locked: !!locked, bg: locked? 'transparent': (sugg? t.soft: t.inset), border: sugg? t.accentLine: t.line, glow: sugg? '0 0 26px -8px '+t.glowLg: 'none' }));
+    const ev = [7,8,0,0,0,0,0];
+    const enjoy = ev.map((v,i)=>({ v: v? String(v): (i===2?'today':'·'), bg: v? dark: (i===2? 'rgba(26,11,6,0.28)':'rgba(26,11,6,0.12)'), fg: v? '#FFD9C7': dark }));
+    const sl = ['Vitamin D','Omega-3','Magnesium','Creatine'];
+    const supps = sl.map((label,i)=>({ label: (s.supps[i]?'✓ ':'')+label, on: s.supps[i], bg: s.supps[i]? t.soft: 'transparent', fg: s.supps[i]? t.accent: t.text, border: s.supps[i]? t.accentLine: t.line, toggle: ()=>{ const n=[...s.supps]; n[i]=!n[i]; this.setState({supps:n}); } }));
+    const mk = ['h','h','o','h','h','',''];
+    const meals = ['M','T','W','T','F','S','S'].map((d,i)=>({ d, bg: mk[i]==='h'? t.green: mk[i]==='o'? t.accent: t.track, glow: mk[i]==='h'? '0 0 14px -4px '+t.green: 'none' }));
+    const moods = ['Rough','Low','Okay','Good','Great'].map((label,i)=>({ label, on: s.mood===i, bg: s.mood===i? '#F0562C':'transparent', fg: s.mood===i? dark: t.text, border: s.mood===i? 'transparent': t.line, glow: s.mood===i? '0 0 22px -4px '+t.glowLg:'none', pick: ()=>this.setState({mood:i}) }));
+    const people = [
+      { name:'[Friend]', meta:'Last talked 3 weeks ago', cta:'Text' },
+      { name:'[Family member]', meta:'Weekly call Sunday', cta:'Plan' }
+    ];
+    const streaks = [
+      { n:'12', label:'Water 8/8', meta:'days · best 15', c:t.water },
+      { n:'3', label:'Workouts', meta:'this week · goal 4', c:t.accent },
+      { n:'21', label:'Gratitude', meta:'days logged', c:t.amber }
+    ];
+    const base = [
+      ['c','Morning brief: pickup at 3:00, exchange at 5:30. Day 3 of the friend experiment is booked for 6:30.'],
+      ['u','Done. 8 out of 10 today.'],
+      ['c','Logged. Two 7+ days in a row. You skipped yesterday, so want an easy 20-minute walk at 5:00? I can add it.']
+    ].concat(s.extra);
+    const msgs = base.slice(-5).map(([who,text])=>({ text, align: who==='u'? 'flex-end':'flex-start', radius: who==='u'? '16px 16px 4px 16px':'16px 16px 16px 4px', bg: who==='u'? '#F0562C': t.bubble, fg: who==='u'? dark: t.text }));
+    const say = (u,c,more)=>this.setState({ extra: s.extra.concat([['u',u],['c',c]]), draft:'', ...(more||{}) });
+    const chips = [
+      { label:'Add the 5:00 walk', go: ()=>say('Yes, add the walk.','Added to your calendar at 5:00.') },
+      { label:'+1 water', go: ()=>say('+1 water','Logged. That makes '+Math.min(8,s.water+1)+' of 8.',{ water: Math.min(8,s.water+1) }) },
+      { label:'Plan my weekend', go: ()=>say('Plan my weekend.','Kids are with you through Sunday. I\'d hold Saturday morning for 1:1 time and Sunday 2:00 for meal prep.') }
+    ];
+    return { t, tabs, top3, topDone: s.top.filter(Boolean).length, plan, enjoy, supps, suppDone: s.supps.filter(Boolean).length, meals, moods, people, streaks, msgs, chips,
+      draft: s.draft, setDraft: (e)=>this.setState({ draft: e.target.value }),
+      send: ()=>{ if (s.draft.trim()) say(s.draft.trim(),'This is a design preview. In the built app I\'d answer here with your real data.'); },
+      water: s.water, waterPct: Math.round(s.water/8*100)+'%',
+      addWater: ()=>this.setState({water: Math.min(8,s.water+1)}), subWater: ()=>this.setState({water: Math.max(0,s.water-1)}) };
+  }
+}
+</script>
+</body>
+</html>

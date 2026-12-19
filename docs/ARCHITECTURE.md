@@ -1,0 +1,193 @@
+# Ember architecture
+
+Dec 18, 2026 · @Seth
+
+## Summary
+
+Ember is a Next.js web app at ember.idlefalse.com, backed by its own Supabase database, with one set of Claude tools that the dashboard chat, the Claude app and Claude Duet all share. Seth approved this document on December 18, 2026. It is now locked and changes only through the change process in the [build plan](https://claude.ai/artifact/QEGGswxWgX1T1wpxdsg9aq).
+
+Three choices shape everything else:
+
+- **One source of truth.** Every log, goal, event and note lives in the dashboard’s database. The calendar and Claude read from it and write to it; nothing is kept in two places.
+- **History is never rewritten.** Goals and settings are stored with the date they take effect, so a change applies forward only.
+- **Claude is limited by its tools.** Every way Claude reaches the dashboard goes through the same short list of allowed actions, so it behaves the same in every app.
+
+## At a glance
+
+*Diagram: Every route to Claude goes through one set of dashboard tools (life dashboard parts · 3 ways in, 1 app, 4 outside services)*
+
+The dashboard, the Claude app and Claude Duet all reach Seth’s data through the same Claude tools, so the limits are the same wherever he asks. Scheduled jobs also write to the database when they sync the calendar and close each day.
+
+## Stack and hosting
+
+Everything runs on services already in use for Coparent Sidekick and Ops Console, each as a new project of its own.
+
+| Part | Choice | Notes |
+| --- | --- | --- |
+| Repo | `smorgan2217/ember`, private | Records as set out in the build plan |
+| App | Next.js (App Router), TypeScript, Tailwind | One codebase for desktop and phone; layout adapts by screen width |
+| Hosting | Vercel, new project, free tier | Production at ember.idlefalse.com; every push to main deploys |
+| Address | `ember` record at GoDaddy pointing to Vercel | Hidden from search engines |
+| Database | Supabase (Postgres), new project | Row rules limit every table to the owner |
+| Sign-in | Supabase emailed link | Invite only; sessions last 30 days per device |
+| Email | Existing Resend account, from `ember@idlefalse.com` | Sign-in links only |
+| Scheduled jobs | Vercel cron | Calendar refresh every 15 minutes, reminders, nightly checks |
+| Claude | Anthropic API, server side only | Spend cap set on the key |
+| Connector | Remote MCP server at `ember.idlefalse.com/mcp`, part of the same app | Used by the Claude app and Claude Duet |
+| Push | Web Push from the installed Home Screen app | No App Store, no extra service |
+
+**Theme and layout.** The three themes (Light, Dark, Classic Dark) are colour tokens chosen per device and saved. The desktop Today screen is laid out on a four-column grid that fits 1440 by 900 without scrolling; below 1100 px wide it drops to two columns, and on a phone to one, with a bottom tab bar.
+
+**Time.** All dates are calendar days in Mountain Time (America/Denver), with the day ending at midnight. Stored timestamps are UTC; daylight saving changes are handled by the time-zone rules, not by fixed offsets.
+
+## Data model
+
+Each day’s progress is calculated from raw log entries measured against the goal that was in force that day, so changing a goal never alters a past result.
+
+**Kinds of data**
+
+| Table | Holds | Changes how |
+| --- | --- | --- |
+| `habits` | Each tracked habit: name, kind (count, yes/no, rating, text), area, display order | Renamed or retired, never deleted while it has history |
+| `habit_targets` | A habit’s target and schedule, with the date it takes effect | A new row per change; the old row stays |
+| `settings` | Slow-changing values such as the theme and reminder times, with the date each takes effect | A new row per change |
+| `log_entries` | Every tap and entry: habit, day, value, time, and who made it (Seth, dashboard Claude, Claude app, Duet) | Added; an undo marks the entry undone rather than erasing it |
+| `daily_items` | Top three and other items for a given day | Edited in place on the main page |
+| `goals` | Weekly and yearly goals with their stated “want” and progress measure | Edited in place; a change is dated |
+| `experiments` | Workout experiments: name, why, start and end days, outcome (kept, tweaked, dropped) | Edited in place on the main page |
+| `people` | People to stay in touch with, how often, last contact | Edited in place |
+| `events` | Seth’s own events and cached events from subscribed feeds, with source and calendar ID | Synced; feed rows are read-only |
+| `claude_memory` | Short notes Claude keeps between conversations | Seth reads, edits and deletes them in the Memory tab |
+| `claude_actions` | Every action any Claude took, with its inputs and result | Added only |
+| `day_summaries` | One row per closed day: each habit’s value, target and whether it was met | Written once at midnight; recalculated only by a deliberate repair job |
+
+**How a goal change works.** Raising the water goal from 8 to 10 on March 1 adds a target row starting March 1. February still shows 8 of 8 as met; March 1 onward needs 10. Streaks are counted from the met or not-met result of each day, so a change does not break a streak by itself.
+
+**Where things are edited.** Items that change by the day, week or month (top three, the current experiment, this week’s goals, people to reach out to, the meal-prep plan) are edited in place on the main page, expanding within their card. Slow-changing targets and the supplement list are edited in Settings.
+
+## Calendar sync
+
+The dashboard reads any number of subscribed calendar feeds, read-only, plus an editable “Life” calendar in the new Google account; it writes only to Life. Coparent Sidekick is the first feed; a school calendar or US holidays can be added the same way.
+
+| Calendar | Filled by | Dashboard can |
+| --- | --- | --- |
+| Subscribed feeds (Coparent Sidekick, school, holidays, others) | Any feed link Seth adds in Settings | Read only |
+| Life | The dashboard, Claude, or Seth in Google Calendar | Read, add, move, delete |
+
+**How it runs**
+
+1. Seth signs in to the Google account once from Settings and allows calendar access. The dashboard stores the refresh token encrypted.
+2. Every 15 minutes, and when the Today screen opens, the dashboard fetches changes to the Life calendar using Google’s change tokens, and reads each subscribed feed directly.
+3. Both are stored in `events`, marked by source. Feed events show a lock and their feed’s name and cannot be edited anywhere in the app.
+4. An event added in the dashboard is written to Google first, then stored, so the two never disagree.
+
+**Why the feed is read directly.** Google can take many hours to refresh a subscribed feed, so the dashboard does not wait for it. The subscription in Google exists so feed events also show in Google Calendar on Seth’s phone.
+
+**Coparent Sidekick work needed.** A private feed link, one per parent, that can be reset if it leaks. This is built in the Coparent Sidekick repo before Milestone 2.
+
+**Approved change, December 18, 2026.** Seth asked for feeds to be general rather than Coparent-only, so several can be added, named and coloured in Settings. Replaces the single coparent calendar in the approved version.
+
+## Claude
+
+One set of tools, served from the dashboard, is the only way any Claude reaches Seth’s data: the chat inside the dashboard, the Claude app on phone and desktop, and Claude Duet all use it.
+
+| Where Seth talks to Claude | How it connects | Instructions come from |
+| --- | --- | --- |
+| Dashboard chat | The dashboard calls the Anthropic API and offers the tools directly | `docs/AGENT.md`, loaded on every message |
+| Claude app (phone, desktop, web) | A custom connector pointing at `ember.idlefalse.com/mcp`, added once in Seth’s account | The tools’ own descriptions, plus a short “how to use the dashboard” guide the connector serves |
+| Claude Duet | The same connector, which carries over from the account | Same as the Claude app, plus any Duet routine Seth sets up |
+
+**The tools**
+
+| Tool | Does |
+| --- | --- |
+| `get_today`, `get_week` | Reads habits, targets, logs, events, goals and the current experiment |
+| `get_history` | Reads day summaries for a date range |
+| `log_habit`, `undo_log` | Logs or undoes water, supplements, workouts, ratings, mood and gratitude |
+| `set_top_three` | Sets or changes today’s top three |
+| `add_event`, `move_event`, `remove_event` | Changes the Life calendar only |
+| `propose_change` | Suggests a new experiment, goal or reach-out; it appears as a card for Seth to accept |
+| `remember`, `forget` | Adds to or removes from the visible memory list |
+
+There are no tools for changing feed events, settings, targets, deleting history, or reaching anything outside the dashboard, so no instruction can lead Claude to do those things.
+
+**Keeping it on task**
+
+- **Instructions.** Scope (habits, goals, schedule and reflection), tone (no guilt, offer a smaller step), honesty (says plainly when a goal is slipping), and limits (tracks supplements but gives no medical advice). The dashboard chat answers an off-topic question briefly and returns to the dashboard.
+- **Fresh data every message.** The dashboard chat gets today’s state from the database each time, plus the last 20 messages. Older chat is not sent, so it cannot drift over a long thread.
+- **Audit trail.** Every tool call from any Claude is stored in `claude_actions` and shown in an Activity list.
+- **Test set.** About 20 sample messages, including off-topic and pushy ones, run against the instructions and tools at each milestone gate and on every change to `docs/AGENT.md`.
+- **Model and spend.** A current Sonnet model by default, with a monthly cap on the API key.
+
+**In the Claude app** the connector’s tools follow the same limits, but the conversation itself is a normal Claude chat, so it is not held to the dashboard topic. Duet’s approval settings still apply to its actions.
+
+**Connector sign-in.** The connector uses OAuth with the dashboard’s own sign-in, so each user connects with their own account and reaches only their own data, and the connection can be revoked from Settings.
+
+## Notifications and the iPhone app
+
+The dashboard installs to the iPhone Home Screen as a web app and sends its own push reminders; Claude Duet adds briefs and check-ins on top.
+
+- **Install.** Opened in Safari and added to the Home Screen, it runs full screen with its own icon. iOS allows push only for web apps installed this way.
+- **Reminders.** Set per habit in Settings (for example water at 10, 1 and 4). A scheduled job sends each one only if that habit is still short of its target, so a done habit stays quiet.
+- **Quiet hours.** No pushes between 9 p.m. and 7 a.m. unless Seth changes it.
+- **Duet.** Morning brief and evening check-in, set up as Duet routines that read the dashboard through the connector. Pushes work without Duet.
+- **Weak signal.** A log made offline is held on the phone and sent when the connection returns, so a tap is never lost.
+
+## Security and privacy
+
+Only invited people can sign in, each sees only their own data, and every layer checks it, not just the screen.
+
+- **Sign-in.** Emailed link, for invited addresses only; any other address gets no account.
+- **Database.** Row rules on every table allow each user their own rows only. The server uses the service key only in scheduled jobs and never sends it to the browser.
+- **Secrets.** Google refresh token, Anthropic key and push keys live in Vercel’s encrypted settings; the Google token is also encrypted in the database.
+- **Connector.** OAuth with short-lived tokens, limited to the tools listed above, and revocable from Settings.
+- **Hidden from search.** `noindex` on every page and a blocking `robots.txt`.
+- **Backups.** Supabase daily backups, plus a weekly export of all data as JSON that Seth can download from Settings.
+- **What goes to Anthropic.** Only the data a Claude reply needs: today’s state, recent messages and the memory list.
+
+## Testing, deployment and versioning
+
+The riskiest logic (days, streaks, targets over time, calendar merging and Claude’s limits) gets automated tests; the rest is checked by using it.
+
+| Kind | Covers | When |
+| --- | --- | --- |
+| Unit tests (Vitest) | Day boundaries across daylight saving, streaks with missed days, targets that change mid-month, calendar merging | Every commit |
+| Database tests | Row rules refuse another user’s reads and writes | Every commit |
+| Browser tests (Playwright) | Sign-in, logging and undo, theme switch, one-screen fit at 1440 by 900, phone layout at 390 wide | Every push |
+| Claude test set | About 20 messages, checked for scope, tone and correct tool use | Each milestone gate and each change to the instructions |
+| Use checklist | Real use on iPhone and desktop | Every sprint |
+
+**Deployment.** Pushes to main go to production at ember.idlefalse.com. Pull requests get a Vercel preview link. Database changes are migration files in the repo, applied by Seth in Supabase’s SQL editor, as with Ops Console.
+
+**Versioning.** 0.milestone.push, shown in Settings and written to `CHANGELOG.md` on every push.
+
+## Approved changes
+
+Seth approved these changes on December 18, 2026, with the spec. They replace the matching parts above where the two differ.
+
+**Invite-only accounts for family and friends.** The app can hold a few users besides Seth, each with fully separate data.
+
+- **Invites.** Seth is the admin. An Invites page in Settings sends an emailed invite link that works once and expires after 7 days. The sign-in page offers no sign-up; an address without an invite gets no account.
+- **Data.** Every table carries the user it belongs to, and database rules limit each user to their own rows. The admin cannot read other users’ data.
+- **Per user.** Each user connects their own Google account and feeds, sets their own targets and reminders, and connects their own Claude app or Duet through the connector.
+- **Claude cost.** Dashboard chat runs on Seth’s API key, with a monthly spend cap per user set by the admin.
+- **Name.** The app carries a neutral name set in one place, not Seth’s name.
+
+**Apple Health.** Workouts, steps and sleep can flow in from Apple Health. A web app cannot read Apple Health directly, so a small personal iPhone app does it (changed from an iOS Shortcut on December 18, 2026).
+
+- **The app.** “Ember Health”, a SwiftUI app with one screen: connection status, last sync, and Sync now. It reads workouts (type, minutes), steps and sleep hours from HealthKit and sends them to `ember.idlefalse.com/api/health` with the user’s personal token.
+- **Sync.** HealthKit background delivery wakes the app when a new workout or sleep record is saved, so data arrives without opening it. Health data is only readable while the phone is unlocked, so a sync waits until the next unlock.
+- **Sign-in.** The user creates a token in Ember’s Settings and scans it as a QR code in the app. Each user can revoke their token.
+- **Install.** Built on Seth’s Apple Developer account and installed on his iPhone from Xcode. Family or friends get it through TestFlight; TestFlight builds expire after 90 days, and the first build for outside testers needs Apple’s beta review. No App Store listing.
+- **Merging.** A Health workout fills the day’s workout log, matched by Health’s own record ID so a second sync never duplicates it.
+
+## Risks and items to confirm
+
+| Risk | Effect | Plan |
+| --- | --- | --- |
+| Coparent Sidekick feed not ready | Milestone 2 blocked | Swap Milestones 2 and 3, as the plan allows |
+| Google app verification | Google shows an “unverified app” warning and may expire tokens after 7 days while the app is in testing | Publish the Google project for Seth’s own use; confirm token life in sprint 2.1 |
+| iOS web push limits | Pushes fail if the app is removed from the Home Screen or notifications are off | Settings shows push status and sends a test |
+| Duet routines reading a custom connector | Briefs might not use dashboard data | Confirm at the start of Milestone 5; pushes cover reminders either way |
+| Vercel free-tier cron limits | Fewer refreshes than every 15 minutes | Refresh on screen open as well; move jobs to Supabase if needed |
+| API cost | Unexpected spend | Monthly cap on the key; usage shown in Settings |
