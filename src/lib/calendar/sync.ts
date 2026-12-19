@@ -5,7 +5,7 @@ import { addDays } from "@/lib/day-data/build";
 import { dayKey } from "@/lib/day";
 import { parseFeed } from "./ics";
 import { FeedError, fetchFeedText } from "./safe-fetch";
-import { type Agenda, type AgendaEvent, type FeedColor, REFRESH_MS, WINDOW_AFTER, WINDOW_BEFORE, FAILS_BEFORE_WARNING } from "./types";
+import { type Agenda, type AgendaEvent, type FeedColor, MIN_REFRESH_MS, WINDOW_AFTER, WINDOW_BEFORE, FAILS_BEFORE_WARNING } from "./types";
 
 /**
  * Reading calendar feeds into Ember. Feed events are a copy, kept for a window around today, so
@@ -81,7 +81,7 @@ async function refreshOne(userId: string, feed: FeedRow, today: string, prefetch
 }
 
 /**
- * Reads the person's feeds that are due (older than 15 minutes), or one feed now (`onlyFeed`).
+ * Reads the person's feeds not read in the last minute (all of them with `force`), or one feed now (`onlyFeed`).
  * Feeds are read side by side; one failing doesn't stop the others.
  */
 export async function refreshFeeds(userId: string, opts: { onlyFeed?: string; force?: boolean; text?: string } = {}): Promise<{ failed: number }> {
@@ -90,7 +90,7 @@ export async function refreshFeeds(userId: string, opts: { onlyFeed?: string; fo
   if (opts.onlyFeed) q = q.eq("id", opts.onlyFeed);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  const due = (data ?? []).filter((f) => opts.force || opts.onlyFeed || !f.last_fetched_at || Date.now() - Date.parse(f.last_fetched_at) > REFRESH_MS);
+  const due = (data ?? []).filter((f) => opts.force || opts.onlyFeed || !f.last_fetched_at || Date.now() - Date.parse(f.last_fetched_at) > MIN_REFRESH_MS);
   const today = dayKey();
   const results = await Promise.allSettled(due.map((f) => refreshOne(userId, f, today, opts.onlyFeed ? opts.text : undefined)));
   return { failed: results.filter((r) => r.status === "rejected").length };

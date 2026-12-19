@@ -32,6 +32,8 @@ type DayState = {
   clearError: () => void;
   /** Taps waiting on this device for a connection. */
   unsent: number;
+  /** Sends any waiting taps and fetches the day again (pull to refresh). */
+  resync: () => Promise<void>;
   addWater: () => void;
   subWater: () => void;
   toggleSupp: (habitId: string) => void;
@@ -377,6 +379,7 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     },
     done,
     total,
+    resync: refresh,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

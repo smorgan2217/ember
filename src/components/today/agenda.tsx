@@ -3,59 +3,170 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { refreshCalendar } from "@/app/(app)/calendar-actions";
-import { eventsOn, FEED_COLORS, REFRESH_MS, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { eventsOn, FEED_COLORS, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 
 /**
  * Today's calendar (Sprint 2.1): feed events on Today's plan and Next up. Shown at once from what
- * Ember last stored, then the feeds are read again when Today opens, every 15 minutes, and on
- * returning to the window (each feed at most every 15 minutes).
+ * Ember last stored; the calendars are then read again when Today opens and whenever you come
+ * back to it (on demand, no scheduled job), and pull to refresh reads them straight away.
  */
 
-const Ctx = createContext<{ agenda: Agenda | null; now: number } | null>(null);
+type AgendaCtx = { agenda: Agenda | null; now: number; refreshing: boolean; updatedAt: number | null; refresh: (force?: boolean) => Promise<void> };
+const Ctx = createContext<AgendaCtx | null>(null);
 
 export function AgendaProvider({ initial, children }: { initial?: Agenda; children: ReactNode }) {
-  const { data, sample } = useDay();
+  const { data, sample, resync } = useDay();
   const [agenda, setAgenda] = useState<Agenda | null>(initial ?? null);
   const [now, setNow] = useState(() => Date.now());
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const last = useRef(0);
+  const busy = useRef(false);
 
-  const refresh = useCallback(async () => {
-    if (sample || !initial) return;
-    if (Date.now() - last.current < 60_000) return; // at most once a minute from this window
-    last.current = Date.now();
-    try {
-      setAgenda(await refreshCalendar());
-    } catch {
-      /* offline: keep what's shown */
-    }
-  }, [sample, initial]);
+  const refresh = useCallback(
+    async (force = false) => {
+      if (sample || !initial || busy.current) return;
+      if (!force && Date.now() - last.current < 60_000) return; // opening and focusing can fire together
+      busy.current = true;
+      last.current = Date.now();
+      if (force) setRefreshing(true);
+      try {
+        const [a] = await Promise.all([refreshCalendar(force), force ? resync() : Promise.resolve()]);
+        setAgenda(a);
+        setUpdatedAt(Date.now());
+      } catch {
+        /* offline: keep what's shown */
+      } finally {
+        busy.current = false;
+        setRefreshing(false);
+        setNow(Date.now());
+      }
+    },
+    [sample, initial, resync],
+  );
 
-  // On opening, on a new day, every 15 minutes, and on coming back to the window.
+  // On opening, on a new day, and on coming back to the app or the window.
   useEffect(() => {
     const first = setTimeout(() => void refresh(), 0);
-    const timer = setInterval(() => void refresh(), REFRESH_MS);
     const tick = setInterval(() => setNow(Date.now()), 60_000);
     const onVisible = () => document.visibilityState === "visible" && void refresh();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       clearTimeout(first);
-      clearInterval(timer);
       clearInterval(tick);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [refresh, data.day]);
 
-  return <Ctx.Provider value={{ agenda, now }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ agenda, now, refreshing, updatedAt, refresh }}>
+      <PullToRefresh enabled={!sample && Boolean(initial)} refreshing={refreshing} onRefresh={() => refresh(true)} />
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+const PULL_TRIGGER = 64;
+
+/**
+ * Pull down at the top of Today to read the calendars and the day again (touch screens). The page
+ * itself isn't moved; a round marker follows the pull and spins while it refreshes.
+ */
+function PullToRefresh({ enabled, refreshing, onRefresh }: { enabled: boolean; refreshing: boolean; onRefresh: () => void }) {
+  const [pull, setPull] = useState(0);
+  const start = useRef<number | null>(null);
+  const pulled = useRef(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const onStart = (e: TouchEvent) => {
+      const t = e.target as Element | null;
+      // Not from inside the edge menu, a text box, or a card that scrolls on its own.
+      if (e.touches.length !== 1 || window.scrollY > 0 || t?.closest("input, textarea, [role=dialog], nav, [data-no-pull], .overflow-y-auto")) return;
+      start.current = e.touches[0].clientY;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (start.current === null) return;
+      const dy = e.touches[0].clientY - start.current;
+      if (dy <= 0 || window.scrollY > 0) {
+        pulled.current = 0;
+        setPull(0);
+        return;
+      }
+      pulled.current = Math.min(110, dy * 0.55);
+      setPull(pulled.current);
+    };
+    const onEnd = () => {
+      if (start.current !== null && pulled.current >= PULL_TRIGGER) onRefresh();
+      start.current = null;
+      pulled.current = 0;
+      setPull(0);
+    };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    window.addEventListener("touchcancel", onEnd);
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onEnd);
+    };
+  }, [enabled, onRefresh]);
+
+  const shown = refreshing ? PULL_TRIGGER : pull;
+  const ready = pull >= PULL_TRIGGER;
+  return (
+    <div
+      aria-hidden={!refreshing}
+      role="status"
+      aria-label={refreshing ? "Refreshing" : undefined}
+      className="fixed left-1/2 z-50 pointer-events-none"
+      style={{
+        top: "max(10px, env(safe-area-inset-top))",
+        transform: `translate(-50%, ${shown - 48}px)`,
+        opacity: Math.min(1, shown / 40),
+        transition: pull ? "none" : "transform .35s cubic-bezier(.3,1.3,.5,1), opacity .25s",
+      }}
+    >
+      <div className={`w-10 h-10 rounded-full bg-[var(--rail,#050506)] border border-line shadow-[0_6px_24px_rgba(0,0,0,.5)] flex items-center justify-center ${ready || refreshing ? "text-accent" : "text-sub"}`}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={refreshing ? "animate-spin" : ""} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }}>
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4v5h-5" />
+        </svg>
+      </div>
+    </div>
+  );
 }
 
 function useAgenda() {
   const v = useContext(Ctx);
   const { data } = useDay();
   if (!v?.agenda) return null;
-  return { ...v.agenda, events: eventsOn(v.agenda.events, data.day), now: v.now };
+  return { ...v.agenda, events: eventsOn(v.agenda.events, data.day), now: v.now, refreshing: v.refreshing, updatedAt: v.updatedAt, refresh: v.refresh };
+}
+
+/** The refresh button on Today's plan (for computers; the phone can also pull down). */
+function RefreshButton({ a }: { a: NonNullable<ReturnType<typeof useAgenda>> }) {
+  return (
+    <button
+      type="button"
+      onClick={() => void a.refresh(true)}
+      disabled={a.refreshing}
+      className="flex items-center gap-1.5 text-xs text-sub hover:text-text min-h-8 -my-1 px-1 rounded-lg"
+      aria-label="Refresh calendars"
+    >
+      <span>{a.refreshing ? "Refreshing…" : a.updatedAt ? `Updated ${timeLabelFull(new Date(a.updatedAt).toISOString())}` : "Refresh"}</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={a.refreshing ? "animate-spin" : ""} aria-hidden="true">
+        <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+        <path d="M20 4v5h-5" />
+      </svg>
+    </button>
+  );
 }
 
 const isOver = (e: AgendaEvent, now: number) => !e.allDay && Date.parse(e.endsAt) <= now;
@@ -87,7 +198,7 @@ export function PlanCard() {
   if (!a) return <SamplePlan />;
   return (
     <Card label="Today's plan" className="gap-1.5! min-h-0">
-      <CardHead title="Today's plan" right="Lock = feed" sample={false} />
+      <CardHead title="Today's plan" right={a.feedCount > 0 ? <RefreshButton a={a} /> : "Lock = feed"} sample={false} />
       {a.failing > 0 && a.feedCount > 0 && <NoCalendars failing={a.failing} />}
       {a.feedCount === 0 || a.loadFailed ? (
         <NoCalendars loadFailed={a.loadFailed} paused={a.pausedCount} />

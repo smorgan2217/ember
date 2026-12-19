@@ -27,8 +27,11 @@ export type FeedInfo = {
 
 /** Feeds failing this many times in a row show a warning on their row in Settings. */
 export const FAILS_BEFORE_WARNING = 3;
-/** Feeds are read again when they are older than this, while Ember is open. */
-export const REFRESH_MS = 15 * 60_000;
+/**
+ * Calendars are read when Ember opens and whenever you come back to it (Seth, December 19, 2026:
+ * on demand, no scheduled job), skipping any read in the last minute; pull to refresh always reads.
+ */
+export const MIN_REFRESH_MS = 60_000;
 /** Days kept before and after today. */
 export const WINDOW_BEFORE = 7;
 export const WINDOW_AFTER = 90;

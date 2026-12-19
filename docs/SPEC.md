@@ -236,6 +236,10 @@ Apple Health data comes in through Ember Health, a small personal iPhone app, be
 
 ## Approved changes
 
+**Approved change, December 19, 2026: calendars refresh on demand (Sprint 2.1).** Seth: "Can we just have it refresh on demand when the app opens, rather than just a scheduled job? With a pull down to refresh or something similar to force a sync? I don't understand why it needs to refresh automatically and take up a scheduled job? Every 15 minutes while it's open is not helpful, I would have to leave the app open for up to 15 minutes to align that timing." This replaces "refreshes every 15 minutes" in the Calendar section.
+
+- Calendars are read every time Ember opens and whenever you come back to it (a read in the last minute isn't repeated). On the phone, pull down at the top of Today to read the calendars and the day again straight away; on a computer, Today's plan has a Refresh button showing when it last updated. No scheduled job reads calendars.
+
 **Approved change, December 19, 2026: shopping list intelligence (Milestone 4), screen time and more from Apple Health (Milestone 6).** Seth: "when we add the Ember Health app, or whatever we end up calling it, id also like to bring in screen time and be able to set goals in Ember and tie them to actual screen time. Anything else we could tap into using that app that would be helpful?" and "If I add something that seems similar, can we flag that as well? ... can I tell it a dinner idea, have it find a recipe online, and then add the ingredients automatically to my shopping list, with a list of common items I need to verify that I may already have on hand (olive oil, butter, seasonings, etc.)" Asked whether to add these and the Health items proposed, Seth: "Yes."
 
 - **Similar items (shopping list).** When an item is added that looks like one already on the list ("tomatoes" with "cherry tomatoes" there), it shows "Similar to cherry tomatoes" with Keep both and Merge, in place. Claude decides what counts as similar.

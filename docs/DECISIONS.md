@@ -2,6 +2,13 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Calendars refresh on demand, with pull to refresh (0.2.2)
+
+Seth: "Can we just have it refresh on demand when the app opens, rather than just a scheduled job? With a pull down to refresh or something similar to force a sync? I don't understand why it needs to refresh automatically and take up a scheduled job? Every 15 minutes while it's open is not helpful, I would have to leave the app open for up to 15 minutes to align that timing." Approved-change notes added to SPEC and ARCHITECTURE.
+
+- Read when Today opens and whenever the app or window comes back into view, skipped if read in the last minute (opening and focusing fire together); pull down at the top of Today (phone) or the Refresh button on Today's plan (computer) always reads, and also sends waiting taps and fetches the day.
+- Seth has set up the new Google account, with the Coparent calendar syncing into it. For Sprint 2.2: Ember shows the Coparent calendar from its own feed (locked) and syncs only the Life calendar on that account, so Coparent events don't appear twice.
+
 ## 2026-12-19: Sprint 2.1 choices (calendar feeds)
 
 - **Feeds are read by the server, from a copy kept for 7 days back and 90 ahead.** Each feed is read when Today opens, every 15 minutes while it's open, and on returning to the window, each feed at most every 15 minutes. There is no background job yet (Vercel's free plan runs scheduled jobs only daily); it comes with nudges in Milestone 5, when something needs the calendar while Ember is closed.

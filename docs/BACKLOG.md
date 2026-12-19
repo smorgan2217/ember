@@ -6,7 +6,7 @@
 
 ## Fixes needed in approved documents
 
-- **Architecture, Calendar sync / Spec, Calendar:** "every 15 minutes" is every 15 minutes while Ember is open, with no background job until Milestone 5 (DECISIONS, Sprint 2.1). The secret key's uses gain a sixth: writing feed events (ARCHITECTURE's Security section also still says the service key is used "only in scheduled jobs"). For Seth's approval at the Milestone 2 gate.
+- **Architecture, Security:** the secret key's uses gain a sixth: writing feed events (the Security section also still says the service key is used "only in scheduled jobs"). For Seth's approval at the Milestone 2 gate. (The refresh timing was settled by Seth on December 19: on demand.)
 
 
 ## Ideas

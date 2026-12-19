@@ -13,10 +13,10 @@ import { FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/type
  * (row rules apply); reading a feed and storing its events is done by the server.
  */
 
-/** Reads any feeds that are due, then returns today's events. Called when Today opens and every 15 minutes. */
-export async function refreshCalendar(): Promise<Agenda> {
+/** Reads the calendars, then returns today's events. Called when Today opens, on coming back to it, and on pull to refresh (`force`). */
+export async function refreshCalendar(force = false): Promise<Agenda> {
   const user = await requireUser();
-  await refreshFeeds(user.id).catch((e) => console.error("Calendar refresh failed", e));
+  await refreshFeeds(user.id, { force: force === true }).catch((e) => console.error("Calendar refresh failed", e));
   const today = dayKey();
   return loadEvents(await createClient(), today, today);
 }

@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.2 — 2026-12-19
+
+- Calendars are now read every time you open Ember or come back to it, instead of every 15 minutes.
+- Pull down at the top of Today on your phone to refresh your calendars and the day straight away. On a computer, Today's plan has a Refresh button that shows when it last updated.
+
 ## 0.2.1 — 2026-12-19
 
 - Milestone 1 is done; this is the first push of Milestone 2 (Calendar).

@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-19 — Calendars refresh on demand (0.2.2)
+
+- **Seth asked** for refreshing on demand when the app opens, with pull to refresh, instead of every 15 minutes while open or a scheduled job.
+- **Built:** calendars are read on opening Today and on coming back to it (skipped if read in the last minute); pull down at the top of Today on a touch screen shows a round marker and, past the trigger point, reads the calendars and the day again; Today's plan has a Refresh button with "Updated" time. The 15-minute timer is gone. Approved-change notes added to SPEC and ARCHITECTURE.
+- **Checks:** in a phone-sized browser, opening reads once, a full pull reads the calendars and the day, a short pull does nothing, and coming back within a minute doesn't read the calendars again. Unit tests, database checks, type check, lint, build, layout and outbox checks pass.
+- **Next:** Seth applies migration 0006 (if not yet) and adds the Coparent link in Settings > Calendars; then Sprint 2.2.
+
 ## 2026-12-19 — Milestone 1 approved; Sprint 2.1 Calendar feeds built (0.2.1)
 
 - **Seth:** "Approve. Proceed." Milestone 1 approved; Milestone 2 planned (2.1 feeds, 2.2 Life calendar, 2.3 Week view with design options first, 2.4 gate) and started. It doesn't wait for Coparent Sidekick, since feeds take any calendar link.
