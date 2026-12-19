@@ -2,6 +2,12 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18: Water motion
+
+Seth: "It looks like a cartoon ocean. I want it to be imperfect, and not exactly the same every time. Like a glass of water was set on a table... There should be a handful of random animations, and one of them will play each time at random."
+
+- Six motions, picked at random, each varied slightly every time; the glass's hop varies as well. No movement for people with reduced motion turned on.
+
 ## 2026-12-18: Panel sizes and bar motion after Seth's first look
 
 Seth: "The popped out item does not connect well with the side bar... can we slow down the motion just slightly on the bar in and out?... the supplements container is not responsive. That should probably turn into an interior scroll within that container?"

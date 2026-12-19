@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.6 — 2026-12-18
+
+- The water now moves like a real glass set on a table: a gentle slosh and a few ripples that calm to flat. Each tap picks one of six motions at random, varied a little each time, and the glass's hop changes slightly too.
+
 ## 0.1.5 — 2026-12-18
 
 - Adding or removing a glass makes the water glass hop, and the water sloshes in a small wave that settles flat. Once it's full, it just hops.

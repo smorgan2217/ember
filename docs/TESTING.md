@@ -36,7 +36,7 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] The gear opens Settings: the theme switches at once; "All settings" opens the full page
 - [ ] Every panel (Water, Move, Habits, Claude, Settings) joins the bar with smooth curves, no bumps; the bar opens and closes smoothly
 - [ ] Shrink the window's height: Supplements, Today's plan, Grateful for, Connection and This week scroll inside themselves rather than spilling out
-- [ ] Tap + or − on water: the glass hops and the water waves, then settles flat; at 8 of 8 it only hops
+- [ ] Tap + or − on water a few times: the glass hops and the water sloshes and settles like a real glass, a little differently each time; at 8 of 8 it only hops
 - [ ] Escape or clicking elsewhere closes it; on a phone the bottom tab bar and the top-right gear are there instead
 - [ ] Settings > Account > Authenticator app: turn it on with Apple Passwords (or another app), confirm a code. Sign out and in: after the email code it asks for the app's code
 - [ ] Turn the authenticator off again, or leave it on (your call)

@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-18 — Sprint 1.2b natural water motion (0.1.6)
+
+- **Changed:** Seth found the 0.1.5 wave "a cartoon ocean". The surface is now drawn each frame from three damped motions of water in a glass (side-to-side slosh, a centre bob, fine travelling ripples) as a smooth curve. Six motions (set down, slid, tapped, wobble, barely touched, small splash), one picked at random per tap with every value varied by about 20 percent; the hop's height, lean and timing vary too. Settles in about a second; reduced-motion users get no movement.
+- **Checks:** six taps recorded frame by frame in a real browser and drawn out: each differs, the surface stays smooth, and all are flat by about 1.2 s. Type check, lint and build clean.
+
 ## 2026-12-18 — Sprint 1.2b water motion and more inner scrolling (0.1.5)
 
 - **Built:** water glass hop and settling wave on every add or remove (Today card and the menu's Water panel), with no wave once full and none for people who turn on reduced motion in their system settings. Grateful for, Connection and This week scroll inside their cards on short windows.
