@@ -13,7 +13,7 @@ Ember is a private, invite-only habits and goals dashboard at ember.idlefalse.co
 - `docs/ARCHITECTURE.md`: approved December 18, 2026. Locked.
 - `docs/SPEC.md`: approved December 18, 2026. Locked.
 - `docs/PLAN.md`: approved December 18, 2026. Milestone 0 is closed.
-- `docs/design/`: the approved Ember design. `ember-desktop.dc.html` and `ember-phone.dc.html` are design-canvas files; read their markup and colour tokens as the visual reference (layout, three themes, orange glow, four-column grid). They are not app code.
+- `docs/design/`: the approved Ember design. `ember-desktop.dc.html` and `ember-phone.dc.html` are design-canvas files; read their markup and colour tokens as the visual reference (layout, three themes, orange glow, four-column grid). They are not app code. `edge-menu-*.dc.html` are the approved edge menu (Sprint 1.2b, approved December 18, 2026): resting tab, icon bar, a ring's panel, and Claude's panel.
 
 Locked documents change only through the change process below. Where an "Approved changes" section exists, it overrides the text above it.
 
@@ -74,11 +74,14 @@ Next.js (App Router), TypeScript, Tailwind · Supabase (Postgres, row-level secu
 ## Rules that matter in this codebase
 
 - **Every table has a user ID** and row-level security limiting each user to their own rows. Test it.
+- **Every table with personal data also gets the authenticator rule:** a restrictive policy `using ((select public.mfa_satisfied())) with check (...)` for all commands (see `0002_mfa.sql`). A database check fails if one is missing.
+- **Code that uses the Supabase service key on someone's behalf must call `requireUser()` (or `requireAdmin()`) first**, which includes the authenticator step.
 - **History is never rewritten.** Targets and settings are stored with the date they take effect. Day results are judged against the target in force that day.
 - **Days are calendar days in America/Denver**, ending at midnight. Store timestamps in UTC; use time-zone rules, never fixed offsets.
 - **Edits expand in place** inside their card. No pop-up forms, no jumping to another page, except Settings. Follow iOS conventions adapted to the browser.
 - **Three themes:** Light, Dark (blue-black) and Classic Dark (default), as colour tokens.
-- **Desktop Today fits 1440 by 900 without scrolling.**
+- **Desktop Today fills the window without scrolling** (four columns from 1100 px wide; checked at 1440 by 780, a MacBook with the dock showing, up to 1920 by 1080). Below about 680 px tall it scrolls.
+- **Navigation on desktop and tablet is the edge menu** on the right (tab, icon bar, panels as one surface). The phone keeps its bottom tab bar.
 - **Nothing personal is hard-coded:** no names, supplements, targets or reminder times in code. No screen names Seth unless he is the signed-in user.
 - **Sample data** shown before a feature is real is clearly labelled as sample.
 - **Claude reaches data only through the tools** listed in `docs/ARCHITECTURE.md`. Every call is logged to `claude_actions`.

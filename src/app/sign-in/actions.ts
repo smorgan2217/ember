@@ -14,7 +14,7 @@ export type SignInState = { step: "email" | "code"; email?: string; error?: stri
  * to find out who is signed up. Errors are deliberately ignored, rate limits included, because
  * Supabase only rate-limits addresses that have an account.
  */
-export async function requestSignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
+async function requestSignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   if (!isValidEmail(email)) return { step: "email", error: "Enter a valid email address." };
 
@@ -26,8 +26,13 @@ export async function requestSignInCode(_prev: SignInState, formData: FormData):
   return { step: "code", email };
 }
 
+/** One entry point for the form, so the page always shows the step of the last reply. */
+export async function signInStep(prev: SignInState, formData: FormData): Promise<SignInState> {
+  return formData.get("intent") === "verify" ? verifySignInCode(prev, formData) : requestSignInCode(prev, formData);
+}
+
 /** Step 2: checks the 6-digit code from the email, then goes to the app (or the authenticator step). */
-export async function verifySignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
+async function verifySignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const token = String(formData.get("code") ?? "").replace(/\D/g, "");
   if (!isValidEmail(email)) return { step: "email", error: "Start again with your email." };

@@ -233,3 +233,14 @@ Apple Health data comes in through Ember Health, a small personal iPhone app, be
 - **On Today.** A Health workout fills in the day’s workout, so the user only adds the enjoyment rating. Steps and sleep show as small figures on the date card and in Week.
 - **When it fails.** Ember’s Settings shows when data last arrived. If nothing arrives for 2 days, the Health row shows a warning.
 - **Done when** a workout recorded on the Apple Watch or iPhone appears on Today without opening Ember Health, and syncing twice never creates a duplicate.
+
+## Approved changes
+
+**Approved change, December 18, 2026 (Sprint 1.2b): navigation, layout and sign-in.** Seth asked for this after testing 0.1.1 and 0.1.2. It replaces "Screens and navigation" and the Desktop paragraph above where they differ.
+
+- **Edge menu (desktop and tablet).** No header or top tabs. A thin glowing tab rests on the right edge. Hovering it springs out an icon bar: Today, Week, 2027, Notes; rings for Move, Water and Habits; Claude; and a Settings gear. Clicking a ring, Claude or the gear springs out a panel joined to the bar. The tab, bar, name labels and panels are one dark surface with curved joins, a soft halo, and a bouncy spring in and out. Escape or a click elsewhere tucks it away.
+- **Claude** opens from the edge menu as a panel over Today, not a permanent column. Today keeps a small card with Claude's latest note and a Reply button that opens the panel.
+- **Today fills the window** at any desktop size, instead of fitting 1440 by 900 only. The spare height goes to Today's plan, supplements, gratitude and a new "This week" card (one square per habit per day). The three streak counts share one compact card.
+- **Phone** keeps the bottom tab bar, with a settings gear at the top right.
+- **Sign-in** emails a 6-digit code to type on the same device; the link in the email still works.
+- **Authenticator app (optional).** Each person can turn one on in Settings > Account. Then sign-in also asks for its 6-digit code, and the database returns no data until that step is passed.

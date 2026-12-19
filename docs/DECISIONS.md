@@ -2,6 +2,21 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18: Sprint 1.2b review fixes and an accepted risk
+
+The independent review (`docs/reviews/2026-12-18-sprint-1.2b-sign-in.md`) found one must-fix: the app decided "needs the authenticator step?" from the session cookie, which a visitor can edit. Fixed: it now asks Supabase's server with the session's token, and fails closed. Also fixed: the authenticator rule is now a CLAUDE.md rule with a database check (18); a second authenticator can't be added while one is on; the sign-in form can't get stuck; the unchecked user lookup is private.
+
+Accepted risk (my call, for Seth to overrule): no app-side limit on guessing the 6-digit codes yet. Supabase's limits apply, the email code expiry is set to 10 minutes in Seth's setup steps, and the app is invite-only with a handful of accounts. A per-account attempt limit is in the backlog.
+
+## 2026-12-18: Edge menu chosen and approved
+
+Seth picked option C on the canvas and shaped it over three rounds: "much smaller and more subtle, just enough to know you can hover over it, and then it grows out of the edge into the bubble menu"; "I want the popped out components to feel like they're part of that menu, with rounded edges that flow as each layer comes out"; the icon bar keeps its size when the joined window is taller; "a slight halo effect on any of the areas that are popped out"; "The claude chat should be centered vertically with the icon bar"; "a little bit bubbly, with some bounce effect when they spring out and in. Go ahead and build it."
+
+- The menu is desktop and tablet only; the phone keeps its bottom bar plus a top-right gear (my call, to keep iOS conventions).
+- The panels always use the dark tokens because the menu surface is dark in every theme.
+- Until Sprint 1.3, the rings and panels share the sample day with the Today cards.
+- CLAUDE.md rule changed from "fits 1440 by 900" to "fills the window", at Seth's request ("so it always tries to fill the page").
+
 ## 2026-12-18: Sprint 1.2b added (navigation and sign-in)
 
 Seth, after testing 0.1.1: "6 digit code I think is preferred. And maybe even another step forward would be adding authenticator app if that's easily achievable?" and asked for a visible settings gear, a side menu instead of the top header, Claude as a flyout, and Today filling whatever window size is available. "Proceed."

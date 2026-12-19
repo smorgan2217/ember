@@ -2,6 +2,14 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.3 — 2026-12-18
+
+- Sign in with a 6-digit code from the email, typed on the device you're using. The link still works too.
+- Optional authenticator app: turn it on in Settings > Account for a second code at sign-in.
+- New edge menu on the right of the screen: hover the thin orange tab for the icon bar; click Water, Move, Habits, Claude or the gear for a panel.
+- Today fills the whole window at any size, with a new "This week" card. Claude moved from a column into the menu.
+- On the phone, Settings opens from the gear at the top right.
+
 ## 0.1.2 — 2026-12-18
 
 - Today now looks like the approved Ember design on desktop, tablet and phone, with sample content marked "Sample" until each card is built.

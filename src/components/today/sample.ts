@@ -10,10 +10,10 @@ export const SAMPLE = {
     { text: "Call a friend", done: false },
   ],
   supplements: [
-    { name: "Vitamin D", taken: true },
-    { name: "Omega-3", taken: true },
-    { name: "Magnesium", taken: false },
-    { name: "Creatine", taken: false },
+    { name: "Vitamin D", taken: true, when: "Morning" },
+    { name: "Omega-3", taken: true, when: "Morning" },
+    { name: "Magnesium", taken: false, when: "Evening" },
+    { name: "Creatine", taken: false, when: "Any time" },
   ],
   plan: [
     { time: "6:30", title: "Morning lift", meta: "Experiment 3 · with a friend", kind: "own" },
@@ -50,9 +50,17 @@ export const SAMPLE = {
     { name: "Family", meta: "Weekly call Sunday", cta: "Plan" },
   ],
   streaks: [
-    { n: 12, label: "Water 8/8", meta: "days · best 15", color: "var(--water)" },
-    { n: 3, label: "Workouts", meta: "this week · goal 4", color: "var(--accent)" },
-    { n: 21, label: "Gratitude", meta: "days logged", color: "var(--amber)" },
+    { n: 12, label: "Water 8/8", short: "water days", meta: "days · best 15", color: "var(--water)" },
+    { n: 3, label: "Workouts", short: "workouts", meta: "this week · goal 4", color: "var(--accent)" },
+    { n: 21, label: "Gratitude", short: "gratitude", meta: "days logged", color: "var(--amber)" },
+  ],
+  // y = done, p = partly, n = not yet. Today is Friday (index 4).
+  weekToday: 4,
+  week: [
+    { label: "Move", color: "accent", days: ["y", "p", "y", "p", "y", "n", "n"] },
+    { label: "Water", color: "water", days: ["y", "y", "p", "y", "p", "n", "n"] },
+    { label: "Fuel", color: "green", days: ["y", "y", "y", "p", "y", "n", "n"] },
+    { label: "Grateful", color: "amber", days: ["y", "y", "y", "y", "y", "n", "n"] },
   ],
   chat: [
     { from: "claude", text: "Morning brief: pickup at 3:00, exchange at 5:30. Day 3 of the lifting experiment is booked for 6:30." },

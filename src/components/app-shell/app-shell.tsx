@@ -1,0 +1,33 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { EdgeMenu } from "@/components/edge-menu/edge-menu";
+import { EmberMark } from "@/components/ember-mark";
+import { Icon } from "@/components/icons";
+import { MainNav } from "@/components/main-nav";
+import { SampleDayProvider } from "@/components/today/sample-day";
+import type { ThemeId } from "@/lib/theme";
+
+/**
+ * The signed-in frame. Desktop and tablet: no header, just the edge menu on the right.
+ * Phone: a slim header with a settings gear, and the bottom tab bar.
+ */
+export function AppShell({ title, theme, isAdmin, children }: { title: string; theme: ThemeId; isAdmin: boolean; children: ReactNode }) {
+  return (
+    <SampleDayProvider>
+      <div className="mx-auto max-w-[1400px] sm:max-w-none px-4 pt-4 pb-24 sm:pt-5 sm:pb-5 sm:pl-6 sm:pr-[30px] flex flex-col gap-3">
+        <header className="sm:hidden flex items-center justify-between gap-3 min-h-10">
+          <span className="flex items-center gap-2.5">
+            <EmberMark size={30} />
+            <span className="font-bold text-[15px]">{title}</span>
+          </span>
+          <Link href="/settings" aria-label="Settings" className="w-11 h-11 rounded-full border border-line bg-card flex items-center justify-center">
+            <Icon name="gear" />
+          </Link>
+        </header>
+        {children}
+      </div>
+      <MainNav />
+      <EdgeMenu theme={theme} isAdmin={isAdmin} version={process.env.NEXT_PUBLIC_APP_VERSION ?? ""} />
+    </SampleDayProvider>
+  );
+}

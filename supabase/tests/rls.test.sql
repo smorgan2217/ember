@@ -150,4 +150,19 @@ begin
 end $$;
 reset role;
 
-select 'All 17 database checks passed' as result;
+-- 18. Every table with row-level security has the authenticator rule (invites is deliberately closed to everyone).
+do $$
+declare missing text;
+begin
+  select string_agg(t.tablename, ', ') into missing
+  from pg_tables t
+  where t.schemaname = 'public' and t.rowsecurity and t.tablename <> 'invites'
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname = 'public' and p.tablename = t.tablename
+        and p.permissive = 'RESTRICTIVE' and p.cmd = 'ALL' and p.qual like '%mfa_satisfied%'
+    );
+  if missing is not null then raise exception 'FAIL 18: tables without the authenticator rule: %', missing; end if;
+end $$;
+
+select 'All 18 database checks passed' as result;

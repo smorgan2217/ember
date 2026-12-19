@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ember edge menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+.num{font-family:'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 1440px; height: 780px; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: -160px; top: -240px; width: 820px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, {{t.g1}}, transparent)"></div>
+<div aria-hidden="true" style="position: absolute; right: -220px; top: 120px; width: 760px; height: 760px; border-radius: 50%; background: radial-gradient(closest-side, {{t.g2}}, transparent)"></div>
+<main style="position: relative; height: 100%; box-sizing: border-box; padding: 20px 30px 20px 24px">
+
+<div style="height: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 12px">
+<section style="grid-column: span 2; position: relative; overflow: hidden; border-radius: 22px; padding: 18px 22px; background: {{t.heroBg}}; border: 1px solid {{t.accentLine}}; box-shadow: 0 20px 70px -30px {{t.glow}}; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<div aria-hidden="true" style="position: absolute; right: -80px; top: -150px; width: 440px; height: 400px; border-radius: 50%; background: radial-gradient(closest-side, {{t.flare}}, transparent)"></div>
+<div style="position: relative">
+<div class="lbl" style="color: {{t.accent}}">Friday · 14 days to 2027</div>
+<h1 class="num" style="margin: 2px 0 0; font-size: 64px; line-height: 1; letter-spacing: -0.03em">DEC <span style="color: {{t.accent}}; text-shadow: 0 0 36px {{t.glow}}">18</span></h1>
+<p style="margin: 6px 0 0; font-size: 14px; color: {{t.sub}}">Good evening, Seth. 3 of 8 done today.</p>
+</div>
+<div style="position: relative; width: 92px; height: 92px; flex: none">
+<svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true" style="filter: drop-shadow(0 0 10px {{t.glow}})"><circle cx="46" cy="46" r="39" fill="none" stroke="{{t.track}}" stroke-width="8"></circle><circle cx="46" cy="46" r="39" fill="none" stroke="{{t.accent}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="93 245" transform="rotate(-90 46 46)"></circle></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="num" style="font-size: 24px; font-weight: 700">38%</span></div>
+</div>
+</section>
+
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Top 3</span><span class="num" style="font-size: 13px; color: {{t.sub}}">1/3</span></div>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 30px"><input type="checkbox" checked="{{ true }}" style="width: 18px; height: 18px; accent-color: {{t.accent}}"><span style="text-decoration: line-through; color: {{t.sub}}">Plan the week</span></label>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 30px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{t.accent}}">Workout: experiment day 3</label>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 30px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{t.accent}}">Call a friend</label>
+</section>
+
+<section style="position: relative; overflow: hidden; border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.accentLine}}; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; border-radius: 11px; background: linear-gradient(135deg, #FF8A4D, #E8402A); display: flex; align-items: center; justify-content: center; color: #1A0B06"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 4.6 2.4 6.9 7 8-4.6 1.1-6.4 3.4-7 8-.6-4.6-2.4-6.9-7-8 4.6-1.1 6.4-3.4 7-8z" fill="currentColor"/><circle cx="19" cy="4.5" r="1.6" fill="currentColor"/></svg></span><span class="lbl" style="color: {{t.accent}}">Claude · 4:12 pm</span></div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45">Two 7+ days in a row. Want an easy 20-minute walk at 5:00? I can add it.</p>
+<div style="display: flex; gap: 8px; margin-top: auto"><button type="button" onClick="{{openClaude}}" style="border: 0; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, #FF8A4D, #E8502A); color: #1A0B06">Reply</button><button type="button" style="border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; background: transparent; color: {{t.text}}; border: 1px solid {{t.line}}">Add walk</button></div>
+</section>
+
+<section style="border-radius: 22px; padding: 14px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Today's plan</span><span style="font-size: 12px; color: {{t.sub}}">Lock = feed</span></div>
+<sc-for list="{{plan}}" as="ev" hint-placeholder-count="7">
+<div style="display: flex; gap: 10px; align-items: stretch; min-height: 38px; flex: 1">
+<div class="num" style="width: 40px; flex: none; font-size: 13px; color: {{t.sub}}; align-self: center">{{ev.time}}</div>
+<div style="flex: 1; min-width: 0; border-radius: 12px; padding: 4px 12px; background: {{ev.bg}}; border: 1px solid {{ev.border}}; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<div><div style="font-size: 14px; font-weight: 600">{{ev.title}}</div><div style="font-size: 12px; color: {{t.sub}}">{{ev.meta}}</div></div>
+<sc-if value="{{ev.locked}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.sub}}" stroke-width="2" role="img" aria-label="Read-only feed event"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<section style="border-radius: 22px; padding: 14px 18px; background: linear-gradient(140deg, #FF8A4D 0%, #F0562C 100%); color: #1A0B06; box-shadow: 0 18px 60px -22px {{t.glow}}; display: flex; flex-direction: column; gap: 7px">
+<div style="display: flex; justify-content: space-between"><span class="lbl">Move · Exp 3 of 15</span><span style="font-size: 12px; font-weight: 600">Day 3 of 7</span></div>
+<div style="font-size: 19px; font-weight: 700; line-height: 1.25">Lift with a friend, music you love</div>
+<div style="display: flex; gap: 5px"><div class="num" style="flex: 1; height: 30px; border-radius: 8px; background: #1A0B06; color: #FFD9C7; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">7</div><div class="num" style="flex: 1; height: 30px; border-radius: 8px; background: #1A0B06; color: #FFD9C7; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">8</div><div style="flex: 1; height: 30px; border-radius: 8px; background: rgba(26,11,6,0.3)"></div><div style="flex: 1; height: 30px; border-radius: 8px; background: rgba(26,11,6,0.12)"></div><div style="flex: 1; height: 30px; border-radius: 8px; background: rgba(26,11,6,0.12)"></div><div style="flex: 1; height: 30px; border-radius: 8px; background: rgba(26,11,6,0.12)"></div><div style="flex: 1; height: 30px; border-radius: 8px; background: rgba(26,11,6,0.12)"></div></div>
+</section>
+<section style="border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; gap: 14px; align-items: center">
+<div style="width: 44px; height: 70px; border-radius: 11px; border: 2px solid {{t.track}}; position: relative; overflow: hidden; flex: none"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: linear-gradient(180deg, {{t.water}}, #1E7FD0)"></div></div>
+<div style="flex: 1"><span class="lbl" style="color: {{t.water}}">Water</span><div><span class="num" style="font-size: 34px; font-weight: 700">4</span><span class="num" style="font-size: 15px; color: {{t.sub}}"> /8 glasses</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><button type="button" aria-label="Add a glass" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: {{t.water}}; color: #06202E; font-size: 20px; font-weight: 700">+</button></div>
+</section>
+<section style="flex: 1; border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Supplements</span><span class="num" style="font-size: 13px; color: {{t.sub}}">2/4</span></div>
+<sc-for list="{{supps}}" as="p" hint-placeholder-count="4">
+<button type="button" style="flex: 1; min-height: 34px; max-height: 54px; border-radius: 12px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; background: {{p.bg}}; color: {{p.fg}}; border: 1px solid {{p.border}}; display: flex; align-items: center; justify-content: space-between"><span>{{p.mark}}{{p.name}}</span><span style="font-size: 12px; font-weight: 500; color: {{t.sub}}">{{p.when}}</span></button>
+</sc-for>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<section style="border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.green}}">Fuel · this week</span><span style="font-size: 12px; color: {{t.sub}}">Eat out ≤ 2</span></div>
+<div style="display: flex; gap: 5px"><sc-for list="{{meals}}" as="m" hint-placeholder-count="7"><div style="flex: 1; height: 26px; border-radius: 7px; background: {{m.bg}}"></div></sc-for></div>
+<div style="display: flex; gap: 12px; font-size: 13px"><span><b class="num">4</b> home</span><span><b class="num">1</b> out</span><span style="color: {{t.sub}}">Prep Sun 2pm</span></div>
+</section>
+<section style="border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl" style="color: {{t.sub}}">Check-in</span>
+<div style="display: flex; gap: 5px"><sc-for list="{{moods}}" as="m" hint-placeholder-count="5"><button type="button" style="flex: 1; min-height: 36px; border-radius: 10px; font-size: 12px; font-weight: 600; background: {{m.bg}}; color: {{m.fg}}; border: 1px solid {{m.border}}">{{m.label}}</button></sc-for></div>
+</section>
+<section style="flex: 1; border-radius: 22px; padding: 12px 18px; background: {{t.amberBg}}; border: 1px solid {{t.amberLine}}; display: flex; flex-direction: column; gap: 6px">
+<span class="lbl" style="color: {{t.amber}}">Grateful for · 1 of 3</span>
+<div style="font-size: 14px; min-height: 30px; display: flex; align-items: center; border-bottom: 1px solid {{t.amberLine}}">A slow breakfast with no rush.</div>
+<div style="flex: 1; max-height: 44px; min-height: 26px; border-bottom: 1px dashed {{t.amberLine}}"></div>
+<div style="flex: 1; max-height: 44px; min-height: 26px; border-bottom: 1px dashed {{t.amberLine}}"></div>
+<div style="flex: 1"></div>
+<input aria-label="Add something you're grateful for" placeholder="Add another…" style="font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1px solid {{t.line}}; background: {{t.inset}}; color: {{t.text}}">
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<section style="border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">Connection</span><span style="font-size: 12px; color: {{t.sub}}">2 this week</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 38px"><div><div style="font-size: 14px; font-weight: 600">A friend</div><div style="font-size: 12px; color: {{t.sub}}">3 weeks since you talked</div></div><button type="button" style="min-height: 32px; border-radius: 9px; padding: 0 12px; font-size: 12px; font-weight: 600; background: transparent; color: {{t.text}}; border: 1px solid {{t.line}}">Text</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 38px"><div><div style="font-size: 14px; font-weight: 600">Family</div><div style="font-size: 12px; color: {{t.sub}}">Weekly call Sunday</div></div><button type="button" style="min-height: 32px; border-radius: 9px; padding: 0 12px; font-size: 12px; font-weight: 600; background: transparent; color: {{t.text}}; border: 1px solid {{t.line}}">Plan</button></div>
+</section>
+<section style="flex: 1; min-height: 0; border-radius: 22px; padding: 12px 18px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span class="lbl" style="color: {{t.sub}}">This week</span><span style="font-size: 12px; color: {{t.sub}}">Mon–Sun</span></div>
+<div style="display: grid; grid-template-columns: 62px repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: {{t.sub}}"><span></span><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><span style="text-align: center; font-weight: {{d.w}}; color: {{d.c}}">{{d.l}}</span></sc-for></div>
+<sc-for list="{{week}}" as="r" hint-placeholder-count="4">
+<div style="flex: 1; min-height: 18px; max-height: 40px; display: grid; grid-template-columns: 62px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: stretch">
+<span style="font-size: 12px; font-weight: 600; align-self: center">{{r.label}}</span>
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7"><span style="border-radius: 6px; background: {{c.bg}}"></span></sc-for>
+</div>
+</sc-for>
+</section>
+<section style="border-radius: 22px; padding: 10px 14px; background: {{t.card}}; border: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{streaks}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center"><span class="num" style="font-size: 26px; font-weight: 700; line-height: 1.1; color: {{s.c}}; text-shadow: 0 0 22px {{s.c}}">{{s.n}}</span><span style="font-size: 11px; color: {{t.sub}}; line-height: 1.3">{{s.short}}</span></div>
+</sc-for>
+</section>
+</div>
+</div>
+
+</main>
+
+<div onMouseEnter="{{e.openRail}}" onMouseLeave="{{e.closeRail}}" style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; align-items: center; filter: {{e.groupFilter}}; transition: filter .3s">
+<span aria-hidden="true" style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 28px; height: 240px"></span>
+<div style="position: relative; align-self: center; width: {{e.panelW}}; height: {{e.panelH}}; transform: {{e.panelY}}; transition: width .36s cubic-bezier(.34,1.56,.64,1), height .36s cubic-bezier(.34,1.56,.64,1), transform .3s cubic-bezier(.34,1.56,.64,1)">
+<span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 22px; height: 22px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 21.4px, {{t.rail}} 22px); opacity: {{e.panelFil}}; transition: opacity .2s"></span>
+<span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 22px; height: 22px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 21.4px, {{t.rail}} 22px); opacity: {{e.panelFil}}; transition: opacity .2s"></span>
+<div style="width: 100%; height: 100%; overflow: hidden; background: {{t.rail}}; border-radius: {{e.panelR}}; transition: border-radius .3s">
+<div style="width: {{e.panelInnerW}}; height: 100%; opacity: {{e.panelOp}}; transition: opacity .2s .12s">
+<sc-if value="{{e.isClaude}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; height: 100%">
+<div style="padding: 16px 18px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1)">
+<span style="width: 30px; height: 30px; border-radius: 15px; background: linear-gradient(135deg, #FF8A4D, #E8402A); display: flex; align-items: center; justify-content: center; color: #1A0B06"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 4.6 2.4 6.9 7 8-4.6 1.1-6.4 3.4-7 8-.6-4.6-2.4-6.9-7-8 4.6-1.1 6.4-3.4 7-8z" fill="currentColor"/><circle cx="19" cy="4.5" r="1.6" fill="currentColor"/></svg></span>
+<div style="flex: 1"><div style="font-size: 15px; font-weight: 700">Claude</div><div style="font-size: 12px; color: #A6A6AB">Sees today and your calendar</div></div>
+<button type="button" aria-label="Close Claude" onClick="{{e.closePanel}}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #F5F5F7; font-size: 16px">×</button>
+</div>
+<div style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
+<div style="align-self: flex-start; max-width: 88%; border-radius: 16px 16px 16px 4px; padding: 10px 13px; background: rgba(255,255,255,0.08); font-size: 14px; line-height: 1.45">Morning brief: pickup at 3:00, exchange at 5:30. Day 3 of the lifting experiment is booked for 6:30.</div>
+<div style="align-self: flex-end; max-width: 80%; border-radius: 16px 16px 4px 16px; padding: 10px 13px; background: #F0562C; color: #1A0B06; font-size: 14px">Done. 8 out of 10 today.</div>
+<div style="align-self: flex-start; max-width: 88%; border-radius: 16px 16px 16px 4px; padding: 10px 13px; background: rgba(255,255,255,0.08); font-size: 14px; line-height: 1.45">Logged. Two 7+ days in a row. Want an easy 20-minute walk at 5:00? I can add it.</div>
+</div>
+<div style="padding: 0 16px 10px; display: flex; flex-wrap: wrap; gap: 6px"><span style="min-height: 30px; padding: 0 12px; border-radius: 15px; font-size: 12px; font-weight: 600; border: 1px solid rgba(255,255,255,0.1); display: inline-flex; align-items: center">Add the 5:00 walk</span><span style="min-height: 30px; padding: 0 12px; border-radius: 15px; font-size: 12px; font-weight: 600; border: 1px solid rgba(255,255,255,0.1); display: inline-flex; align-items: center">+1 water</span></div>
+<div style="padding: 0 16px 16px; display: flex; gap: 8px"><input aria-label="Message Claude" placeholder="Ask or log anything…" style="flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 10px 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4); color: #F5F5F7"><button type="button" aria-label="Send" style="width: 42px; height: 42px; border-radius: 21px; border: 0; background: linear-gradient(135deg, #FF8A4D, #E8502A); color: #1A0B06">↑</button></div>
+</div>
+</sc-if>
+<sc-if value="{{e.isWater}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; width: 300px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: #4CC3FF">Water</span><button type="button" aria-label="Close" onClick="{{e.closePanel}}" style="width: 30px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: #F5F5F7">×</button></div>
+<div><span class="num" style="font-size: 48px; font-weight: 700; color: #F5F5F7">{{e.waterN}}</span><span class="num" style="font-size: 18px; color: #A6A6AB"> / 8 glasses</span></div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px"><sc-for list="{{e.glasses}}" as="g" hint-placeholder-count="8"><span style="height: 34px; border-radius: 8px; background: {{g.bg}}"></span></sc-for></div>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{e.addWater}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: #4CC3FF; color: #06202E; font-size: 15px; font-weight: 700">+ Glass</button><button type="button" onClick="{{e.undoWater}}" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #F5F5F7; font-size: 14px; font-weight: 600">Undo</button></div>
+<div style="font-size: 12px; color: #A6A6AB">12-day streak · best 15</div>
+</div></sc-if>
+<sc-if value="{{e.isMove}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: 300px; box-sizing: border-box; color: #F5F5F7">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: #FF6A3D">Move · this week</span><button type="button" aria-label="Close" onClick="{{e.closePanel}}" style="width: 30px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: #F5F5F7">×</button></div>
+<div style="font-size: 17px; font-weight: 700; line-height: 1.3">Exp 3 of 15 · Lift with a friend, music you love</div>
+<div style="font-size: 13px; color: #A6A6AB">3 of 4 workouts done. Day 3 is booked for 6:30.</div>
+<span class="lbl" style="color: #A6A6AB">How did it feel?</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px"><sc-for list="{{e.feel}}" as="f" hint-placeholder-count="5"><button type="button" style="min-height: 38px; border-radius: 10px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-size: 13px; font-weight: 700">{{f.n}}</button></sc-for></div>
+<button type="button" style="min-height: 44px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #FF8A4D, #E8502A); color: #1A0B06; font-size: 14px; font-weight: 700">Log today's workout</button>
+</div></sc-if>
+<sc-if value="{{e.isHabits}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; width: 300px; box-sizing: border-box; color: #F5F5F7">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: #3DD68C">Today · 3 of 8</span><button type="button" aria-label="Close" onClick="{{e.closePanel}}" style="width: 30px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: #F5F5F7">×</button></div>
+<sc-for list="{{e.habitList}}" as="h" hint-placeholder-count="8"><div style="display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.07)"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid {{h.border}}; background: {{h.bg}}; color: #06120B; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{h.mark}}</span><span style="color: {{h.fg}}">{{h.label}}</span></div></sc-for>
+</div></sc-if>
+<sc-if value="{{e.isSettings}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: 300px; box-sizing: border-box; color: #F5F5F7">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 16px; font-weight: 700">Settings</span><span class="num" style="font-size: 12px; color: #A6A6AB">v0.1.3</span></div>
+<span class="lbl" style="color: #A6A6AB">Theme</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><span style="min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,106,61,0.45); background: rgba(255,106,61,0.16); color: #FF6A3D; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">Classic</span><span style="min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">Dark</span><span style="min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">Light</span></div>
+<div style="display: flex; flex-direction: column">
+<span style="padding: 11px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08)">Account and sign-in</span>
+<span style="padding: 11px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08)">Habits, targets and supplements</span>
+<span style="padding: 11px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08)">Calendar feeds</span>
+<span style="padding: 11px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08)">Invites</span>
+<span style="padding: 11px 0 0; font-size: 14px; color: #FF6A3D; font-weight: 600">All settings →</span>
+</div>
+</div></sc-if>
+</div>
+</div>
+</div>
+<div style="position: relative; width: {{e.railW}}; height: {{e.railH}}; background: {{e.railBg}}; border-radius: {{e.railR}}; transition: width .32s cubic-bezier(.34,1.56,.64,1), height .34s cubic-bezier(.34,1.56,.64,1), border-radius .3s, background-color .25s">
+<span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 24px; height: 24px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 23.4px, {{t.rail}} 24px); opacity: {{e.edgeFil}}; transition: opacity .2s"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; bottom: 100%; width: 22px; height: 22px; pointer-events: none; background: radial-gradient(circle at 100% 0, transparent 21.4px, {{t.rail}} 22px); opacity: {{e.railFil}}; transition: opacity .2s"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 100%; width: 22px; height: 22px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 21.4px, {{t.rail}} 22px); opacity: {{e.railFil}}; transition: opacity .2s"></span>
+<span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 24px; height: 24px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 23.4px, {{t.rail}} 24px); opacity: {{e.edgeFil}}; transition: opacity .2s"></span>
+<nav aria-label="Main" style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding-left: 1px; opacity: {{e.navOp}}; transition: opacity .18s {{e.navDelay}}; pointer-events: {{e.navPE}}">
+<div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.today.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Today" onClick="{{e.today.click}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; background: {{e.today.bg}}; color: {{e.today.fg}}; transition: background .15s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.today.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.today.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.today.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Today</div></div></div>
+</div><div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.week.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Week" onClick="{{e.week.click}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; background: {{e.week.bg}}; color: {{e.week.fg}}; transition: background .15s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.week.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.week.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.week.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Week</div></div></div>
+</div><div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.year.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="2027" onClick="{{e.year.click}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; background: {{e.year.bg}}; color: {{e.year.fg}}; transition: background .15s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.year.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.year.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.year.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">2027</div></div></div>
+</div><div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.notes.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Notes" onClick="{{e.notes.click}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; background: {{e.notes.bg}}; color: {{e.notes.fg}}; transition: background .15s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.notes.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.notes.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.notes.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Notes</div></div></div>
+</div>
+<div style="height: 1px; width: 30px; background: rgba(255,255,255,0.1); margin: 5px 0"></div>
+<div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.move.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Move, 3/4" onClick="{{e.move.click}}" style="width: 46px; height: 46px; padding: 0; border-radius: 23px; border: 0; position: relative; background: {{e.move.bg}}"><svg width="46" height="46" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5"></circle><circle cx="19" cy="19" r="15" fill="none" stroke="#FF6A3D" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="70.7 94.2" transform="rotate(-90 19 19)"></circle></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #F5F5F7">3/4</span></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.move.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.move.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.move.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Move · 3/4</div></div></div>
+</div>
+<div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.water.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Water, 4/8" onClick="{{e.water.click}}" style="width: 46px; height: 46px; padding: 0; border-radius: 23px; border: 0; position: relative; background: {{e.water.bg}}"><svg width="46" height="46" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5"></circle><circle cx="19" cy="19" r="15" fill="none" stroke="#4CC3FF" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="47.1 94.2" transform="rotate(-90 19 19)"></circle></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #F5F5F7">4/8</span></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.water.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.water.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.water.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Water · 4/8</div></div></div>
+</div>
+<div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.habits.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Habits, 38%" onClick="{{e.habits.click}}" style="width: 46px; height: 46px; padding: 0; border-radius: 23px; border: 0; position: relative; background: {{e.habits.bg}}"><svg width="46" height="46" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5"></circle><circle cx="19" cy="19" r="15" fill="none" stroke="#3DD68C" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="35.8 94.2" transform="rotate(-90 19 19)"></circle></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #F5F5F7">38%</span></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.habits.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.habits.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.habits.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Habits · 38%</div></div></div>
+</div>
+<div style="height: 1px; width: 30px; background: rgba(255,255,255,0.1); margin: 5px 0"></div>
+<div style="position: relative; display: flex; align-items: center" onMouseEnter="{{e.claude.enter}}" onMouseLeave="{{e.hoverOff}}"><button type="button" aria-label="Claude" onClick="{{e.claude.click}}" style="width: 44px; height: 44px; border-radius: 22px; border: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #FF8A4D, #E8402A); color: #1A0B06; box-shadow: 0 0 18px rgba(255,106,61,0.5)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 4.6 2.4 6.9 7 8-4.6 1.1-6.4 3.4-7 8-.6-4.6-2.4-6.9-7-8 4.6-1.1 6.4-3.4 7-8z" fill="currentColor"/><circle cx="19" cy="4.5" r="1.6" fill="currentColor"/></svg></button><div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.claude.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.claude.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.claude.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Claude</div></div></div></div>
+<div style="position: relative; display: flex; align-items: center; justify-content: center" onMouseEnter="{{e.settings.enter}}" onMouseLeave="{{e.hoverOff}}">
+<button type="button" aria-label="Settings" onClick="{{e.settings.click}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; background: {{e.settings.bg}}; color: {{e.settings.fg}}; transition: background .15s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg></button>
+<div aria-hidden="true" style="position: absolute; right: calc(100% + 7px); top: 50%; transform: translateY(-50%); pointer-events: none"><span aria-hidden="true" style="position: absolute; right: 0; bottom: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 0, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.settings.tipOp}}; transition: opacity .2s"></span><span aria-hidden="true" style="position: absolute; right: 0; top: 100%; width: 10px; height: 10px; pointer-events: none; background: radial-gradient(circle at 0 100%, transparent 9.4px, {{t.rail}} 10px); opacity: {{e.settings.tipOp}}; transition: opacity .2s"></span><div style="max-width: {{e.settings.tipW}}; overflow: hidden; border-radius: 12px 0 0 12px; transition: max-width .3s cubic-bezier(.34,1.56,.64,1)"><div style="background: {{t.rail}}; color: #F5F5F7; padding: 0 14px; height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Settings</div></div></div>
+</div>
+</nav>
+</div>
+</div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Classic Dark","Dark","Light"],"default":"Classic Dark"},"$preview":{"width":1440,"height":780}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { claude: false, hover: null, settings: false }; }
+  renderVals() {
+
+    const P = {
+      'Classic Dark': { bg:'#0B0B0C', card:'rgba(24,24,26,0.74)', solid:'#141416', inset:'rgba(0,0,0,0.35)', line:'rgba(255,255,255,0.09)', track:'rgba(255,255,255,0.12)', text:'#F5F5F7', sub:'#A6A6AB', accent:'#FF6A3D', accentLine:'rgba(255,106,61,0.38)', soft:'rgba(255,106,61,0.16)', heroBg:'linear-gradient(120deg, rgba(30,18,14,0.92), rgba(60,20,12,0.88))', flare:'rgba(255,90,40,0.55)', g1:'rgba(255,84,36,0.34)', g2:'rgba(200,30,20,0.26)', glow:'rgba(255,90,40,0.6)', water:'#4CC3FF', green:'#3DD68C', amber:'#FFC25A', amberBg:'rgba(60,42,12,0.55)', amberLine:'rgba(255,194,90,0.28)', bubble:'rgba(255,255,255,0.08)', rail:'#050506', scrim:'rgba(0,0,0,0.45)' },
+      'Dark': { bg:'#0A1120', card:'rgba(17,26,44,0.76)', solid:'#101a2c', inset:'rgba(4,8,18,0.45)', line:'rgba(160,190,255,0.12)', track:'rgba(160,190,255,0.16)', text:'#E9EEF8', sub:'#9DABC2', accent:'#FF7A4D', accentLine:'rgba(255,122,77,0.4)', soft:'rgba(255,122,77,0.16)', heroBg:'linear-gradient(120deg, rgba(20,28,50,0.92), rgba(58,26,30,0.88))', flare:'rgba(255,100,50,0.5)', g1:'rgba(255,96,48,0.3)', g2:'rgba(70,90,220,0.22)', glow:'rgba(255,100,50,0.55)', water:'#4CC3FF', green:'#3DD68C', amber:'#FFC25A', amberBg:'rgba(52,40,22,0.6)', amberLine:'rgba(255,194,90,0.28)', bubble:'rgba(160,190,255,0.1)', rail:'#060b16', scrim:'rgba(0,0,0,0.45)' },
+      'Light': { bg:'#F4F2EF', card:'rgba(255,255,255,0.82)', solid:'#ffffff', inset:'rgba(255,255,255,0.9)', line:'rgba(20,20,20,0.1)', track:'rgba(20,20,20,0.12)', text:'#151515', sub:'#5A5F6A', accent:'#C93F14', accentLine:'rgba(201,63,20,0.32)', soft:'rgba(201,63,20,0.1)', heroBg:'linear-gradient(120deg, rgba(255,255,255,0.88), rgba(255,226,210,0.92))', flare:'rgba(255,120,60,0.4)', g1:'rgba(255,130,70,0.3)', g2:'rgba(255,90,60,0.16)', glow:'rgba(232,80,42,0.4)', water:'#0B6FB3', green:'#1B7A47', amber:'#8A5A00', amberBg:'rgba(255,240,205,0.9)', amberLine:'rgba(138,90,0,0.25)', bubble:'rgba(20,20,20,0.06)', rail:'#1b1b1d', scrim:'rgba(20,20,20,0.25)' }
+    };
+
+    const t = P[this.props.theme ?? 'Classic Dark'] || P['Classic Dark'];
+
+    const s = this.state;
+    const plan = [['6:30','Morning lift','Experiment 3 · with a friend',0,0],['8:00','Work block','Deep work',0,0],['12:00','Meal-prep lunch','From Sunday batch',0,0],['3:00','School pickup','Coparent feed',1,0],['5:00','Walk + podcast','Suggested by Claude',0,1],['5:30','Exchange','Coparent feed',1,0],['8:30','Phone down, read','Habit',0,0]]
+      .map(([time,title,meta,locked,sugg])=>({time,title,meta,locked:!!locked,bg: locked?'transparent':(sugg?t.soft:t.inset), border: sugg?t.accentLine:t.line}));
+    const mk = ['h','h','o','h','h','',''];
+    const meals = mk.map(k=>({ bg: k==='h'? t.green : k==='o'? t.accent : t.track }));
+    const moods = ['Rough','Low','Okay','Good','Great'].map((label,i)=>({label, bg: i===3?'#F0562C':'transparent', fg: i===3?'#1A0B06':t.text, border: i===3?'transparent':t.line}));
+    const streaks = [{n:'12',short:'water days',c:t.water},{n:'3',short:'workouts',c:t.accent},{n:'21',short:'gratitude',c:t.amber}];
+    const supps = [['Vitamin D','Morning',1],['Omega-3','Morning',1],['Magnesium','Evening',0],['Creatine','Any time',0]]
+      .map(([name,when,done])=>({name,when,mark: done?'✓ ':'', bg: done?t.soft:'transparent', fg: done?t.accent:t.text, border: done?t.accentLine:t.line}));
+    const days = ['M','T','W','T','F','S','S'].map((l,i)=>({l, w: i===4?700:500, c: i===4?t.accent:t.sub}));
+    const paint = (pattern, col) => pattern.split('').map(ch => ({ bg: ch==='1'? col : ch==='h'? t.soft : t.track }));
+    const week = [['Move', paint('1h1h100', t.accent)],['Water', paint('11h1h00', t.water)],['Fuel', paint('111h100', t.green)],['Grateful', paint('11111h0'.replace('h','1').slice(0,5)+'00', t.amber)]].map(([label,cells])=>({label,cells}));
+    const openClaude = ()=>this.setState({ claude: true, hover: null });
+    const closeClaude = ()=>this.setState({ claude: false });
+
+
+    const st0 = {"rail": true, "panel": "water"};
+    const rail = s.rail ?? st0.rail, panel = s.panel === undefined ? st0.panel : s.panel, hover = s.touched ? s.hover : (st0.hover ?? null);
+    const water = s.water ?? 4;
+    const set = (o)=>this.setState({ ...o, touched: true });
+    const RAIL_H = 496;
+    const W = { claude: 380, water: 300, move: 300, habits: 300, settings: 300 };
+    const H = { claude: 640, water: 320, move: 380, habits: 440, settings: 430 };
+    const ph = panel ? H[panel] : 0;
+    const merged = false;
+    const taller = panel && ph > RAIL_H;     // a tall panel: the rail keeps its size and joins it part-way
+    const CENTRE = { move: 246, water: 295, habits: 344, claude: 406, settings: 453 };
+    const WIN = 780;                          // the window height; the app measures it
+    const want = !panel || panel === 'claude' ? 0 : CENTRE[panel] - RAIL_H / 2;   // Claude sits centred on the bar
+    const room = !panel ? 0 : taller ? Math.min((ph - RAIL_H) / 2 - 30, (WIN - ph) / 2 - 16) : (RAIL_H - ph) / 2;
+    const shift = Math.max(-room, Math.min(room, want));   // a tall panel and the rail become one slab
+    const mkE = (id, hasPanel)=>({
+      enter: ()=>set({ hover: id }),
+      tipW: (hover===id && !panel) ? '220px' : '0px', tipOp: (hover===id && !panel) ? 1 : 0,
+      click: hasPanel ? ()=>set({ panel: panel===id ? null : id, rail: true }) : ()=>set({ panel: null }),
+      bg: (panel===id || id==='today') ? 'rgba(255,106,61,0.2)' : hover===id ? 'rgba(255,255,255,0.08)' : 'transparent',
+      fg: (panel===id || id==='today') ? '#FF6A3D' : hover===id ? '#F5F5F7' : '#B4B4BA' });
+    const e = {
+      today: mkE('today'), week: mkE('week'), year: mkE('year'), notes: mkE('notes'),
+      move: mkE('move', 1), water: mkE('water', 1), habits: mkE('habits', 1), claude: mkE('claude', 1), settings: mkE('settings', 1),
+      hoverOff: ()=>set({ hover: null }),
+      openRail: ()=>{ if (!rail) set({ rail: true }); },
+      closeRail: ()=>{ if (!panel) set({ rail: false, hover: null }); },
+      closePanel: ()=>set({ panel: null, rail: false, hover: null }),
+      // the resting tab and the open rail are the same shape, morphing
+      railW: rail ? '62px' : '6px',
+      railH: rail ? (merged ? ph : RAIL_H) + 'px' : '88px',
+      railR: !rail ? '4px 0 0 4px' : taller ? '0' : '26px 0 0 26px',
+      railBg: rail ? t.rail : '#F0562C',
+      groupFilter: rail
+        ? 'drop-shadow(0 0 0.6px rgba(255,255,255,0.32)) drop-shadow(0 0 16px rgba(255,150,110,0.16)) drop-shadow(0 24px 40px rgba(0,0,0,0.6))'
+        : 'drop-shadow(0 0 12px rgba(255,106,61,0.6))',
+      edgeFil: rail ? 1 : 0,
+      navOp: rail ? 1 : 0, navDelay: rail ? '.14s' : '0s', navPE: rail ? 'auto' : 'none',
+      panelW: panel ? W[panel] + 'px' : '0px',
+      panelInnerW: panel ? W[panel] + 'px' : '300px',
+      panelH: (panel ? ph : 200) + 'px',
+      panelOp: panel ? 1 : 0,
+      panelFil: panel && !taller ? 1 : 0,
+      railFil: taller ? 1 : 0,
+      panelR: taller ? '26px' : '26px 0 0 26px',
+      panelY: 'translateY(' + shift + 'px)',
+      isClaude: panel==='claude', isWater: panel==='water', isMove: panel==='move', isHabits: panel==='habits', isSettings: panel==='settings',
+      waterN: water,
+      glasses: Array.from({length: 8}, (_, i)=>({ bg: i < water ? 'linear-gradient(180deg, #4CC3FF, #1E7FD0)' : 'rgba(255,255,255,0.1)' })),
+      addWater: ()=>set({ water: Math.min(8, water + 1) }),
+      undoWater: ()=>set({ water: Math.max(0, water - 1) }),
+      feel: [1,2,3,4,5].map(n=>({ n, bg: n===4?'#F0562C':'transparent', fg: n===4?'#1A0B06':'#F5F5F7', border: n===4?'transparent':'rgba(255,255,255,0.14)' })),
+      habitList: [['Water 8 glasses',0],['Workout',1],['Supplements',0],['Meal from home',1],['Check-in',1],['Gratitude ×3',0],['Reach out to someone',0],['Phone down by 9',0]].map(([label,d])=>({ label, mark: d?'✓':'', bg: d?'#3DD68C':'transparent', border: d?'#3DD68C':'rgba(255,255,255,0.3)', fg: d?'#A6A6AB':'#F5F5F7' })),
+    };
+    const nav = {}; const leave = ()=>{}; const toggleSettings = ()=>{}; const gearBg = 'transparent';
+    const openClaude2 = ()=>set({ rail: true, panel: 'claude' });
+    return { t, plan, meals, moods, streaks, supps, days, week, openClaude: openClaude2, closeClaude, leave, nav, toggleSettings, gearBg, e };
+
+  }
+}
+</script>
+</body>
+</html>

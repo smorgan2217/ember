@@ -23,6 +23,22 @@ Planned kinds, from `docs/ARCHITECTURE.md`:
 
 ## Use checklist
 
+### Sprint 1.2b
+
+Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic Link email (steps in PROGRESS, 0.1.3).
+
+- [ ] Sign in on the laptop: type your email, then the 6-digit code from the email (opened on your phone). You land on Today on the laptop
+- [ ] A wrong code says it didn't work; "Use a different email or send a new code" starts again
+- [ ] Today has no header. On the MacBook with the dock showing, every card shows with no scrolling, and a bigger window or monitor fills with no blank space at the bottom
+- [ ] The thin orange tab on the right edge springs out into the icon bar when you hover it; names slide out as you hover each icon; moving away tucks it back
+- [ ] Clicking Water, Move or Habits springs out its panel beside that ring; "+ Glass" there also moves the Water card and ring
+- [ ] Clicking Claude (or Reply on the Claude card) opens the chat, centred on the bar; the bar keeps its size
+- [ ] The gear opens Settings: the theme switches at once; "All settings" opens the full page
+- [ ] Escape or clicking elsewhere closes it; on a phone the bottom tab bar and the top-right gear are there instead
+- [ ] Settings > Account > Authenticator app: turn it on with Apple Passwords (or another app), confirm a code. Sign out and in: after the email code it asks for the app's code
+- [ ] Turn the authenticator off again, or leave it on (your call)
+
+
 ### Sprint 1.2
 
 - [ ] On the Mac at full screen (1440 by 900 or larger), Today shows every card with no scrolling

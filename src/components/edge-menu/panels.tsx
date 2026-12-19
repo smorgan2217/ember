@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Spark } from "@/components/icons";
+import { SampleTag } from "@/components/today/parts";
+import { SAMPLE } from "@/components/today/sample";
+import { useSampleDay } from "@/components/today/sample-day";
+import { ThemePicker } from "@/app/(app)/settings/theme-picker";
+import type { ThemeId } from "@/lib/theme";
+
+function Head({ title, color, onClose, sample = true }: { title: string; color: string; onClose: () => void; sample?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="flex items-center gap-2">
+        <span className={`label ${color}`}>{title}</span>
+        {sample && <SampleTag />}
+      </span>
+      <CloseButton onClose={onClose} />
+    </div>
+  );
+}
+
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" aria-label="Close" onClick={onClose} className="w-9 h-9 rounded-full border border-line text-text flex items-center justify-center text-lg leading-none">
+      ×
+    </button>
+  );
+}
+
+function Body({ children }: { children: ReactNode }) {
+  return <div className="h-full px-5 py-[18px] flex flex-col gap-3.5">{children}</div>;
+}
+
+export function WaterPanel({ onClose }: { onClose: () => void }) {
+  const { water, addWater, subWater } = useSampleDay();
+  const target = SAMPLE.water.target;
+  return (
+    <Body>
+      <Head title="Water" color="text-water" onClose={onClose} />
+      <div>
+        <span className="num text-5xl font-bold">{water}</span>
+        <span className="num text-lg text-sub"> / {target} glasses</span>
+      </div>
+      <div className="grid grid-cols-8 gap-[5px]" role="img" aria-label={`${water} of ${target} glasses`}>
+        {Array.from({ length: target }, (_, i) => (
+          <span key={i} className={`h-[34px] rounded-lg transition-colors duration-300 ${i < water ? "bg-[linear-gradient(180deg,var(--water),var(--water-2))]" : "bg-white/10"}`} />
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={addWater} className="flex-1 min-h-11 rounded-xl bg-water text-[#06202e] text-[15px] font-bold active:scale-[0.97] transition-transform">
+          + Glass
+        </button>
+        <button type="button" onClick={subWater} className="min-h-11 px-4 rounded-xl border border-white/15 text-sm font-semibold">
+          Undo
+        </button>
+      </div>
+      <div className="text-xs text-sub">{SAMPLE.streaks[0].n}-day streak · {SAMPLE.streaks[0].meta.split("· ")[1]}</div>
+    </Body>
+  );
+}
+
+export function MovePanel({ onClose }: { onClose: () => void }) {
+  const e = SAMPLE.experiment;
+  const [feel, setFeel] = useState<number | null>(null);
+  return (
+    <Body>
+      <Head title="Move · this week" color="text-accent" onClose={onClose} />
+      <div className="text-[17px] font-bold leading-snug">
+        Exp {e.number} of 15 · {e.name}
+      </div>
+      <div className="text-[13px] text-sub">3 of 4 workouts done this week. Day {e.day} of 7.</div>
+      <span className="label text-sub">How did today&apos;s feel? (1–10)</span>
+      <div className="grid grid-cols-5 gap-[5px]" role="radiogroup" aria-label="Enjoyment">
+        {[6, 7, 8, 9, 10].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={feel === n}
+            onClick={() => setFeel(n)}
+            className={`num min-h-10 rounded-[10px] text-[13px] font-bold border ${feel === n ? "bg-[#f0562c] text-[#1a0b06] border-transparent" : "border-white/15"}`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <button type="button" disabled className="min-h-11 rounded-xl bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] text-sm font-bold opacity-60">
+        Saving workouts arrives in Sprint 1.3
+      </button>
+    </Body>
+  );
+}
+
+export function HabitsPanel({ onClose }: { onClose: () => void }) {
+  const { top, toggleTop, supps, toggleSupp, water, done, total } = useSampleDay();
+  const rows = [
+    { label: `Water ${SAMPLE.water.target} glasses`, on: water >= SAMPLE.water.target, toggle: undefined as undefined | (() => void) },
+    ...SAMPLE.top3.map((t, i) => ({ label: t.text, on: top[i], toggle: () => toggleTop(i) })),
+    ...SAMPLE.supplements.map((s, i) => ({ label: s.name, on: supps[i], toggle: () => toggleSupp(i) })),
+  ];
+  return (
+    <Body>
+      <Head title={`Today · ${done} of ${total}`} color="text-green" onClose={onClose} />
+      <div className="flex flex-col overflow-y-auto">
+        {rows.map((r) => (
+          <button
+            key={r.label}
+            type="button"
+            role="checkbox"
+            aria-checked={r.on}
+            disabled={!r.toggle}
+            onClick={r.toggle}
+            className="flex items-center gap-2.5 min-h-[38px] text-sm text-left border-b border-white/7"
+          >
+            <span className={`w-[18px] h-[18px] rounded-md border-[1.5px] flex items-center justify-center text-[11px] font-extrabold text-[#06120b] transition-colors ${r.on ? "bg-green border-green" : "border-white/30"}`}>
+              {r.on ? "✓" : ""}
+            </span>
+            <span className={r.on ? "text-sub" : ""}>{r.label}</span>
+          </button>
+        ))}
+      </div>
+    </Body>
+  );
+}
+
+export function ClaudePanel({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-[18px] pt-4 pb-3 flex items-center gap-2.5 border-b border-line">
+        <span className="w-[30px] h-[30px] rounded-full flex items-center justify-center bg-[linear-gradient(135deg,#ff8a4d,#e8402a)] text-[#1a0b06]">
+          <Spark size={16} />
+        </span>
+        <div className="flex-1">
+          <div className="text-[15px] font-bold flex items-center gap-2">
+            Claude <SampleTag />
+          </div>
+          <div className="text-xs text-sub">Chat arrives in Milestone 4</div>
+        </div>
+        <CloseButton onClose={onClose} />
+      </div>
+      <div className="flex-1 overflow-hidden px-4 py-3.5 flex flex-col justify-end gap-2.5">
+        {SAMPLE.chat.map((m, i) => (
+          <div
+            key={i}
+            className={`max-w-[88%] px-3 py-2.5 text-sm leading-snug ${
+              m.from === "you" ? "self-end rounded-[16px_16px_4px_16px] bg-[#f0562c] text-[#1a0b06]" : "self-start rounded-[16px_16px_16px_4px] bg-bubble"
+            }`}
+          >
+            {m.text}
+          </div>
+        ))}
+      </div>
+      <div className="px-4 pb-2.5 flex flex-wrap gap-1.5">
+        {SAMPLE.quickReplies.map((q) => (
+          <span key={q} className="min-h-8 px-3 inline-flex items-center rounded-full text-xs font-semibold border border-line text-sub">
+            {q}
+          </span>
+        ))}
+      </div>
+      <div className="px-4 pb-4 flex gap-2">
+        <label htmlFor="edge-claude-msg" className="sr-only">
+          Message Claude
+        </label>
+        <input id="edge-claude-msg" disabled placeholder="Ask or log anything…" className="field rounded-full! text-sm! flex-1 min-w-0 opacity-70" />
+        <button type="button" disabled aria-label="Send" className="w-11 h-11 shrink-0 rounded-full bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] opacity-60 flex items-center justify-center">
+          ↑
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsPanel({ onClose, theme, version, isAdmin }: { onClose: () => void; theme: ThemeId; version: string; isAdmin: boolean }) {
+  const links = [
+    { href: "/settings#account", label: "Account and sign-in" },
+    ...(isAdmin ? [{ href: "/settings#invites", label: "Invites" }] : []),
+  ];
+  return (
+    <Body>
+      <div className="flex items-center justify-between">
+        <span className="text-base font-bold">Settings</span>
+        <span className="flex items-center gap-3">
+          <span className="num text-xs text-sub">v{version}</span>
+          <CloseButton onClose={onClose} />
+        </span>
+      </div>
+      <span className="label text-sub">Theme</span>
+      <ThemePicker current={theme} />
+      <div className="flex flex-col">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} onClick={onClose} className="min-h-11 flex items-center text-sm border-b border-white/8">
+            {l.label}
+          </Link>
+        ))}
+        <Link href="/settings" onClick={onClose} className="min-h-11 flex items-center text-sm font-semibold text-accent">
+          All settings →
+        </Link>
+      </div>
+      <form action="/auth/sign-out" method="post" className="mt-auto">
+        <button type="submit" className="text-sm text-sub underline underline-offset-4 min-h-11">
+          Sign out
+        </button>
+      </form>
+    </Body>
+  );
+}

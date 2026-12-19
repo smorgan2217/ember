@@ -2,6 +2,21 @@
 
 Newest first.
 
+## 2026-12-18 — Sprint 1.2b Navigation and sign-in built (0.1.3)
+
+- **Built:** the edge menu from the approved canvas (resting tab, icon bar, sliding name labels, panels for Water, Move, Habits, Claude and Settings; one dark surface with curved joins, halo and spring motion; Escape or a click elsewhere closes it; keyboard reachable). Today has no header, fills the window, and gains a "This week" card; Claude moved from a column to the menu panel, with Reply on Today's Claude card opening it. Phone keeps the bottom bar and gets a top-right gear.
+- **Sign-in:** 6-digit email code (the link still works). Optional authenticator app in Settings > Account, with an authenticator step after sign-in, enforced in the app and in the database (`supabase/migrations/0002_mfa.sql`, not yet applied).
+- **Checks:** measured in a real browser: Today is exactly the window height at 1440 by 780, 1440 by 900, 1280 by 800 and 1920 by 1080 (no scrolling); 1440 by 720 is 2 px over and 1100 by 800 scrolls 14 px, both acceptable. Menu stages screenshotted in all three themes; phone at 390 has no sideways overflow. 14 unit tests and 18 database checks pass; type check, lint and build are clean.
+- **Independent review:** of the sign-in and authenticator changes (`docs/reviews/2026-12-18-sprint-1.2b-sign-in.md`). Fixed: the must-fix (authenticator check now verified by Supabase's server, not the cookie), the missing CLAUDE.md rule plus a database check, a second authenticator, the sign-in form sticking, the exported unchecked lookup. Accepted for now: no app-side limit on code guessing (DECISIONS; backlog).
+- **Seth's setup for 0.1.3:**
+  1. Supabase > SQL Editor > New query: paste `supabase/migrations/0002_mfa.sql`, Run. Expect "Success. No rows returned".
+  2. Authentication > Emails > Magic Link: add the line `Or type this code: {{ .Token }}` above the link. Keep the existing `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email` link. Save.
+  3. Authentication > Sign In / Providers > Email: Email OTP length 6, Email OTP expiration 600 seconds. Save.
+  4. Authentication > Multi-Factor: TOTP (app authenticator) enabled (on by default).
+- **Not checked here:** the code and authenticator flows against the live Supabase project.
+- **Deviations:** new sprint 1.2b added between 1.2 and 1.3 at Seth's request (DECISIONS 2026-12-18).
+- **Next:** Seth applies migration 0002 and updates the sign-in email template, then checks 1.2b. Sprint 1.3 Logging after his go-ahead.
+
 ## 2026-12-18 — Sprint 1.2 Ember shell built (0.1.2)
 
 - **Built:** the full Today screen from the approved design, with sample content labelled "Sample" on every card: day header and ring, Top 3, Today's plan with locked feed events, workout experiment, water, supplements, fuel, check-in, gratitude, connection, streaks and the Claude column. Taps change only the screen until Sprints 1.3 and 1.4 wire real data. Desktop uses the design's four-column grid; tablet widths pair cards of similar height in two columns; the phone shows one column in the spec's order with the bottom tab bar (Today, Week, Claude, 2027). Unbuilt tabs show as coming later.

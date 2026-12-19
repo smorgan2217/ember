@@ -12,7 +12,7 @@ export type CurrentUser = {
 };
 
 /** The signed-in user and their profile, or null. Verified with Supabase, not just read from the cookie. */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+const getSessionUserUnchecked = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
@@ -33,7 +33,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 /** The signed-in user, having passed the authenticator step if they turned one on. */
 export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const user = await getSessionUserUnchecked();
   if (!user) redirect("/sign-in");
   if (await needsSecondFactor(await createClient())) redirect("/sign-in/authenticator");
   return user;

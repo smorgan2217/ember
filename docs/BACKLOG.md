@@ -10,7 +10,9 @@
 
 ## Ideas
 
-- Sign in by typing the 6-digit code from the email, as an alternative to the link (from the Sprint 1.1 review; useful on the Home Screen app).
+- A way for the admin to reset someone's lost authenticator from Settings (today it is done in Supabase, Authentication > Users).
+- A per-account limit on wrong sign-in and authenticator codes (from the Sprint 1.2b review; Supabase's own limits see Vercel's servers, not the visitor).
+- Phone: open Claude and the rings from the bottom bar the way the edge menu does on desktop.
 
 ## Known issues
 

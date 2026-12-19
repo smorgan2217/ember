@@ -1,5 +1,7 @@
 "use server";
 
+import { verifiedTotpFactor } from "@/lib/mfa";
+
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
@@ -117,12 +119,13 @@ export type EnrollStart = { error?: string; factorId?: string; qr?: string; secr
 export async function startAuthenticator(): Promise<EnrollStart> {
   await requireUser();
   const supabase = await createClient();
+  if (await verifiedTotpFactor(supabase)) return { error: "An authenticator app is already on. Reload the page." };
   // Clear any half-finished setup first, so a fresh one can start.
   const { data: factors } = await supabase.auth.mfa.listFactors();
   for (const f of factors?.all ?? []) {
     if (f.factor_type === "totp" && f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
   }
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app", issuer: "Ember" });
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Authenticator app ${Date.now().toString(36)}`, issuer: "Ember" });
   if (error || !data) return { error: "Couldn't start setup. Try again in a minute." };
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }

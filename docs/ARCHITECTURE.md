@@ -36,7 +36,7 @@ Everything runs on services already in use for Coparent Sidekick and Ops Console
 | Connector | Remote MCP server at `ember.idlefalse.com/mcp`, part of the same app | Used by the Claude app and Claude Duet |
 | Push | Web Push from the installed Home Screen app | No App Store, no extra service |
 
-**Theme and layout.** The three themes (Light, Dark, Classic Dark) are colour tokens chosen per device and saved. The desktop Today screen is laid out on a four-column grid that fits 1440 by 900 without scrolling; below 1100 px wide it drops to two columns, and on a phone to one, with a bottom tab bar.
+**Theme and layout.** The three themes (Light, Dark, Classic Dark) are colour tokens chosen per device and saved. The desktop Today screen is laid out on a four-column grid that fills the window without scrolling (see Approved changes); below 1100 px wide it drops to two columns, and on a phone to one, with a bottom tab bar.
 
 **Time.** All dates are calendar days in Mountain Time (America/Denver), with the day ending at midnight. Stored timestamps are UTC; daylight saving changes are handled by the time-zone rules, not by fixed offsets.
 
@@ -162,6 +162,8 @@ The riskiest logic (days, streaks, targets over time, calendar merging and Claud
 **Versioning.** 0.milestone.push, shown in Settings and written to `CHANGELOG.md` on every push.
 
 ## Approved changes
+
+**Approved change, December 18, 2026 (Sprint 1.2b).** Sign-in sends a 6-digit email code as well as the link. People may turn on an authenticator app (Supabase multi-factor, time-based codes). A restrictive database rule (`supabase/migrations/0002_mfa.sql`, `public.mfa_satisfied()`) hides every row from a session that has not passed the authenticator step when one is turned on; every new table gets the same rule. Desktop Today fills the window rather than fitting 1440 by 900 only, and the browser test checks the fit at 1440 by 780.
 
 Seth approved these changes on December 18, 2026, with the spec. They replace the matching parts above where the two differ.
 

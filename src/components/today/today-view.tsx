@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardHead, LockIcon, Ring, SampleTag } from "./parts";
+import { Card, CardHead, LockIcon, Ring } from "./parts";
 import { SAMPLE } from "./sample";
+import { useSampleDay } from "./sample-day";
+import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 
 type Props = {
   greeting: string;
@@ -19,53 +20,32 @@ type Props = {
  * and taps only change this screen.
  */
 export function TodayView(p: Props) {
-  const [water, setWater] = useState(SAMPLE.water.logged);
-  const [top, setTop] = useState(SAMPLE.top3.map((t) => t.done));
-  const [supps, setSupps] = useState(SAMPLE.supplements.map((s) => s.taken));
-  const [mood, setMood] = useState<number | null>(3);
-
-  const state = {
-    water,
-    addWater: () => setWater((w) => Math.min(SAMPLE.water.target, w + 1)),
-    subWater: () => setWater((w) => Math.max(0, w - 1)),
-    top,
-    toggleTop: (i: number) => setTop((t) => t.map((v, j) => (j === i ? !v : v))),
-    supps,
-    toggleSupp: (i: number) => setSupps((s) => s.map((v, j) => (j === i ? !v : v))),
-    mood,
-    setMood,
-  };
-  const done = [water >= SAMPLE.water.target, ...top, ...supps].filter(Boolean).length;
-  const pct = done / (1 + top.length + supps.length);
+  const state = useSampleDay();
+  const pct = state.done / state.total;
 
   return (
     <>
-      {/* Desktop and tablet: the four-column grid of the approved design. */}
-      <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch">
-        {/* Tablet pairs cards of similar height with `order`; desktop uses the design's own placement. */}
-        <Hero {...p} pct={pct} className="col-span-2 order-1 min-[1100px]:order-none" />
-        <div className="order-2 min-[1100px]:order-none min-w-0 grid">
-          <TopThree {...state} />
-        </div>
-        <ClaudeColumn className="order-7 self-stretch min-[1100px]:order-none min-[1100px]:col-start-4 min-[1100px]:row-start-1 min-[1100px]:row-span-3" />
-        <div className="order-4 min-[1100px]:order-none min-w-0 grid">
-          <Plan />
-        </div>
-        <div className="order-5 min-[1100px]:order-none flex flex-col gap-3 min-w-0 self-stretch">
+      {/* Desktop: the four-column grid of the approved design, stretched to fill the window's height
+          (never below 640px; shorter windows scroll). Tablet: two columns at natural height. */}
+      <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(640px,calc(100dvh-40px))]">
+        <Hero {...p} pct={pct} className="col-span-2" />
+        <TopThree {...state} />
+        <ClaudeNote reply />
+        <Plan />
+        <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Experiment />
           <Water {...state} />
           <Supplements {...state} grow />
         </div>
-        <div className="order-6 min-[1100px]:order-none flex flex-col gap-3 min-w-0 self-stretch">
+        <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Fuel />
           <CheckIn {...state} />
-          <Gratitude />
-          <Connection grow />
+          <Gratitude grow />
         </div>
-        <div className="order-3 flex flex-col gap-3 min-w-0 min-[1100px]:contents">
-          {SAMPLE.streaks.map((s) => (
-            <Streak key={s.label} {...s} />
-          ))}
+        <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
+          <Connection />
+          <ThisWeek />
+          <Streaks />
         </div>
       </div>
 
@@ -82,11 +62,7 @@ export function TodayView(p: Props) {
         <CheckIn {...state} />
         <Gratitude />
         <Connection />
-        <div className="grid grid-cols-3 gap-3">
-          {SAMPLE.streaks.map((s) => (
-            <Streak key={s.label} {...s} compact />
-          ))}
-        </div>
+        <Streaks />
       </div>
     </>
   );
@@ -133,59 +109,22 @@ function TopThree({ top, toggleTop }: { top: boolean[]; toggleTop: (i: number) =
   );
 }
 
-function ClaudeColumn({ className = "" }: { className?: string }) {
+function ClaudeNote({ reply }: { reply?: boolean }) {
   return (
-    <aside aria-label="Claude" className={`card relative overflow-hidden flex flex-col min-h-[420px] border-accent-line! ${className}`}>
-      <div aria-hidden="true" className="absolute -right-28 -top-40 w-[380px] h-[340px] rounded-full" style={{ background: "radial-gradient(closest-side, var(--hero-flare), transparent)" }} />
-      <div className="relative px-[18px] pt-4 pb-3 flex items-center gap-2.5 border-b border-line">
-        <span className="w-[30px] h-[30px] rounded-full bg-[linear-gradient(135deg,#ff8a4d,#e8402a)] shadow-[0_0_20px_var(--glow-sm)]" aria-hidden="true" />
-        <div className="flex-1">
-          <div className="text-[15px] font-bold flex items-center gap-2">
-            Claude <SampleTag />
-          </div>
-          <div className="text-xs text-sub">Arrives in Milestone 4</div>
-        </div>
-      </div>
-      <div className="relative flex-1 overflow-hidden px-4 py-3.5 flex flex-col justify-end gap-2.5">
-        {SAMPLE.chat.map((m, i) => (
-          <div
-            key={i}
-            className={`max-w-[90%] px-3 py-2.5 text-sm leading-snug ${
-              m.from === "you" ? "self-end rounded-[16px_16px_4px_16px] bg-[#f0562c] text-[#1a0b06]" : "self-start rounded-[16px_16px_16px_4px] bg-bubble"
-            }`}
-          >
-            {m.text}
-          </div>
-        ))}
-      </div>
-      <div className="relative px-4 pb-2.5 flex flex-wrap gap-1.5">
-        {SAMPLE.quickReplies.map((q) => (
-          <span key={q} className="min-h-8 px-3 inline-flex items-center rounded-full text-xs font-semibold border border-line text-sub">
-            {q}
-          </span>
-        ))}
-      </div>
-      <div className="relative px-4 pb-4 flex gap-2">
-        <label htmlFor="claude-msg" className="sr-only">
-          Message Claude
-        </label>
-        <input id="claude-msg" disabled placeholder="Chat arrives in Milestone 4" className="field rounded-full! text-sm! flex-1 min-w-0 opacity-70" />
-        <button type="button" disabled aria-label="Send" className="w-11 h-11 shrink-0 rounded-full bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] opacity-60 flex items-center justify-center">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 19V5" />
-            <path d="M5 12l7-7 7 7" />
-          </svg>
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-function ClaudeNote() {
-  return (
-    <Card tone="accent" label="Claude">
+    <Card tone="accent" label="Claude" className="relative overflow-hidden">
       <CardHead title="Claude" color="text-accent" />
       <p className="text-sm leading-relaxed">{SAMPLE.chat[SAMPLE.chat.length - 1].text}</p>
+      {reply && (
+        <div className="flex gap-2 mt-auto">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_CLAUDE_EVENT))}
+            className="min-h-9 px-3.5 rounded-[10px] text-[13px] font-bold bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06]"
+          >
+            Reply
+          </button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -195,7 +134,7 @@ function Plan() {
     <Card label="Today's plan" className="gap-1.5!">
       <CardHead title="Today's plan" right="Lock = feed" />
       {SAMPLE.plan.map((ev) => (
-        <div key={ev.time + ev.title} className="flex gap-2.5 items-stretch min-h-[36px] flex-1">
+        <div key={ev.time + ev.title} className="flex gap-2.5 items-stretch min-h-[36px] max-h-[72px] flex-1">
           <div className="num w-10 shrink-0 text-[13px] text-sub self-center">{ev.time}</div>
           <div
             className={`flex-1 min-w-0 rounded-xl px-3 py-1 flex items-center justify-between gap-2 border ${
@@ -252,7 +191,7 @@ function Experiment() {
           );
         })}
       </div>
-      <div className="text-xs">Rate enjoyment 1–10 after each session. Day 7: keep, tweak or drop.</div>
+      <div className="text-xs min-[1100px]:hidden">Rate enjoyment 1–10 after each session. Day 7: keep, tweak or drop.</div>
     </Card>
   );
 }
@@ -261,7 +200,7 @@ function Water({ water, addWater, subWater }: { water: number; addWater: () => v
   const target = SAMPLE.water.target;
   return (
     <Card label="Water" className="flex-row! items-center gap-4!">
-      <div className="w-[50px] h-[80px] rounded-xl border-2 border-track relative overflow-hidden shrink-0 shadow-[0_0_26px_-6px_var(--water)]">
+      <div className="w-[46px] h-[80px] min-[1100px]:h-[64px] rounded-xl border-2 border-track relative overflow-hidden shrink-0 shadow-[0_0_26px_-6px_var(--water)]">
         <div className="absolute inset-x-0 bottom-0 transition-[height] duration-300" style={{ height: `${(water / target) * 100}%`, background: "linear-gradient(180deg, var(--water), var(--water-2))" }} />
       </div>
       <div className="flex-1 min-w-0">
@@ -271,7 +210,7 @@ function Water({ water, addWater, subWater }: { water: number; addWater: () => v
           <span className="num text-base text-sub"> /{target} glasses</span>
         </div>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col min-[1100px]:flex-row-reverse gap-2">
         <button type="button" aria-label="Add a glass" onClick={addWater} className="w-11 h-11 rounded-full bg-water text-[#06202e] text-[22px] font-bold">
           +
         </button>
@@ -285,19 +224,24 @@ function Water({ water, addWater, subWater }: { water: number; addWater: () => v
 
 function Supplements({ supps, toggleSupp, grow }: { supps: boolean[]; toggleSupp: (i: number) => void; grow?: boolean }) {
   return (
-    <Card label="Supplements" className={grow ? "flex-1" : ""}>
+    <Card label="Supplements" className={grow ? "flex-1 min-h-0" : ""}>
       <CardHead title="Supplements" right={<span className="num">{supps.filter(Boolean).length}/{supps.length}</span>} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className={grow ? "flex-1 min-h-0 flex flex-col gap-2" : "grid grid-cols-2 gap-2"}>
         {SAMPLE.supplements.map((s, i) => (
           <button
             key={s.name}
             type="button"
             aria-pressed={supps[i]}
             onClick={() => toggleSupp(i)}
-            className={`min-h-[38px] rounded-xl text-[13px] font-semibold border ${supps[i] ? "bg-accent-soft text-accent border-accent-line" : "border-line"}`}
+            className={`rounded-xl px-3 text-[13px] font-semibold border flex items-center ${grow ? "flex-1 min-h-[34px] max-h-[54px] justify-between" : "min-h-[38px] justify-center"} ${
+              supps[i] ? "bg-accent-soft text-accent border-accent-line" : "border-line"
+            }`}
           >
-            {supps[i] ? "✓ " : ""}
-            {s.name}
+            <span>
+              {supps[i] ? "✓ " : ""}
+              {s.name}
+            </span>
+            {grow && <span className="text-xs font-medium text-sub">{s.when}</span>}
           </button>
         ))}
       </div>
@@ -357,15 +301,22 @@ function CheckIn({ mood, setMood }: { mood: number | null; setMood: (m: number) 
   );
 }
 
-function Gratitude() {
+function Gratitude({ grow }: { grow?: boolean }) {
   return (
-    <Card tone="amber" label="Gratitude">
+    <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-0" : ""}>
       <CardHead title="Grateful for · 1 of 3" color="text-amber" />
-      <div className="text-sm">{SAMPLE.gratitude}</div>
-      <label htmlFor="grateful" className="sr-only">
+      <div className="text-sm min-h-[30px] flex items-center border-b border-[var(--amber-line)]">{SAMPLE.gratitude}</div>
+      {grow && (
+        <>
+          <div aria-hidden="true" className="flex-1 min-h-[26px] max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
+          <div aria-hidden="true" className="flex-1 min-h-[26px] max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
+          <div aria-hidden="true" className="flex-1" />
+        </>
+      )}
+      <label htmlFor={grow ? "grateful" : "grateful-phone"} className="sr-only">
         Add something you are grateful for
       </label>
-      <input id="grateful" disabled placeholder="Saving entries arrives in Sprint 1.4" className="field text-[13px]! min-h-10! opacity-70" />
+      <input id={grow ? "grateful" : "grateful-phone"} disabled placeholder="Saving entries arrives in Sprint 1.4" className="field text-[13px]! min-h-10! opacity-70" />
     </Card>
   );
 }
@@ -387,16 +338,46 @@ function Connection({ grow }: { grow?: boolean }) {
   );
 }
 
-function Streak({ n, label, meta, color, compact }: { n: number; label: string; meta: string; color: string; compact?: boolean }) {
+const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/** The week at a glance: one square per day for each habit. Fills the spare height on desktop. */
+function ThisWeek() {
+  const rows = SAMPLE.week.map((r) => ({ ...r, color: `var(--${r.color})` }));
   return (
-    <section aria-label={`${label} streak`} className={`card rounded-[18px]! flex items-center ${compact ? "flex-col gap-1 p-3 text-center" : "gap-3.5 px-[18px] py-3"}`}>
-      <span className="num font-bold leading-none text-[34px]" style={{ color, textShadow: `0 0 22px ${color}` }}>
-        {n}
-      </span>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold">{label}</div>
-        {!compact && <div className="text-xs text-sub">{meta} · sample</div>}
+    <Card label="This week" className="flex-1 min-h-0 gap-1.5!">
+      <CardHead title="This week" right="Mon–Sun" />
+      <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1 text-[11px] text-sub">
+        <span />
+        {DAYS.map((d, i) => (
+          <span key={i} className={`text-center ${i === SAMPLE.weekToday ? "font-bold text-accent" : ""}`}>
+            {d}
+          </span>
+        ))}
       </div>
+      {rows.map((r) => (
+        <div key={r.label} className="flex-1 min-h-[18px] max-h-10 grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1" role="img" aria-label={`${r.label}: ${r.days.filter((d) => d === "y").length} days this week`}>
+          <span className="text-xs font-semibold self-center">{r.label}</span>
+          {r.days.map((d, i) => (
+            <span key={i} className="rounded-md" style={{ background: d === "y" ? r.color : d === "p" ? "var(--accent-soft)" : "var(--track)" }} />
+          ))}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+/** The three streak counts in one compact card. */
+function Streaks() {
+  return (
+    <section aria-label="Streaks" className="card rounded-[18px]! px-3.5 py-2.5 grid grid-cols-3 gap-1.5">
+      {SAMPLE.streaks.map((s) => (
+        <div key={s.label} className="flex flex-col items-center text-center">
+          <span className="num font-bold leading-tight text-[26px]" style={{ color: s.color, textShadow: `0 0 22px ${s.color}` }}>
+            {s.n}
+          </span>
+          <span className="text-[11px] text-sub leading-snug">{s.short}</span>
+        </div>
+      ))}
     </section>
   );
 }
