@@ -2,6 +2,10 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Architecture wording brought in line with the build
+
+Seth: "Yes update the arch doc." Approved changes added to ARCHITECTURE.md for day summaries (written on the first visit after midnight), the secret key's uses (invites, account removal, day summaries, later scheduled jobs), and browser tests (Puppeteer layout and outbox checks for now). The fourth point, taps that arrive after their day, waits on his answer about counting them toward their own day.
+
 ## 2026-12-19: Sprint 1.5 choices
 
 Seth: "Continue." (after 0.1.8), taken as his check of 1.4 and the go-ahead for 1.5.

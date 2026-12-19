@@ -163,6 +163,12 @@ The riskiest logic (days, streaks, targets over time, calendar merging and Claud
 
 ## Approved changes
 
+**Approved change, December 19, 2026 (Milestone 1 gate).** Seth: "Yes update the arch doc." These replace the matching text above.
+
+- **Day summaries (Data model).** A closed day's summary is written on the first visit after midnight (or when an open window reaches midnight), from the raw logs and the targets in force that day, rather than by a job at midnight. The result is the same; it avoids the free-tier scheduled-job limits. Summaries are still written once and recalculated only by a deliberate repair job.
+- **Secret key (Security and privacy).** The server uses the secret (service) key in four places, each only after checking who is signed in (`requireUser()` or `requireAdmin()`), with every query limited to that person: sending invites, removing an account (admin only), writing day summaries, and, from Milestone 2, scheduled jobs. It never reaches the browser.
+- **Browser tests (Testing).** Puppeteer with the system's Chrome instead of Playwright: `npm run test:layout` (Today fills the window at desktop sizes in all three themes, no sideways scrolling on tablet or phone, the edge menu opens) and `npm run test:outbox` (taps waiting with saving blocked show the right count, including after a reload). Signed-in flows (sign-in, logging, undo, theme) get browser tests once a test Supabase project exists; until then the use checklist covers them.
+
 **Approved change, December 18, 2026 (Sprint 1.2b).** Sign-in sends a 6-digit email code as well as the link. People may turn on an authenticator app (Supabase multi-factor, time-based codes). A restrictive database rule (`supabase/migrations/0002_mfa.sql`, `public.mfa_satisfied()`) hides every row from a session that has not passed the authenticator step when one is turned on; every new table gets the same rule. Desktop Today fills the window rather than fitting 1440 by 900 only, and the browser test checks the fit at 1440 by 780.
 
 Seth approved these changes on December 18, 2026, with the spec. They replace the matching parts above where the two differ.
