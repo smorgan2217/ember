@@ -17,6 +17,12 @@ Ember is a private, invite-only habits and goals dashboard at ember.idlefalse.co
 
 Locked documents change only through the change process below. Where an "Approved changes" section exists, it overrides the text above it.
 
+## How the work runs
+
+- **Seth works with one Claude chat** (the coordinating chat). That chat builds each sprint itself in this repo, pushes to GitHub at the end of the sprint, updates the records, and reports to Seth there. Seth watches progress in that chat and tests on the hosted build.
+- **Reviews are independent.** At each milestone gate, and for risky pieces inside a sprint, the coordinating chat starts a separate agent with no history of the build. It gets only the repo and these records, and writes its report to `docs/reviews/`.
+- **Seth does account work himself:** creating services, DNS, secrets, and applying database migrations. He gets numbered steps for each.
+
 ## How we work
 
 - **Seth decides** scope, design direction, how it should feel, and anything that changes the approved documents.

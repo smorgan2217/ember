@@ -2,6 +2,10 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18 — How development runs
+
+- Development is coordinated from the Claude chat, not by Seth driving Claude Code himself: "Typically you would build it here, and then ask a separate independent agent with no history to do the reviews." Seth watches progress from the chat. `KICKOFF.md` removed.
+
 ## 2026-12-18 — Milestone 0 closed
 
 - **Name:** Ember, at ember.idlefalse.com, repo `ember`. Chosen over Tend, Daybook and Life.
