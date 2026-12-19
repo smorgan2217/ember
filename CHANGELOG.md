@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.2 — 2026-12-18
+
+- Today now looks like the approved Ember design on desktop, tablet and phone, with sample content marked "Sample" until each card is built.
+- Choose Light, Dark or Classic Dark in Settings > Appearance; the choice is remembered on that device.
+- New tab layout: Today, Week, 2027 and Notes on desktop; Today, Week, Claude and 2027 on the phone. Settings opens from your name at the top left.
+
 ## 0.1.1 — 2026-12-18
 
 - First version: sign in with an emailed link, invite-only.

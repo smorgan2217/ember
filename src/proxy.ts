@@ -34,6 +34,9 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
+  // Layout previews are only reachable when explicitly turned on (local checks), never in production.
+  const previewOpen = pathname.startsWith("/preview/") && (process.env.NODE_ENV !== "production" || process.env.EMBER_PREVIEW === "1");
+  if (previewOpen) return response;
 
   // A redirect must carry any refreshed session cookies, or the next request reuses a spent token.
   const redirectTo = (path: string) => {

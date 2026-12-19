@@ -6,6 +6,7 @@
 - **Type check:** `npm run typecheck`
 - **Lint:** `npm run lint`
 - **Database rules:** `bash supabase/tests/run.sh` (needs a local Postgres 15+; runs every migration on a throwaway database, then checks the row rules and the invite-only guard)
+- **Layout preview:** `npm run dev`, then open `/preview/today` (add `?theme=light` or `?theme=dark`). Development only.
 - **Build:** `npm run build` (needs the variables in `.env.example`; dummy values are fine for a build check)
 
 ## Kinds of test
@@ -21,6 +22,15 @@ Planned kinds, from `docs/ARCHITECTURE.md`:
 | Use checklist | Seth, by hand | Real use on iPhone and desktop | Every sprint |
 
 ## Use checklist
+
+### Sprint 1.2
+
+- [ ] On the Mac at full screen (1440 by 900 or larger), Today shows every card with no scrolling
+- [ ] On the phone, Today is one column in this order: date, Claude, Top 3, Next up, water, supplements, workout, fuel, check-in, gratitude, connection, streaks; the tab bar sits at the bottom
+- [ ] Every card that isn't built yet says "Sample"
+- [ ] Settings > Appearance switches between Classic Dark, Dark and Light at once; reload keeps the choice; the other device keeps its own
+- [ ] Settings opens from your name at the top left; Today brings you back
+- [ ] Nothing looks cut off or squashed on the phone or a narrow browser window
 
 ### Sprint 1.1
 

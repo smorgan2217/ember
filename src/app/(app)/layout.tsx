@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const title = user.firstName ? `${user.firstName}'s 2027` : "Ember";
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 sm:px-7 pt-4 pb-24 sm:pb-6 flex flex-col gap-4">
+    <div className="mx-auto max-w-[1400px] px-4 sm:px-7 pt-4 pb-24 sm:pb-4 flex flex-col gap-3">
       <header className="flex items-center justify-between gap-3 min-h-10">
         <Link href="/settings" className="flex items-center gap-2.5" aria-label="Settings">
           <EmberMark size={32} />

@@ -2,6 +2,13 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18 — Sprint 1.2 build decisions
+
+- **Sample content is generic** ("A friend", "Family", "Plan the week"), never personal, and every unbuilt card carries a "Sample" tag.
+- **Tablet layout:** between 640 and 1100 px wide, cards are paired by height in two columns (Top 3 with the streaks, the plan with the experiment stack, the fuel stack with Claude) instead of copying the desktop order, which left gaps.
+- **Navigation:** desktop tabs are Today, Week, 2027, Notes; the phone bar is Today, Week, Claude, 2027; Settings opens from the Ember mark and name, as in the spec.
+- **Layout preview page** at `/preview/today` for checking layouts without signing in. Development only; not found in production.
+
 ## 2026-12-18 — Sprint 1.1 build decisions
 
 - **Next.js Cache Components is off.** Every page sits behind sign-in and reads the session, so prerendering gains nothing and adds complexity.

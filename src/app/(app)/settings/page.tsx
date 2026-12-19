@@ -4,6 +4,9 @@ import { inviteStatus, type InviteStatus } from "@/lib/invites";
 import { appVersion } from "@/lib/env";
 import { FirstNameRow, InviteForm } from "./forms";
 import { cancelInvite, resendInvite } from "./actions";
+import { ThemePicker } from "./theme-picker";
+import { cookies } from "next/headers";
+import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 
 const STATUS_TEXT: Record<InviteStatus, string> = {
   pending: "Waiting",
@@ -18,6 +21,7 @@ function shortDate(iso: string) {
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }[] = [];
   if (user.isAdmin) {
@@ -48,6 +52,16 @@ export default async function SettingsPage() {
             Sign out
           </button>
         </form>
+      </section>
+
+      <section className="card p-5 flex flex-col gap-4" aria-labelledby="appearance">
+        <div className="flex items-center justify-between">
+          <h2 id="appearance" className="label text-sub">
+            Appearance
+          </h2>
+          <span className="text-xs text-sub">Remembered on this device</span>
+        </div>
+        <ThemePicker current={theme} />
       </section>
 
       {user.isAdmin && (

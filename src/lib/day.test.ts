@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, daysBetween } from "./day";
+import { dayKey, daysBetween, greeting, todayHeader } from "./day";
 
 describe("days in Mountain Time", () => {
   it("rolls over at local midnight, not UTC midnight", () => {
@@ -25,5 +25,16 @@ describe("days in Mountain Time", () => {
   it("counts calendar days between dates", () => {
     expect(daysBetween("2026-12-18", "2027-01-01")).toBe(14);
     expect(daysBetween("2027-03-13", "2027-03-15")).toBe(2);
+  });
+
+  it("greets by Mountain Time hour, with or without a name", () => {
+    expect(greeting("Sam", new Date("2027-01-06T15:00:00Z"))).toBe("Good morning, Sam."); // 8 a.m. MST
+    expect(greeting("Sam", new Date("2027-01-06T21:00:00Z"))).toBe("Good afternoon, Sam."); // 2 p.m.
+    expect(greeting(null, new Date("2027-01-07T02:00:00Z"))).toBe("Good evening."); // 7 p.m.
+  });
+
+  it("builds the Today header", () => {
+    const h = todayHeader("Sam", new Date("2026-12-18T19:00:00Z"));
+    expect(h).toMatchObject({ month: "DEC", day: "18", weekday: "Friday", nextYear: 2027, daysToNewYear: 14 });
   });
 });

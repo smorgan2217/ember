@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "@fontsource-variable/inter";
 import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
+import { THEME_COLOR, THEME_COOKIE, parseTheme } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Ember",
@@ -11,17 +13,16 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Ember", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  return { themeColor: THEME_COLOR[theme], width: "device-width", initialScale: 1, viewportFit: "cover" };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  // Theme choice arrives in Sprint 1.2; Classic Dark is the default.
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The theme is chosen per device in Settings > Appearance; Classic Dark is the default.
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" data-theme="classic" className="h-full antialiased">
+    <html lang="en" data-theme={theme} className="h-full antialiased">
       <body className="min-h-full font-sans">
         <div className="ember-glow" aria-hidden="true" />
         <div className="relative z-10 min-h-full">{children}</div>

@@ -33,3 +33,23 @@ export function daysBetween(from: string, to: string): number {
   const b = Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10));
   return Math.round((b - a) / 86_400_000);
 }
+
+/** "Good morning, Sam." by Mountain Time hour. */
+export function greeting(firstName: string | null, at: Date = new Date(), timeZone: string = APP_TIME_ZONE): string {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(at));
+  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return firstName ? `${part}, ${firstName}.` : `${part}.`;
+}
+
+/** Everything the Today header needs, for a given moment. */
+export function todayHeader(firstName: string | null, at: Date = new Date()) {
+  const label = dayLabel(at);
+  const today = dayKey(at);
+  const nextYear = Number(today.slice(0, 4)) + 1;
+  return {
+    ...label,
+    nextYear,
+    daysToNewYear: daysBetween(today, `${nextYear}-01-01`),
+    greeting: greeting(firstName, at),
+  };
+}

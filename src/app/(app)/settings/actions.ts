@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -94,4 +96,17 @@ export async function updateFirstName(_prev: FormState, formData: FormData): Pro
   if (error) return { status: "error", message: "Couldn't save. Try again." };
   revalidatePath("/", "layout");
   return { status: "ok", message: "Saved." };
+}
+
+/** Remembers the chosen theme on this device for a year. */
+export async function setTheme(theme: string): Promise<void> {
+  await requireUser();
+  (await cookies()).set(THEME_COOKIE, parseTheme(theme), {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    httpOnly: false,
+  });
+  revalidatePath("/", "layout");
 }

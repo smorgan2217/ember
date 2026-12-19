@@ -106,8 +106,8 @@ Milestone 1 is five sprints, each leaving a working build on the hosted site and
 
 | Sprint | Goal | Done when | Status |
 | --- | --- | --- | --- |
-| 1.1 Foundation | Repo, project records, hosting, sign-in | The site loads at the subdomain; only invited emails can sign in, and Seth can send an invite from Settings; Settings shows the version number; a push to main updates the hosted build. | Built as 0.1.1; waiting on Seth's setup and check |
-| 1.2 Ember shell | The Today screen, desktop and phone, in all three themes | Desktop matches the approved canvas and fits a 1440 by 900 window without scrolling; phone layout matches; theme choice is remembered; cards not yet built are labelled as sample. | Not started |
+| 1.1 Foundation | Repo, project records, hosting, sign-in | The site loads at the subdomain; only invited emails can sign in, and Seth can send an invite from Settings; Settings shows the version number; a push to main updates the hosted build. | Done (0.1.1), checked by Seth 2026-12-18 |
+| 1.2 Ember shell | The Today screen, desktop and phone, in all three themes | Desktop matches the approved canvas and fits a 1440 by 900 window without scrolling; phone layout matches; theme choice is remembered; cards not yet built are labelled as sample. | Built as 0.1.2; waiting on Seth's check |
 | 1.3 Logging | Water, supplements and top three with real data | Each can be logged and undone on phone and desktop; data survives a reload and shows on the other device; edits expand in place in the card. | Not started |
 | 1.4 Reflection and streaks | Mood check-in, gratitude, streaks, day rollover, and removing an account from Invites | Streak counts are correct across a week of test data, including a missed day; the day rolls over at midnight Mountain Time; changing a goal leaves earlier days’ results unchanged. | Not started |
 | 1.5 Phone install and gate | Home Screen app, then the milestone gate | The app installs to the iPhone Home Screen and opens full screen; a log made with a weak connection is not lost; tests pass; independent review done; Seth has used it for several days. | Not started |
