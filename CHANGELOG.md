@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.5 — 2026-12-18
+
+- Adding or removing a glass makes the water glass hop, and the water sloshes in a small wave that settles flat. Once it's full, it just hops.
+- Grateful for, Connection and This week now scroll inside their cards when the window is short, like Supplements and Today's plan.
+
 ## 0.1.4 — 2026-12-18
 
 - The Settings and Habits panels now join the edge menu cleanly; panels sit clearly inside the bar's height or reach well past it.

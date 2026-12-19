@@ -6,6 +6,7 @@ import { Spark } from "@/components/icons";
 import { SampleTag } from "@/components/today/parts";
 import { SAMPLE } from "@/components/today/sample";
 import { useSampleDay } from "@/components/today/sample-day";
+import { WaterGlass } from "@/components/today/water-glass";
 import { ThemePicker } from "@/app/(app)/settings/theme-picker";
 import type { ThemeId } from "@/lib/theme";
 
@@ -39,9 +40,12 @@ export function WaterPanel({ onClose }: { onClose: () => void }) {
   return (
     <Body>
       <Head title="Water" color="text-water" onClose={onClose} />
-      <div>
-        <span className="num text-5xl font-bold">{water}</span>
-        <span className="num text-lg text-sub"> / {target} glasses</span>
+      <div className="flex items-end gap-3">
+        <WaterGlass value={water} target={target} className="w-10 h-14" />
+        <div>
+          <span className="num text-5xl font-bold leading-none">{water}</span>
+          <span className="num text-lg text-sub"> / {target} glasses</span>
+        </div>
       </div>
       <div className="grid grid-cols-8 gap-[5px]" role="img" aria-label={`${water} of ${target} glasses`}>
         {Array.from({ length: target }, (_, i) => (

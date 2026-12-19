@@ -3,6 +3,7 @@
 import { Card, CardHead, LockIcon, Ring } from "./parts";
 import { SAMPLE } from "./sample";
 import { useSampleDay } from "./sample-day";
+import { WaterGlass } from "./water-glass";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 
 type Props = {
@@ -202,9 +203,7 @@ function Water({ water, addWater, subWater }: { water: number; addWater: () => v
   const target = SAMPLE.water.target;
   return (
     <Card label="Water" className="flex-row! items-center gap-4!">
-      <div className="w-[46px] h-[80px] min-[1100px]:h-[64px] rounded-xl border-2 border-track relative overflow-hidden shrink-0 shadow-[0_0_26px_-6px_var(--water)]">
-        <div className="absolute inset-x-0 bottom-0 transition-[height] duration-300" style={{ height: `${(water / target) * 100}%`, background: "linear-gradient(180deg, var(--water), var(--water-2))" }} />
-      </div>
+      <WaterGlass value={water} target={target} className="w-[46px] h-[80px] min-[1100px]:h-[64px]" />
       <div className="flex-1 min-w-0">
         <CardHead title="Water" color="text-water" />
         <div>
@@ -307,14 +306,15 @@ function Gratitude({ grow }: { grow?: boolean }) {
   return (
     <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-0" : ""}>
       <CardHead title="Grateful for · 1 of 3" color="text-amber" />
-      <div className="text-sm min-h-[30px] flex items-center border-b border-[var(--amber-line)]">{SAMPLE.gratitude}</div>
-      {grow && (
-        <>
-          <div aria-hidden="true" className="flex-1 min-h-0 max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
-          <div aria-hidden="true" className="flex-1 min-h-0 max-h-[44px] border-b border-dashed border-[var(--amber-line)]" />
-          <div aria-hidden="true" className="flex-1" />
-        </>
-      )}
+      <div className={grow ? "flex-1 min-h-0 overflow-y-auto flex flex-col" : "flex flex-col"}>
+        <div className="text-sm min-h-[34px] shrink-0 flex items-center border-b border-[var(--amber-line)]">{SAMPLE.gratitude}</div>
+        {grow && (
+          <>
+            <div aria-hidden="true" className="min-h-[34px] max-h-[44px] flex-1 shrink-0 border-b border-dashed border-[var(--amber-line)]" />
+            <div aria-hidden="true" className="min-h-[34px] max-h-[44px] flex-1 shrink-0 border-b border-dashed border-[var(--amber-line)]" />
+          </>
+        )}
+      </div>
       <label htmlFor={grow ? "grateful" : "grateful-phone"} className="sr-only">
         Add something you are grateful for
       </label>
@@ -325,8 +325,9 @@ function Gratitude({ grow }: { grow?: boolean }) {
 
 function Connection({ grow }: { grow?: boolean }) {
   return (
-    <Card label="Connection" className={grow ? "flex-1" : ""}>
+    <Card label="Connection" className={grow ? "flex-1 min-h-0" : "min-h-0 max-h-[45%]"}>
       <CardHead title="Connection" right="2 this week" />
+      <div className="min-h-0 overflow-y-auto flex flex-col">
       {SAMPLE.people.map((p) => (
         <div key={p.name} className="flex items-center justify-between gap-2 min-h-10">
           <div className="min-w-0">
@@ -336,6 +337,7 @@ function Connection({ grow }: { grow?: boolean }) {
           <span className="min-h-[34px] px-3 inline-flex items-center rounded-[9px] text-xs font-semibold border border-line text-sub">{p.cta}</span>
         </div>
       ))}
+      </div>
     </Card>
   );
 }
@@ -346,7 +348,7 @@ const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 function ThisWeek() {
   const rows = SAMPLE.week.map((r) => ({ ...r, color: `var(--${r.color})` }));
   return (
-    <Card label="This week" className="flex-1 min-h-0 gap-1.5! overflow-hidden">
+    <Card label="This week" className="flex-1 min-h-0 gap-1.5! overflow-y-auto">
       <CardHead title="This week" right="Mon–Sun" />
       <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1 text-[11px] text-sub">
         <span />

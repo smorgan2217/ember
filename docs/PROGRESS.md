@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-18 — Sprint 1.2b water motion and more inner scrolling (0.1.5)
+
+- **Built:** water glass hop and settling wave on every add or remove (Today card and the menu's Water panel), with no wave once full and none for people who turn on reduced motion in their system settings. Grateful for, Connection and This week scroll inside their cards on short windows.
+- **Seth's setup:** Supabase steps for 0.1.3 done (migration 0002 applied, code in the email, code length and expiry, authenticator on).
+- **Checks:** the wave's motion checked in a real browser (full wave at the start, flat after 1.7 s); type check, lint and build clean.
+- **Next:** Seth's check of 1.2b.
+
 ## 2026-12-18 — Sprint 1.2b fixes from Seth's first look (0.1.4)
 
 - **Fixed:** panels whose height was close to the bar's (Settings, Habits) collided with the bar's corners. Panels now either sit 48 px inside the bar at each end (Habits and Settings capped at 400 px and scroll inside) or reach at least 32 px past it (Claude); a short window turns a tall panel into a short one. Bar open is slower (620 ms, softer spring) and close glides with no bounce (480 ms). Today's plan, Supplements and the gratitude lines scroll or shrink inside their cards when the window is short.
