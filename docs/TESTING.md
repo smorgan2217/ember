@@ -9,6 +9,7 @@
 - **Layout preview:** `npm run dev`, then open `/preview/today` (add `?theme=light` or `?theme=dark`). Development only.
 - **Build:** `npm run build` (needs the variables in `.env.example`; dummy values are fine for a build check)
 - **Layout (browser):** build and start with `EMBER_PREVIEW=1` on port 3123, then `CHROME_PATH=/path/to/chrome npm run test:layout`. Checks Today fills the window with no scrolling at 1440 by 780, 1440 by 900, 1280 by 720 and 1920 by 1080, no sideways scrolling at any size including the phone, in all three themes, and that the edge menu and its Water panel open.
+- **Outbox (browser):** with the same server running, `CHROME_PATH=/path/to/chrome npm run test:outbox`. Blocks saving, taps water, and checks the count is right and stays right, undo, the waiting note, and the count after a reload.
 - **Not automated yet:** signed-in flows (sign-in, logging, undo, offline taps) need a test Supabase project; they are covered by the use checklist until one exists (backlog).
 
 ## Kinds of test

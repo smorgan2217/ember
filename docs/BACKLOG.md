@@ -21,7 +21,7 @@
 - A test Supabase project so browser tests can cover sign-in, logging, undo and the offline outbox.
 - A streak for each supplement (the spec mentions one; only the "all supplements" streak exists).
 - Send waiting taps in one batch (each tap reloads the day today; fine for now, lighter on weak signal).
-- Phone: open Claude and the rings from the bottom bar the way the edge menu does on desktop.
+- Phone: an edge menu like the desktop one (Seth asked 2026-12-19); design options on the canvas first.
 
 ## Known issues
 

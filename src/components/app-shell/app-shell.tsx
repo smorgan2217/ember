@@ -32,7 +32,7 @@ export function AppShell({
 }) {
   return (
     <DayProvider initial={day} userId={userId} sample={sample}>
-      <div className="mx-auto max-w-[1400px] sm:max-w-none px-4 pt-[max(16px,env(safe-area-inset-top))] pb-24 sm:pt-[max(20px,env(safe-area-inset-top))] sm:pb-[max(20px,env(safe-area-inset-bottom))] sm:pl-6 sm:pr-[30px] flex flex-col gap-3">
+      <div className="mx-auto max-w-[1400px] sm:max-w-none px-4 pt-[max(16px,calc(env(safe-area-inset-top)+14px))] pb-24 sm:pt-[max(20px,env(safe-area-inset-top))] sm:pb-[max(20px,env(safe-area-inset-bottom))] sm:pl-6 sm:pr-[30px] flex flex-col gap-3">
         <header className="sm:hidden flex items-center justify-between gap-3 min-h-10">
           <span className="flex items-center gap-2.5">
             <EmberMark size={30} />

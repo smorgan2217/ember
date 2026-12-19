@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { dayProgress } from "@/lib/day-data/build";
 import type { DayData, DayPart, TimeOfDay } from "@/lib/day-data/types";
@@ -79,7 +79,8 @@ function useOutbox(key: string | null) {
     },
     [key],
   );
-  return { read, write };
+  // One stable object, so effects that use the outbox run once, not on every render.
+  return useMemo(() => ({ read, write }), [read, write]);
 }
 
 /** Runs `fn` while holding the outbox lock, or skips if another tab is sending. */
@@ -186,9 +187,11 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
 
   // Taps left on this device from before (a reload, or the app closed while offline) are shown
   // and sent first. Taps from a day that has ended can't be added any more.
+  const restored = useRef<string | null>(null);
   useEffect(() => {
-    if (!key) return;
+    if (!key || restored.current === key) return; // once per person per page load
     const timer = setTimeout(() => {
+      restored.current = key;
       let stored: unknown[] = [];
       try {
         stored = JSON.parse(localStorage.getItem(key) ?? "[]");

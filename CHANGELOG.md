@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.10 — 2026-12-19
+
+- Fixed: the water count jumped to large numbers for a moment after tapping + or −, and the glass animation misfired. Counts now go up and down one at a time again.
+- On the iPhone, the top of Today sits a little lower so the name isn't blurred under the status bar.
+
 ## 0.1.9 — 2026-12-19
 
 - Add Ember to your iPhone Home Screen: it has its own icon and opens full screen, like an app.

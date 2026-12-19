@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-19 — Fix: water count jumping (0.1.10)
+
+- **Seth found** (screen recording, phone and desktop): after 0.1.9, tapping + or − on water showed numbers like 84, 241 and 205 for a moment before settling, and the glass animation misfired. **Cause:** the outbox helper was a new object on every render, so the step that restores waiting taps after a reload ran again on every render and added the waiting taps to the count again each time, until the server answered. **Fix:** the helper is now one stable object, and the restore step runs once per page load.
+- **New check:** `npm run test:outbox` taps with saving blocked and checks the count shows the right number and stays there, undo, the waiting note, and the count after a reload. Passes; the layout check passes.
+- **Also:** the phone header sits 14 points lower, below the iPhone's blurred status-bar edge.
+- **Seth's 0005:** applied before 0.1.9 went live (pushed the migration alone first).
+
 ## 2026-12-19 — Sprint 1.5 Phone install built (0.1.9); Milestone 1 gate under way
 
 - **Built:** web app manifest and icons (Home Screen, full screen, dark splash), safe-area padding for the notch, and an outbox: every tap on Today goes into a list kept in the browser's storage (per person) and is sent in order; with no connection the taps wait and are sent on reconnecting, on returning to the window, every 20 seconds, or on the next open. Each tap carries its own ID, so one sent twice is counted once (`0005_offline.sql`: tap IDs on log entries and items; the top-three swap checks the slot still holds the item). A tap that reaches the server after its day has ended isn't added. Settings-type changes (water goal, adding a supplement) still need a connection.
