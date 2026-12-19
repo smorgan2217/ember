@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.3 — 2026-12-19
+
+- Claude's button in the edge menu has a new icon: three four-point stars, centred in the button.
+- Fixed: the refresh marker no longer hides the "taps saved on this device" note from screen readers.
+
 ## 0.2.2 — 2026-12-19
 
 - Calendars are now read every time you open Ember or come back to it, instead of every 15 minutes.

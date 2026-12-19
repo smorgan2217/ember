@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Claude icon, and a fix (0.2.3)
+
+- **Seth asked** for a Claude button icon of three scattered four-point stars, all black, visually centred (he shared an example). Drawn as our own shape (one large, one medium above right, one small below right, with the example's spacing), centred by its visual weight, slightly larger in the button (22) and Claude's panel header (18).
+- **Fix:** 0.2.2 went out with one outbox browser check failing: the pull-to-refresh marker was always marked as a status message, so the check (and screen readers) found it before the "taps saved on this device" note. It's now a status only while refreshing. Lesson recorded: the push step now runs only after every check passes.
+- **Checks:** unit tests, type check, lint, build, layout and outbox checks pass.
+
 ## 2026-12-19 — Calendars refresh on demand (0.2.2)
 
 - **Seth asked** for refreshing on demand when the app opens, with pull to refresh, instead of every 15 minutes while open or a scheduled job.

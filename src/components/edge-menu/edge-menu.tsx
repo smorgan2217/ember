@@ -355,7 +355,7 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
               "claude",
               "Claude",
               <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[linear-gradient(135deg,#ff8a4d,#e8402a)] text-[#1a0b06] shadow-[0_0_18px_rgba(255,106,61,0.5)]">
-                <Spark size={19} />
+                <Spark size={22} />
               </span>,
               { panel: "claude" },
             )}

@@ -33,10 +33,11 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 export function Spark({ size = 20 }: { size?: number }) {
+  // Three four-point stars: one large, one medium above right, one small below right. Placed so
+  // their visual weight (not their outer box) sits on the centre of the 24-point square.
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2c.6 4.6 2.4 6.9 7 8-4.6 1.1-6.4 3.4-7 8-.6-4.6-2.4-6.9-7-8 4.6-1.1 6.4-3.4 7-8z" fill="currentColor" />
-      <circle cx="19" cy="4.5" r="1.6" fill="currentColor" />
+      <path d="M8.5 5.4Q10.28 11.02 15.9 12.8Q10.28 14.58 8.5 20.2Q6.72 14.58 1.1 12.8Q6.72 11.02 8.5 5.4ZM17.9 1.5Q19.1 5.3 22.9 6.5Q19.1 7.7 17.9 11.5Q16.7 7.7 12.9 6.5Q16.7 5.3 17.9 1.5ZM15.9 16.7Q16.57 18.83 18.7 19.5Q16.57 20.17 15.9 22.3Q15.23 20.17 13.1 19.5Q15.23 18.83 15.9 16.7Z" fill="currentColor" />
     </svg>
   );
 }

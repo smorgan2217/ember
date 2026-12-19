@@ -123,7 +123,7 @@ function PullToRefresh({ enabled, refreshing, onRefresh }: { enabled: boolean; r
   return (
     <div
       aria-hidden={!refreshing}
-      role="status"
+      role={refreshing ? "status" : undefined}
       aria-label={refreshing ? "Refreshing" : undefined}
       className="fixed left-1/2 z-50 pointer-events-none"
       style={{

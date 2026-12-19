@@ -2,6 +2,10 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Claude's icon
+
+Seth: "can we use an icon more like this for the chat button? visually centered. All black is perfect, but 3 stars scattered like this would look much better." Three four-point stars, drawn for Ember, in the button's dark ink on the orange button.
+
 ## 2026-12-19: Calendars refresh on demand, with pull to refresh (0.2.2)
 
 Seth: "Can we just have it refresh on demand when the app opens, rather than just a scheduled job? With a pull down to refresh or something similar to force a sync? I don't understand why it needs to refresh automatically and take up a scheduled job? Every 15 minutes while it's open is not helpful, I would have to leave the app open for up to 15 minutes to align that timing." Approved-change notes added to SPEC and ARCHITECTURE.

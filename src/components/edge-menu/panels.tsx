@@ -155,7 +155,7 @@ export function ClaudePanel({ onClose }: { onClose: () => void }) {
     <div className="h-full flex flex-col">
       <div className="px-[18px] pt-4 pb-3 flex items-center gap-2.5 border-b border-line">
         <span className="w-[30px] h-[30px] rounded-full flex items-center justify-center bg-[linear-gradient(135deg,#ff8a4d,#e8402a)] text-[#1a0b06]">
-          <Spark size={16} />
+          <Spark size={18} />
         </span>
         <div className="flex-1">
           <div className="text-[15px] font-bold flex items-center gap-2">
