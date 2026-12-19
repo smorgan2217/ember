@@ -2,6 +2,14 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Shopping list intelligence, screen time and more from Apple Health on the roadmap
+
+Seth: "when we add the Ember Health app, or whatever we end up calling it, id also like to bring in screen time and be able to set goals in Ember and tie them to actual screen time. Anything else we could tap into using that app that would be helpful?" and "If I add something that seems similar, can we flag that as well? ... can I tell it a dinner idea, have it find a recipe online, and then add the ingredients automatically to my shopping list, with a list of common items I need to verify that I may already have on hand (olive oil, butter, seasonings, etc.)" Asked whether to add these and the Health items proposed, Seth: "Yes."
+
+- **Milestone 4 (with Claude):** similar-item flag; recipe to list using Anthropic's web search, with staples in a "Check you have" group and a learned pantry.
+- **Milestone 6 (Ember Health):** screen-time limit goals from Apple's checkpoints (Apple doesn't let apps read exact minutes), with an optional app lock; water and mood both ways; sleep stages; workout heart-rate zones; activity; fitness trends (weekly only); mindful minutes; Siri, Shortcuts, widgets and a gym-arrival prompt. Starts with a prototype to prove the screen-time checkpoints.
+- Approved-change notes added to SPEC, ARCHITECTURE and PLAN. Records only; no code yet.
+
 ## 2026-12-19: No zoom, no text selection, and a shopping list on the roadmap (0.1.13)
 
 Seth: "The web app on ios is zoomable, which I don't want. And it auto-zooms when clicking into a text field, also don't want. Text should also not be selectable." And: "I would also love to add a shopping list feature that claude can add things to my list, determine whether it's a grocery store item, home improvement store, other, or any, and if grocery store, organize by aisle. Please add to the roadmap where it makes sense." And: "With these few fixes and additions, approved, proceed."
