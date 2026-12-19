@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.13 — 2026-12-19
+
+- Ember no longer zooms: no pinching or double-tapping to zoom, and tapping into a text box doesn't zoom in on the iPhone.
+- Text can't be selected or long-pressed, so it feels like an app. Typing and editing in text boxes work as before.
+- Coming in Milestone 4: a shopping list that Claude adds to and sorts by store (grocery, home improvement, other, any store), with groceries in aisle order.
+
 ## 0.1.12 — 2026-12-19
 
 - The edge menu's panels now join the bar with one smooth curve at the top and bottom, with no little point where a smaller panel met the bar. On the phone and on a computer, on either side.

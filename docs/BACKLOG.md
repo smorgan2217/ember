@@ -11,6 +11,7 @@
 
 ## Ideas
 
+- Shopping list: a particular store's own aisle order (for example the store Seth shops at), after the standard order is in use (Milestone 4 or later).
 - A way for the admin to reset someone's lost authenticator from Settings (today it is done in Supabase, Authentication > Users).
 - A per-account limit on wrong sign-in and authenticator codes (from the Sprint 1.2b review; Supabase's own limits see Vercel's servers, not the visitor).
 - A repair job that re-summarizes a chosen closed day, needed before Apple Health or Claude tools write to past days (from the Sprint 1.4 review). Late taps (0.1.11) already re-score their own day with `rescoreDay`; the repair job can reuse it.

@@ -87,14 +87,16 @@ Each milestone ends with something usable every day, so the dashboard is in real
 | Milestone | Version | At the end, Seth can | Status |
 | --- | --- | --- | --- |
 | 0 · Plan | none | Read and approve the architecture, the spec and this plan. No feature code. | Approved December 18, 2026 |
-| 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Not started |
+| 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Built; in its gate (days of use, then approval) |
 | 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | Not started |
 | 3 · Experiments and goals | 0.3 | Run workout experiments, set goals with a stated want, track eating out, meal prep and reach-outs, and do a weekly review. | Not started |
-| 4 · Claude | 0.4 | Talk to Claude in the app and in the Claude app through the connector, with Memory and Activity. | Not started |
+| 4 · Claude | 0.4 | Talk to Claude in the app and in the Claude app through the connector, with Memory and Activity, and keep a shopping list Claude adds to and sorts by store and grocery aisle (added December 19, 2026). | Not started |
 | 5 · Nudges | 0.5 | Get iPhone push reminders and Claude Duet briefs and check-ins. | Not started |
 | 6 · Apple Health | 0.6 | Install a small personal iPhone app that sends Apple Health workouts, steps and sleep to Ember. | Not started |
 
 Notes on the order:
+
+- **The shopping list sits in Milestone 4** (Seth asked for it December 19, 2026) because its sorting by store and aisle, and adding items from the Claude app or Duet, need the Claude tools and connector built there. It would make Milestone 4 the largest; if it runs long, the list ships in a second push within Milestone 4 after chat, Memory and Activity.
 
 - **Calendar comes second** because Today’s plan is the centre of the design and Claude is far more useful once it can see the day.
 - **Milestone 2 depends on Coparent Sidekick** publishing its calendar feed. If that is not ready, Milestones 2 and 3 swap.

@@ -249,3 +249,34 @@ body {
     transition-delay: 0ms !important;
   }
 }
+
+/* Feels like an app, not a web page (0.1.13): no text selection or long-press menus, no
+   double-tap zoom, and no zoom-in when a text box is tapped (iOS zooms into boxes under 16px). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* In the base layer, so its !important beats forced sizes on boxes (e.g. text-[13px]!). */
+@layer base {
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: max(16px, 1em) !important;
+    }
+  }
+}

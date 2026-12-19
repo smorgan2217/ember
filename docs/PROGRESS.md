@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-19 — App feel on the phone, shopping list planned (0.1.13)
+
+- **Seth asked:** no zooming on iOS (including the zoom-in when tapping a text box), no text selection, and a shopping list Claude can add to and sort by store and grocery aisle, placed on the roadmap. "With these few fixes and additions, approved, proceed."
+- **Built:** the viewport sets maximum scale 1 with no user zoom; Safari's pinch gesture and two-finger moves are cancelled; double-tap zoom is off (`touch-action: manipulation`); text boxes are 16 points or more on touch screens (in the base style layer, so it beats forced smaller sizes), unchanged on computers; text selection and the long-press menu are off except in text boxes (and the authenticator key, which stays copyable).
+- **Planned:** the shopping list joins Milestone 4 with Claude (approved-change notes in SPEC, ARCHITECTURE and PLAN; a store's own aisle order is backlog). Milestone 1's status in PLAN updated to "in its gate".
+- **Checks:** in a phone-sized browser the viewport has no zoom, the page isn't selectable, text boxes can still be selected and every text box is 16 points; on desktop boxes keep 13. 49 unit tests, layout and outbox checks, type check, lint and build pass.
+- **Not checked here:** pinch and focus zoom on a real iPhone (the browser here can't pinch).
+- **Next:** Seth's check of 0.1.13; Milestone 1 gate continues.
+
 ## 2026-12-19 — Fix: pointed joins on the edge menu (0.1.12)
 
 - **Seth found** (iPhone screenshots, both sides): Water, Move and Settings panels had a small point where the panel met the bar. Late taps: "Good on late taps."

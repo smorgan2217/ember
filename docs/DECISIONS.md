@@ -2,6 +2,13 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: No zoom, no text selection, and a shopping list on the roadmap (0.1.13)
+
+Seth: "The web app on ios is zoomable, which I don't want. And it auto-zooms when clicking into a text field, also don't want. Text should also not be selectable." And: "I would also love to add a shopping list feature that claude can add things to my list, determine whether it's a grocery store item, home improvement store, other, or any, and if grocery store, organize by aisle. Please add to the roadmap where it makes sense." And: "With these few fixes and additions, approved, proceed."
+
+- **Zoom:** off everywhere (pinch, double-tap, and the zoom-in on text boxes, done by keeping boxes at 16 points or more on touch screens; computers keep their sizes). Text selection is off except inside text boxes and the authenticator key in Settings, which is there to be copied. (Note: turning off zoom removes a way to enlarge text; iOS's own text size and Zoom accessibility settings still work.)
+- **Shopping list goes in Milestone 4** with Claude, because the store and aisle sorting and adding from the Claude app need the Claude tools and connector. Stores: Grocery, Home improvement, Other, Any store, plus "Not sorted yet" when Claude can't be reached. Grocery uses one standard aisle order rather than a particular store's map. Seth's own moves of an item to another store or aisle are remembered by item name. Approved-change notes added to SPEC, ARCHITECTURE and PLAN.
+
 ## 2026-12-19: Edge menu joins always have room (0.1.12)
 
 Seth: "If the fly out item isn't good enough to implement the rounded transition, maybe the radius can auto adjust to a smaller radius to allow for it? Or some other solution?" Both: panels keep 48 points of room at each end (enough for the full 26 corner and 22 join), and the corner and join shrink together if there is ever less. Late taps confirmed: "Good on late taps."

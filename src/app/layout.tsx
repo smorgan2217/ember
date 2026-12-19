@@ -5,6 +5,7 @@ import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
 import { THEME_COLOR, THEME_COOKIE, parseTheme } from "@/lib/theme";
+import { NoZoom } from "@/components/no-zoom";
 
 export const metadata: Metadata = {
   title: "Ember",
@@ -15,7 +16,8 @@ export const metadata: Metadata = {
 
 export async function generateViewport(): Promise<Viewport> {
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
-  return { themeColor: THEME_COLOR[theme], width: "device-width", initialScale: 1, viewportFit: "cover" };
+  // No zooming: the app is laid out for the screen, like a native app (Seth, December 19, 2026).
+  return { themeColor: THEME_COLOR[theme], width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,6 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme={theme} className="h-full antialiased">
       <body className="min-h-full font-sans">
+        <NoZoom />
         <div className="ember-glow" aria-hidden="true" />
         <div className="relative z-10 min-h-full">{children}</div>
       </body>
