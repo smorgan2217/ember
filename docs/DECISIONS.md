@@ -2,6 +2,25 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Sprint 2.1 choices (calendar feeds)
+
+- **Feeds are read by the server, from a copy kept for 7 days back and 90 ahead.** Each feed is read when Today opens, every 15 minutes while it's open, and on returning to the window, each feed at most every 15 minutes. There is no background job yet (Vercel's free plan runs scheduled jobs only daily); it comes with nudges in Milestone 5, when something needs the calendar while Ember is closed.
+- **Feed events are written with the secret key** (people can read but not write them, so nobody can edit a feed event), after `requireUser()`, limited to that person. The stored copy is replaced on each read; removing a feed clears its copy. This is a cache, not history.
+- **A link is checked before it's saved:** it must be a web or webcal link that answers with a calendar. Ember never fetches an address inside a private network or itself: the check runs on the address the connection actually uses, covers every way of writing an address, and repeats on each redirect. At most 5 MB and 12 seconds for the whole fetch.
+- **One refresh of a feed at a time:** a refresh claims the feed for a minute and stamps its rows with its own run ID; rows from other runs are cleared (after the review).
+- **Times with no time zone** in a feed are Mountain Time.
+- **Repeating events are expanded** into one stored row per occurrence (skipped dates and moved occurrences honoured, cancelled ones left out), at most 3,000 per feed. All-day events keep the calendar's own date; timed events use Mountain Time days.
+- **The link is private:** Settings shows only the site and file name; changing it means pasting a new one.
+- **Kids' days:** the setting is stored now; shading comes with the Week view (2.3).
+- **Today's plan and Next up are real** once a calendar is added (empty states point to Settings). Life events, the "+" to add one, and Claude's suggested blocks come in 2.2 and Milestone 4.
+
+## 2026-12-19: Milestone 1 approved; Milestone 2 begins
+
+Seth: "Approve. Proceed." Milestone 1 is approved before the several days of use the gate calls for; anything found in use comes in as fixes during Milestone 2. The Milestone 1 independent review (`docs/reviews/2026-12-19-milestone-1-gate.md`) and its fixes were done.
+
+- **Milestone 2 doesn't wait for Coparent Sidekick.** The approved feeds are general (any calendar link), so Sprint 2.1 is built and tested with public calendars; the Coparent link is added in Settings when Coparent Sidekick has it. No swap with Milestone 3.
+- **Sprints:** 2.1 feeds, 2.2 the Life calendar (Google), 2.3 the Week view (design options on the canvas first, per Seth's standing preference), 2.4 the gate.
+
 ## 2026-12-19: Shopping list intelligence, screen time and more from Apple Health on the roadmap
 
 Seth: "when we add the Ember Health app, or whatever we end up calling it, id also like to bring in screen time and be able to set goals in Ember and tie them to actual screen time. Anything else we could tap into using that app that would be helpful?" and "If I add something that seems similar, can we flag that as well? ... can I tell it a dinner idea, have it find a recipe online, and then add the ingredients automatically to my shopping list, with a list of common items I need to verify that I may already have on hand (olive oil, butter, seasonings, etc.)" Asked whether to add these and the Health items proposed, Seth: "Yes."

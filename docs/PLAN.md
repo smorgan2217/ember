@@ -87,8 +87,8 @@ Each milestone ends with something usable every day, so the dashboard is in real
 | Milestone | Version | At the end, Seth can | Status |
 | --- | --- | --- | --- |
 | 0 · Plan | none | Read and approve the architecture, the spec and this plan. No feature code. | Approved December 18, 2026 |
-| 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Built; in its gate (days of use, then approval) |
-| 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | Not started |
+| 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Approved by Seth December 19, 2026 |
+| 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | In progress (Sprint 2.1) |
 | 3 · Experiments and goals | 0.3 | Run workout experiments, set goals with a stated want, track eating out, meal prep and reach-outs, and do a weekly review. | Not started |
 | 4 · Claude | 0.4 | Talk to Claude in the app and in the Claude app through the connector, with Memory and Activity, and keep a shopping list Claude adds to and sorts by store and grocery aisle, flags similar items, and fills from a recipe with a "check you have" list for staples (added December 19, 2026). | Not started |
 | 5 · Nudges | 0.5 | Get iPhone push reminders and Claude Duet briefs and check-ins. | Not started |
@@ -116,9 +116,22 @@ Milestone 1 is five sprints, each leaving a working build on the hosted site and
 | 1.3 Logging | Water, supplements and top three with real data | Each can be logged and undone on phone and desktop; data survives a reload and shows on the other device; edits expand in place in the card. | Done (0.1.7), checked by Seth 2026-12-19 |
 | 1.4 Reflection and streaks | Mood check-in, gratitude, streaks, day rollover, and removing an account from Invites (plus top three reorder and carry-over, moved from 1.3) | Streak counts are correct across a week of test data, including a missed day; the day rolls over at midnight Mountain Time; changing a goal leaves earlier days’ results unchanged. | Done (0.1.8), checked by Seth 2026-12-19 |
 | 1.5 Phone install and gate | Home Screen app, then the milestone gate | The app installs to the iPhone Home Screen and opens full screen; a log made with a weak connection is not lost; tests pass; independent review done; Seth has used it for several days. | Built as 0.1.9 (fix 0.1.10); milestone review done; waiting on Seth's days of use and approval |
-| 1.5b Phone menu and late taps | Gate feedback: the edge menu on the phone, a left or right setting, and taps that arrive after midnight | Option A from the canvas works on the phone on both sides, every panel joins the bar the same way, tapping outside closes it without tapping underneath; late taps count toward their own day within 48 hours and that day is re-scored. | Built as 0.1.11 (join fix 0.1.12); late taps checked by Seth 2026-12-19; waiting on his check of the joins |
+| 1.5b Phone menu and late taps | Gate feedback: the edge menu on the phone, a left or right setting, and taps that arrive after midnight | Option A from the canvas works on the phone on both sides, every panel joins the bar the same way, tapping outside closes it without tapping underneath; late taps count toward their own day within 48 hours and that day is re-scored. | Done (0.1.11 to 0.1.13), checked by Seth 2026-12-19 |
 
 From sprint 1.3 the water goal, supplement list and habit names are editable in Settings, and day-to-day items are edited in place on the main page. Settings are stored with the date they take effect, so nothing personal is hard-coded and past days keep the goals they were measured against.
+
+Milestone 1 approved by Seth on December 19, 2026 ("Approve. Proceed."), before the several days of use; feedback from use comes in as fixes during Milestone 2.
+
+## Milestone 2 sprint plan
+
+Planned December 19, 2026, when Milestone 2 began. The feeds are general, so the milestone doesn't wait for Coparent Sidekick: a school or holiday calendar works now, and the Coparent link is added when it exists.
+
+| Sprint | Goal | Done when | Status |
+| --- | --- | --- | --- |
+| 2.1 Calendar feeds | Subscribe to any calendar feed in Settings; feed events on Today's plan and Next up | A feed added in Settings shows its events within a minute, survives a reload, refreshes every 15 minutes while Ember is open, and none of its events can be edited; repeating and all-day events show on the right days in Mountain Time; a feed failing three times in a row shows a warning on its row. | Built as 0.2.1; waiting on Seth's check |
+| 2.2 Life calendar | Connect the new Google account; add, move and remove his own events in place on Today; Claude-ready event tools later | An event added in Ember appears in Google Calendar and one added in Google appears in Ember within 15 minutes of opening; edits expand in place; a clash with a feed event shows a note. Seth sets up the Google account and its sign-in credentials first (numbered steps). | Not started |
+| 2.3 Week view | Design options on the canvas first, then the Week screen on desktop and phone | Seth picks a design; Week shows seven days of Life and feed events with kids' days shaded and each habit's week; the date card names the kids' days. | Not started |
+| 2.4 Gate | Full tests, independent review, use, approval | As for every milestone gate. | Not started |
 
 ## How the project runs
 

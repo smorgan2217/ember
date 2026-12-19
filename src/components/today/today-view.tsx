@@ -1,9 +1,11 @@
 "use client";
 
-import { Card, CardHead, LockIcon, Ring } from "./parts";
+import { Card, CardHead, Ring } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
+import { AgendaProvider, NextUpCard, PlanCard } from "./agenda";
+import type { Agenda } from "@/lib/calendar/types";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 import { headerDate } from "@/lib/day";
 
@@ -20,7 +22,7 @@ type Props = {
  * The Today screen from the approved Ember design. Top 3, Water and Supplements are real and
  * saved (Sprint 1.3); the other cards show sample content, labelled as sample, until they are built.
  */
-export function TodayView(props: Props) {
+export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
   const state = useDay();
   // The date always follows the day on screen (it can move on at midnight before the page reloads).
   const p = state.sample ? props : { ...props, ...headerDate(state.data.day) };
@@ -34,14 +36,14 @@ export function TodayView(props: Props) {
         : "";
 
   return (
-    <>
+    <AgendaProvider initial={agenda}>
       {/* Desktop: the four-column grid of the approved design, stretched to fill the window's height
           (never below 640px; shorter windows scroll). Tablet: two columns at natural height. */}
       <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(600px,calc(100dvh-40px))]">
         <Hero {...p} pct={pct} hint={hint} className="col-span-2" />
         <TopThree />
         <ClaudeNote reply />
-        <Plan />
+        <PlanCard />
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Experiment />
           <Water />
@@ -64,7 +66,7 @@ export function TodayView(props: Props) {
         <Hero {...p} pct={pct} hint={hint} compact />
         <ClaudeNote />
         <TopThree />
-        <NextUp />
+        <NextUpCard />
         <Water />
         <Supplements />
         <Experiment />
@@ -74,7 +76,7 @@ export function TodayView(props: Props) {
         <Connection />
         <Streaks />
       </div>
-    </>
+    </AgendaProvider>
   );
 }
 
@@ -121,52 +123,6 @@ function ClaudeNote({ reply }: { reply?: boolean }) {
           </button>
         </div>
       )}
-    </Card>
-  );
-}
-
-function Plan() {
-  return (
-    <Card label="Today's plan" className="gap-1.5! min-h-0">
-      <CardHead title="Today's plan" right="Lock = feed" />
-      <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto">
-      {SAMPLE.plan.map((ev) => (
-        <div key={ev.time + ev.title} className="flex gap-2.5 items-stretch min-h-[44px] max-h-[72px] flex-1 shrink-0">
-          <div className="num w-10 shrink-0 text-[13px] text-sub self-center">{ev.time}</div>
-          <div
-            className={`flex-1 min-w-0 rounded-xl px-3 py-1 flex items-center justify-between gap-2 border ${
-              ev.kind === "suggested" ? "bg-accent-soft border-accent-line shadow-[0_0_26px_-8px_var(--glow-lg)]" : ev.kind === "feed" ? "border-line" : "bg-inset border-line"
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="text-sm font-semibold truncate">{ev.title}</div>
-              <div className="text-xs text-sub truncate">{ev.meta}</div>
-            </div>
-            {ev.kind === "feed" && <LockIcon label="Read-only feed event" />}
-          </div>
-        </div>
-      ))}
-      </div>
-    </Card>
-  );
-}
-
-function NextUp() {
-  const items = SAMPLE.plan.filter((e) => e.kind !== "own").slice(0, 2);
-  return (
-    <Card label="Next up">
-      <CardHead title="Next up" />
-      {items.map((ev) => (
-        <div key={ev.title} className="flex items-center justify-between gap-2 min-h-9">
-          <div className="min-w-0">
-            <div className="text-sm font-semibold">{ev.title}</div>
-            <div className="text-xs text-sub">
-              {ev.time} · {ev.meta}
-            </div>
-          </div>
-          {ev.kind === "feed" && <LockIcon label="Read-only feed event" />}
-        </div>
-      ))}
     </Card>
   );
 }

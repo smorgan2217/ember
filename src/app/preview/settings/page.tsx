@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { HabitSettings } from "@/app/(app)/settings/habits";
+import { CalendarSettings } from "@/app/(app)/settings/calendars";
 import { SampleTag } from "@/components/today/parts";
 
 /** Development-only preview of the Habits settings with sample data. Nothing saves here. */
@@ -23,6 +24,19 @@ export default function PreviewSettings() {
             gratitudeTarget: 3,
             streaks: ["water", "checkin", "gratitude"],
           }}
+        />
+      </section>
+      <section className="card p-5 flex flex-col gap-4">
+        <h2 className="label text-sub flex items-center gap-2">
+          Calendars <SampleTag />
+        </h2>
+        <CalendarSettings
+          preview
+          feeds={[
+            { id: "s1", name: "School", linkHint: "calendar.example.org/…/school.ics", color: "blue", showsOn: "today", kidsDays: false, paused: false, failCount: 0, lastError: null, lastFetchedAt: null },
+            { id: "s2", name: "Coparent", linkHint: "coparentsidekick.com/…/feed.ics", color: "orange", showsOn: "today", kidsDays: true, paused: false, failCount: 3, lastError: "The calendar didn't answer. Check the link, or try again later.", lastFetchedAt: null },
+            { id: "s3", name: "US holidays", linkHint: "calendar.google.com/…/basic.ics", color: "green", showsOn: "week", kidsDays: false, paused: true, failCount: 0, lastError: null, lastFetchedAt: null },
+          ]}
         />
       </section>
     </main>

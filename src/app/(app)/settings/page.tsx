@@ -15,6 +15,8 @@ import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { HabitSettings, type HabitSettingsData } from "./habits";
+import { CalendarSettings } from "./calendars";
+import { linkHint, type FeedColor, type FeedInfo } from "@/lib/calendar/types";
 import { dayKey } from "@/lib/day";
 import { activeOn } from "@/lib/day-data/build";
 import { STREAK_KEYS, type StreakKey } from "@/lib/day-data/types";
@@ -37,6 +39,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const factor = await verifiedTotpFactor(supabase);
   const habits = await loadHabitSettings(supabase);
+  const feeds = await loadFeeds(supabase);
 
   let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null }[] = [];
   if (user.isAdmin) {
@@ -71,6 +74,16 @@ export default async function SettingsPage() {
           Habits
         </h2>
         <HabitSettings data={habits} />
+      </section>
+
+      <section className="card p-5 flex flex-col gap-4" aria-labelledby="calendars">
+        <div className="flex items-center justify-between">
+          <h2 id="calendars" className="label text-sub">
+            Calendars
+          </h2>
+          <span className="text-xs text-sub">Read-only; refreshed every 15 minutes while Ember is open</span>
+        </div>
+        {feeds ? <CalendarSettings feeds={feeds} /> : <p className="text-sm text-sub">Calendars didn&apos;t load. Reload the page to try again.</p>}
       </section>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="appearance">
@@ -149,6 +162,28 @@ export default async function SettingsPage() {
       </section>
     </main>
   );
+}
+
+/** The person's calendar feeds (null if they couldn't load, e.g. before migration 0006). */
+async function loadFeeds(supabase: Awaited<ReturnType<typeof createClient>>): Promise<FeedInfo[] | null> {
+  const { data, error } = await supabase
+    .from("calendar_feeds")
+    .select("id, name, url, color, shows_on, kids_days, paused, fail_count, last_error, last_fetched_at")
+    .is("removed_at", null)
+    .order("created_at");
+  if (error) return null;
+  return (data ?? []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    linkHint: linkHint(f.url),
+    color: f.color as FeedColor,
+    showsOn: f.shows_on,
+    kidsDays: f.kids_days,
+    paused: f.paused,
+    failCount: f.fail_count,
+    lastError: f.last_error,
+    lastFetchedAt: f.last_fetched_at,
+  }));
 }
 
 async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClient>>): Promise<HabitSettingsData> {

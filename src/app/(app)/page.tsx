@@ -1,12 +1,17 @@
 import { requireUser } from "@/lib/auth";
-import { todayHeader } from "@/lib/day";
+import { dayKey, todayHeader } from "@/lib/day";
+import { createClient } from "@/lib/supabase/server";
+import { loadEvents } from "@/lib/calendar/sync";
 import { TodayView } from "@/components/today/today-view";
 
 export default async function TodayPage() {
   const user = await requireUser();
+  const today = dayKey();
+  // What Ember last stored; the screen then reads any feeds that are due.
+  const agenda = await loadEvents(await createClient(), today, today);
   return (
     <main>
-      <TodayView {...todayHeader(user.firstName)} />
+      <TodayView {...todayHeader(user.firstName)} agenda={agenda} />
     </main>
   );
 }

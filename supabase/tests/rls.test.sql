@@ -449,4 +449,80 @@ begin
 end $$;
 reset role;
 
-select 'All 42 database checks passed' as result;
+-- 43-48. Calendar feeds and events (0006).
+reset role;
+do $$
+declare f uuid := gen_random_uuid(); third uuid := gen_random_uuid();
+begin
+  -- A third invited account (the second was removed in check 39).
+  insert into public.invites (email, token_hash, expires_at, accepted_at) values ('third@example.com', 'h-third', now() + interval '7 days', now());
+  insert into auth.users (id, email) values (third, 'third@example.com');
+  perform set_config('test.third_id', third::text, false);
+  -- An admin's feed with one cached event, written as the server would.
+  insert into public.calendar_feeds (id, user_id, name, url) values (f, current_setting('test.admin_id')::uuid, 'School', 'https://example.com/school.ics');
+  insert into public.events (user_id, source, feed_id, uid, title, starts_at, ends_at, start_day, end_day)
+    values (current_setting('test.admin_id')::uuid, 'feed', f, 'a1', 'Pickup', now(), now() + interval '1 hour', current_date, current_date);
+  perform set_config('test.admin_feed', f::text, false);
+end $$;
+
+set role authenticated;
+do $$
+declare n int; mine uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+
+  -- 43. Someone can add their own feed but can't see another person's feeds or events.
+  insert into public.calendar_feeds (name, url) values ('Holidays', 'webcal://example.com/h.ics') returning id into mine;
+  select count(*) into n from public.calendar_feeds;
+  if n <> 1 then raise exception 'FAIL 43: should see only their own feed, saw %', n; end if;
+  select count(*) into n from public.events;
+  if n <> 0 then raise exception 'FAIL 43b: saw another person''s events'; end if;
+
+  -- 44. Nobody signed in can write events (feed events can't be edited).
+  begin
+    insert into public.events (user_id, source, feed_id, uid, title, starts_at, ends_at, start_day, end_day)
+      values (current_setting('test.third_id')::uuid, 'feed', mine, 'x', 'Fake', now(), now(), current_date, current_date);
+    raise exception 'FAIL 44: wrote an event';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.events set title = 'Changed';
+    raise exception 'FAIL 44b: changed an event';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 45. The fetch record (failures, last fetched) is the server's, not changeable by people.
+  begin
+    update public.calendar_feeds set fail_count = 0 where id = mine;
+    raise exception 'FAIL 45: changed the fetch record';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 46. Another person's feed can't be changed.
+  update public.calendar_feeds set name = 'Mine now' where id = current_setting('test.admin_feed')::uuid;
+  reset role;
+  select count(*) into n from public.calendar_feeds where name = 'Mine now';
+  if n <> 0 then raise exception 'FAIL 46: changed another person''s feed'; end if;
+  set role authenticated;
+
+  -- 47. A removed feed stays removed.
+  update public.calendar_feeds set removed_at = now() where id = mine;
+  begin
+    update public.calendar_feeds set removed_at = null where id = mine;
+    raise exception 'FAIL 47: a removed feed came back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 48. Only calendar links are accepted (webcals:// is one).
+  insert into public.calendar_feeds (name, url) values ('Secure', 'webcals://example.com/s.ics');
+  begin
+    insert into public.calendar_feeds (name, url) values ('Bad', 'file:///etc/passwd');
+    raise exception 'FAIL 48: accepted a non-web link';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+
+select 'All 48 database checks passed' as result;

@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.1 — 2026-12-19
+
+- Milestone 1 is done; this is the first push of Milestone 2 (Calendar).
+- Settings > Calendars: add any calendar by its link (a school calendar, holidays, and later the Coparent Sidekick link). Give it a name and a colour, choose Today and Week or Week only, and mark whether it counts as kids' days. Change, pause or remove it in place.
+- Today's plan and Next up now show your calendars' events for today, each with its calendar's colour and a lock (calendar events can't be edited in Ember). What's on now is highlighted and earlier events fade.
+- Calendars are read again every 15 minutes while Ember is open. If one can't be read three times in a row, its row in Settings says so, with Try again.
+
 ## 0.1.13 — 2026-12-19
 
 - Ember no longer zooms: no pinching or double-tapping to zoom, and tapping into a text box doesn't zoom in on the iPhone.
