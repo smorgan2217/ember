@@ -113,4 +113,41 @@ begin
 end $$;
 reset role;
 
-select 'All 13 database checks passed' as result;
+-- Authenticator app (migration 0002)
+insert into auth.mfa_factors (user_id, status) values (current_setting('test.friend_id')::uuid, 'verified');
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', current_setting('test.friend_id'), false); end $$;
+
+do $$
+declare n int;
+begin
+  -- 14. With an authenticator on, a session that skipped it sees nothing.
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.profiles;
+  if n <> 0 then raise exception 'FAIL 14: aal1 session sees data despite authenticator'; end if;
+
+  -- 15. ...and cannot change anything.
+  update public.profiles set first_name = 'Skip' where user_id = current_setting('test.friend_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 15: aal1 session changed data despite authenticator'; end if;
+
+  -- 16. After the authenticator step, their own data is back.
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  select count(*) into n from public.profiles;
+  if n <> 1 then raise exception 'FAIL 16: aal2 session should see own profile'; end if;
+end $$;
+reset role;
+
+-- 17. Someone without an authenticator is unaffected at aal1.
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.profiles;
+  if n <> 1 then raise exception 'FAIL 17: user without authenticator lost access'; end if;
+end $$;
+reset role;
+
+select 'All 17 database checks passed' as result;

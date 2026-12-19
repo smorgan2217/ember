@@ -2,6 +2,15 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-18: Sprint 1.2b added (navigation and sign-in)
+
+Seth, after testing 0.1.1: "6 digit code I think is preferred. And maybe even another step forward would be adding authenticator app if that's easily achievable?" and asked for a visible settings gear, a side menu instead of the top header, Claude as a flyout, and Today filling whatever window size is available. "Proceed."
+
+- New Sprint 1.2b between 1.2 and 1.3. Approved change to SPEC and ARCHITECTURE: sign-in uses a 6-digit email code (the link still works); an optional authenticator app can be turned on in Settings > Account.
+- The authenticator is enforced in the database too (migration 0002): once someone turns it on, no data comes back until that step is passed.
+- Lost authenticator: Seth removes the factor in Supabase (Authentication > Users). No self-service reset yet.
+- Navigation layout waits on Seth's pick of option A, B or C on the design canvas.
+
 ## 2026-12-18 — Sprint 1.2 build decisions
 
 - **Sample content is generic** ("A friend", "Family", "Plan the week"), never personal, and every unbuilt card carries a "Sample" tag.

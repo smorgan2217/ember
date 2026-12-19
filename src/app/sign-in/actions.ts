@@ -1,28 +1,42 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidEmail, normalizeEmail } from "@/lib/invites";
 import { siteUrl } from "@/lib/env";
+import { needsSecondFactor } from "@/lib/mfa";
 
-export type SignInState = { status: "idle" | "sent" | "error"; message?: string };
+export type SignInState = { step: "email" | "code"; email?: string; error?: string };
 
 /**
- * Sends a sign-in link. Never creates an account: only people who accepted an invite exist.
+ * Step 1: sends an email with a 6-digit code (and a link). Never creates an account.
  * The reply is the same whether or not the address has an account, so the page can't be used
- * to find out who is signed up.
+ * to find out who is signed up. Errors are deliberately ignored, rate limits included, because
+ * Supabase only rate-limits addresses that have an account.
  */
-export async function requestSignInLink(_prev: SignInState, formData: FormData): Promise<SignInState> {
+export async function requestSignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
-  if (!isValidEmail(email)) {
-    return { status: "error", message: "Enter a valid email address." };
-  }
+  if (!isValidEmail(email)) return { step: "email", error: "Enter a valid email address." };
 
   const supabase = await createClient();
-  // Errors are deliberately ignored, rate limits included: Supabase only rate-limits addresses
-  // that have an account, so reporting it would reveal who is signed up.
   await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
-  return { status: "sent" };
+  return { step: "code", email };
+}
+
+/** Step 2: checks the 6-digit code from the email, then goes to the app (or the authenticator step). */
+export async function verifySignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
+  const email = normalizeEmail(String(formData.get("email") ?? ""));
+  const token = String(formData.get("code") ?? "").replace(/\D/g, "");
+  if (!isValidEmail(email)) return { step: "email", error: "Start again with your email." };
+  if (token.length !== 6) return { step: "code", email, error: "Enter the 6-digit code from the email." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error) {
+    return { step: "code", email, error: "That code didn't work. Check it, or send a new one." };
+  }
+  redirect((await needsSecondFactor(supabase)) ? "/sign-in/authenticator" : "/");
 }

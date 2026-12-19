@@ -110,3 +110,41 @@ export async function setTheme(theme: string): Promise<void> {
   });
   revalidatePath("/", "layout");
 }
+
+export type EnrollStart = { error?: string; factorId?: string; qr?: string; secret?: string };
+
+/** Starts setting up an authenticator app: returns the QR code and the key to type in. */
+export async function startAuthenticator(): Promise<EnrollStart> {
+  await requireUser();
+  const supabase = await createClient();
+  // Clear any half-finished setup first, so a fresh one can start.
+  const { data: factors } = await supabase.auth.mfa.listFactors();
+  for (const f of factors?.all ?? []) {
+    if (f.factor_type === "totp" && f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app", issuer: "Ember" });
+  if (error || !data) return { error: "Couldn't start setup. Try again in a minute." };
+  return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+}
+
+/** Finishes setup with the first code the app shows. Signs out every other device, as Supabase requires. */
+export async function confirmAuthenticator(factorId: string, code: string): Promise<{ error?: string }> {
+  await requireUser();
+  const clean = code.replace(/\D/g, "");
+  if (clean.length !== 6) return { error: "Enter the 6-digit code from the app." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: clean });
+  if (error) return { error: "That code didn't work. Use the code showing now; they change every 30 seconds." };
+  revalidatePath("/settings");
+  return {};
+}
+
+/** Turns the authenticator off. Only possible from a session that passed the authenticator step. */
+export async function turnOffAuthenticator(factorId: string): Promise<{ error?: string }> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.mfa.unenroll({ factorId });
+  if (error) return { error: "Couldn't turn it off. Sign out and back in, then try again." };
+  revalidatePath("/settings");
+  return {};
+}

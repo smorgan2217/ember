@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/paths";
+import { needsSecondFactor } from "@/lib/mfa";
 
 /** Where sign-in links land. Turns the link's code into a session, then goes to the app. */
 export async function GET(request: NextRequest) {
@@ -22,5 +23,7 @@ export async function GET(request: NextRequest) {
     ok = !error;
   }
 
-  return NextResponse.redirect(new URL(ok ? next : "/sign-in?error=link", origin));
+  if (!ok) return NextResponse.redirect(new URL("/sign-in?error=link", origin));
+  const to = (await needsSecondFactor(supabase)) ? "/sign-in/authenticator" : next;
+  return NextResponse.redirect(new URL(to, origin));
 }

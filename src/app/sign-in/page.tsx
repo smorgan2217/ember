@@ -10,12 +10,12 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
           <EmberMark />
           <div>
             <h1 className="text-xl font-bold">Ember</h1>
-            <p className="text-sm text-sub">Sign in with your email.</p>
+            <p className="text-sm text-sub">Sign in with a code from your email.</p>
           </div>
         </div>
         {error === "link" && (
           <p role="alert" className="text-sm text-danger">
-            That link has expired or was already used. Ask for a new one below.
+            That link has expired or was already used. Ask for a new code below.
           </p>
         )}
         <SignInForm />

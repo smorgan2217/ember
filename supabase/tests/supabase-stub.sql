@@ -14,11 +14,21 @@ create table auth.users (
   raw_user_meta_data jsonb default '{}'::jsonb
 );
 
--- Supabase reads the signed-in user's id from the request; here it comes from a setting.
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  status text not null
+);
+
+-- Supabase reads the signed-in user's token from the request; here it comes from settings.
+create function auth.jwt() returns jsonb language sql stable as $$
+  select jsonb_build_object('aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1'))
+$$;
+
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
 grant usage on schema public, auth to anon, authenticated;
-grant execute on function auth.uid() to anon, authenticated;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;

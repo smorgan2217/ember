@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { needsSecondFactor } from "@/lib/mfa";
 
 export type CurrentUser = {
   id: string;
@@ -30,9 +31,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
+/** The signed-in user, having passed the authenticator step if they turned one on. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
+  if (await needsSecondFactor(await createClient())) redirect("/sign-in/authenticator");
   return user;
 }
 

@@ -5,6 +5,9 @@ import { appVersion } from "@/lib/env";
 import { FirstNameRow, InviteForm } from "./forms";
 import { cancelInvite, resendInvite } from "./actions";
 import { ThemePicker } from "./theme-picker";
+import { AuthenticatorRow } from "./authenticator";
+import { createClient } from "@/lib/supabase/server";
+import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 
@@ -22,6 +25,7 @@ function shortDate(iso: string) {
 export default async function SettingsPage() {
   const user = await requireUser();
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const factor = await verifiedTotpFactor(await createClient());
 
   let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }[] = [];
   if (user.isAdmin) {
@@ -47,6 +51,7 @@ export default async function SettingsPage() {
           <div className="text-[15px] font-semibold break-all">{user.email}</div>
         </div>
         <FirstNameRow current={user.firstName} />
+        <AuthenticatorRow factorId={factor?.id ?? null} />
         <form action="/auth/sign-out" method="post">
           <button type="submit" className="btn-quiet">
             Sign out
