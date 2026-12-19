@@ -85,7 +85,7 @@ try {
         return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
       }).catch(() => null);
       if (!box) fail(`phone ${side}: ${label} panel did not open`);
-      else if (bar && (box.top > bar.top - 31 || box.bottom < bar.bottom + 31)) fail(`phone ${side}: ${label} panel doesn't reach past both ends of the bar`);
+      else if (bar && (box.top > bar.top - 47 || box.bottom < bar.bottom + 47)) fail(`phone ${side}: ${label} panel doesn't reach 48 past both ends of the bar (the join would come to a point)`);
       else if (box.left < 0 || box.right > 390 || box.top < 0 || box.bottom > 844) fail(`phone ${side}: ${label} panel runs off the screen`);
     }
     const count = () => phone.$eval("body", (b) => b.innerText.match(/(\d+)\s*\/\s*\d+ glasses/)?.[1]);

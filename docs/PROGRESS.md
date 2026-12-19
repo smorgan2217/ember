@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-19 — Fix: pointed joins on the edge menu (0.1.12)
+
+- **Seth found** (iPhone screenshots, both sides): Water, Move and Settings panels had a small point where the panel met the bar. Late taps: "Good on late taps."
+- **Cause:** a panel reached only 32 points past the end of the bar, but the panel's rounded corner (26) and the curved join (22) need 48 between them, so the two curves overlapped. **Fix:** a tall panel now reaches at least 48 past each end of the bar (the same 48 a short panel already kept inside it), and as a safeguard each meeting point's corner and join shrink together to fit whatever room there is, so a point can't form, on the phone or the computer, either side. On the phone the smallest panel is now 392 points tall.
+- **Also:** the Move panel's sample note said "Sprint 1.3"; it now says Milestone 3.
+- **Checks:** joins inspected close up at iPhone size on both sides; `test:layout` now requires 48 past each end; 49 unit tests, `test:outbox`, type check, lint and build pass.
+- **Next:** Seth's check of 0.1.12; Milestone 1 gate continues.
+
 ## 2026-12-19 — Sprint 1.5b Phone menu and late taps (0.1.11)
 
 - **Seth picked** option A on the canvas page "Phone menu options" (the edge tab), with a left or right setting, and said to go with the recommendation on late taps.

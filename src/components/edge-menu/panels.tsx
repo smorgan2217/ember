@@ -107,7 +107,7 @@ export function MovePanel({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <button type="button" disabled className="min-h-11 rounded-xl bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] text-sm font-bold opacity-60">
-        Saving workouts arrives in Sprint 1.3
+        Saving arrives in Milestone 3
       </button>
     </Body>
   );

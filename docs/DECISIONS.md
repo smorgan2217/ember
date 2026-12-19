@@ -2,6 +2,10 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Edge menu joins always have room (0.1.12)
+
+Seth: "If the fly out item isn't good enough to implement the rounded transition, maybe the radius can auto adjust to a smaller radius to allow for it? Or some other solution?" Both: panels keep 48 points of room at each end (enough for the full 26 corner and 22 join), and the corner and join shrink together if there is ever less. Late taps confirmed: "Good on late taps."
+
 ## 2026-12-19: Phone edge menu and late taps (Sprint 1.5b)
 
 Seth: "Definitely the edge tab. Easily accessible one handed. I'd like a setting to be available whether it's on the left or right of the screen, right is default. Make sure the "connected" feel matches the desktop experience with no odd transitions based on the size of the fly out item." And: "Go with your recommendation on late taps." Approved changes added to ARCHITECTURE.md and SPEC.md, and CLAUDE.md's navigation rule updated.

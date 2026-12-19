@@ -30,8 +30,19 @@ const PHONE_RAIL_H = 296; // phone: rings, Claude, Settings
 const RAIL_W = 62;
 // A panel either sits well inside the bar's height or reaches well past it. Close to the bar's
 // height, the corners of the two shapes would collide, so the geometry keeps clear of that band.
-const shortMax = (rail: number) => rail - 96; // 48 px of bar above and below a short panel
-const tallMin = (rail: number) => rail + 64; // a tall panel reaches 32 px or more past each end of the bar
+// Where the two shapes meet, the outer one's rounded corner (26) and the curved join (22) need
+// 48 px between them; with less, the curves overlap and leave a point. So each shape reaches at
+// least 48 px past the other's ends, and the corner and join shrink to fit if ever there's less.
+const JOIN = 48;
+const CORNER = 26;
+const FILLET = 22;
+const shortMax = (rail: number) => rail - JOIN * 2; // 48 px of bar above and below a short panel
+const tallMin = (rail: number) => rail + JOIN * 2; // a tall panel reaches 48 px or more past each end of the bar
+/** The corner and join radii for a meeting point with `room` px to spare. */
+const fit = (room: number) => {
+  const k = Math.max(0, Math.min(1, room / JOIN));
+  return { corner: Math.round(CORNER * k), fillet: Math.round(FILLET * k) };
+};
 const PANELS: Record<PanelId, { w: number; h: number; label: string }> = {
   claude: { w: 380, h: 640, label: "Claude" },
   water: { w: 300, h: 320, label: "Water" },
@@ -147,10 +158,22 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
     return () => window.removeEventListener(OPEN_CLAUDE_EVENT, onOpen);
   }, [togglePanel]);
 
+  const inner = left ? "0 26px 26px 0" : "26px 0 0 26px"; // rounded on the side away from the screen edge
   const taller = panel !== null && panelH > railH;
+  // How far the outer shape reaches past the inner one at the top and at the bottom (the panel is moved down by `shift`).
+  const reach = Math.abs(panelH - railH) / 2;
+  const top = fit(taller ? reach - shift : reach + shift);
+  const bottom = fit(taller ? reach + shift : reach - shift);
+  // The panel's corners: 26 away from the bar; on the bar's side, only when it reaches past the bar.
+  const panelRadius = !taller
+    ? inner
+    : left
+      ? `${top.corner}px ${CORNER}px ${CORNER}px ${bottom.corner}px`
+      : `${CORNER}px ${top.corner}px ${bottom.corner}px ${CORNER}px`;
+  // The bar's corners on the panel's side: rounded when the bar reaches past a short panel.
+  const railInner = panel === null ? inner : taller ? "0" : left ? `0 ${top.corner}px ${bottom.corner}px 0` : `${top.corner}px 0 0 ${bottom.corner}px`;
   const at = (a: string) => flipAt(a, left);
   const corner = (c: string) => flipCorner(c, left);
-  const inner = left ? "0 26px 26px 0" : "26px 0 0 26px"; // rounded on the side away from the screen edge
   const tip = (id: string) => hover === id && !panel;
 
   const item = (
@@ -272,9 +295,9 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
             transform: `translateY(${shift}px)`,
           }}
         >
-          <Fillet r={22} at={at("right-0 bottom-full")} corner={corner("0 0")} show={panel !== null && !taller} />
-          <Fillet r={22} at={at("right-0 top-full")} corner={corner("0 100%")} show={panel !== null && !taller} />
-          <div className="w-full h-full overflow-hidden bg-[var(--rail)] transition-[border-radius] duration-300" style={{ borderRadius: taller ? 26 : inner }}>
+          <Fillet r={panel !== null && !taller ? top.fillet : FILLET} at={at("right-0 bottom-full")} corner={corner("0 0")} show={panel !== null && !taller} />
+          <Fillet r={panel !== null && !taller ? bottom.fillet : FILLET} at={at("right-0 top-full")} corner={corner("0 100%")} show={panel !== null && !taller} />
+          <div className="w-full h-full overflow-hidden bg-[var(--rail)] transition-[border-radius] duration-300" style={{ borderRadius: panelRadius }}>
             {/* Panels always use the dark tokens, whatever the theme, because the surface is dark. */}
             <div data-theme="classic" className="h-full text-text bg-transparent transition-opacity duration-200 delay-100" style={{ width: panelW, opacity: panel ? 1 : 0 }}>
               {panel === "claude" && <ClaudePanel onClose={close} />}
@@ -293,14 +316,14 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
           style={{
             width: open ? RAIL_W : 6,
             height: open ? railH : 88,
-            borderRadius: !open ? (left ? "0 4px 4px 0" : "4px 0 0 4px") : taller ? 0 : inner,
+            borderRadius: !open ? (left ? "0 4px 4px 0" : "4px 0 0 4px") : railInner,
             backgroundColor: open ? "var(--rail)" : "#f0562c",
           }}
         >
           <Fillet r={24} at={at("right-0 bottom-full")} corner={corner("0 0")} show={open} />
           <Fillet r={24} at={at("right-0 top-full")} corner={corner("0 100%")} show={open} />
-          <Fillet r={22} at={at("left-0 bottom-full")} corner={corner("100% 0")} show={taller} />
-          <Fillet r={22} at={at("left-0 top-full")} corner={corner("100% 100%")} show={taller} />
+          <Fillet r={taller ? top.fillet : FILLET} at={at("left-0 bottom-full")} corner={corner("100% 0")} show={taller} />
+          <Fillet r={taller ? bottom.fillet : FILLET} at={at("left-0 top-full")} corner={corner("100% 100%")} show={taller} />
           <nav
             aria-label="Main"
             aria-hidden={!open}

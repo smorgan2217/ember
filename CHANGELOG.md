@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.12 — 2026-12-19
+
+- The edge menu's panels now join the bar with one smooth curve at the top and bottom, with no little point where a smaller panel met the bar. On the phone and on a computer, on either side.
+- The Move panel's note now says saving arrives in Milestone 3.
+
 ## 0.1.11 — 2026-12-19
 
 - The edge menu comes to the phone: tap the thin tab on the edge of the screen for the rings, Claude and Settings. Each opens joined to the bar, like on the computer. Tap anywhere outside to close it.
