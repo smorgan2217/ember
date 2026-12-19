@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyDay } from "./build";
-import { applyTap, cleanText, isValidTap, keepWaiting, MAX_AGE_MS, newTapId, type Tap } from "./taps";
+import { applyTap, checkLate, cleanText, isValidTap, keepWaiting, MAX_AGE_MS, newTapId, type Tap } from "./taps";
 import type { DayData } from "./types";
 
 const day = "2027-01-15";
@@ -59,14 +59,16 @@ describe("taps waiting on the device", () => {
     expect(isValidTap({ kind: "water", delta: 1, day })).toBe(false); // no id
     expect(isValidTap(t({ kind: "checkin", part: "night", mood: 3, note: "" }))).toBe(false);
   });
-  it("keeps today's taps in order, without repeats, and lets go of earlier days, old ones and unknown ones", () => {
+  it("keeps waiting taps in order, earlier days' included, without repeats, old ones or unknown ones", () => {
     const a = t({ kind: "water", delta: 1 });
     const b = t({ kind: "topDone", position: 1, done: true });
     const old = t({ kind: "water", delta: 1 }, { at: Date.now() - MAX_AGE_MS - 1000 });
-    const yesterday = t({ kind: "water", delta: 1 }, { day: "2027-01-14" });
-    const { keep, dropped } = keepWaiting([a, yesterday, b, a, old, { kind: "mystery" }], day, Date.now());
-    expect(keep.map((x) => x.id)).toEqual([a.id, b.id]);
-    expect(dropped).toBe(4);
+    const yesterday = t({ kind: "water", delta: 1 }, { day: "2027-01-14", at: Date.now() - 3600_000 });
+    const noTime = t({ kind: "water", delta: 1 }, { day: "2027-01-14", at: undefined });
+    const tomorrow = t({ kind: "water", delta: 1 }, { day: "2027-01-16" });
+    const { keep, dropped } = keepWaiting([a, yesterday, b, a, old, noTime, tomorrow, { kind: "mystery" }], day, Date.now());
+    expect(keep.map((x) => x.id)).toEqual([a.id, yesterday.id, b.id]);
+    expect(dropped).toBe(5);
   });
   it("shows waiting taps on top of what the server sent, after a reload", () => {
     const { keep } = keepWaiting([t({ kind: "water", delta: 1 }), t({ kind: "water", delta: 1 }), t({ kind: "supplement", habitId: "d", taken: true })], day, Date.now());
@@ -76,5 +78,43 @@ describe("taps waiting on the device", () => {
   });
   it("makes tap IDs the database accepts", () => {
     for (let i = 0; i < 20; i++) expect(newTapId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  });
+});
+
+describe("taps that reach Ember after their day ended", () => {
+  const now = Date.parse("2027-01-16T07:10:00Z"); // 12:10 am on Jan 16 in Mountain Time
+  const today = "2027-01-16";
+  const late = (body: object, extra: Partial<Tap> = {}) => t(body, { day: "2027-01-15", at: now - 20 * 60_000, ...extra });
+  it("counts water, supplements, top-three ticks and text, check-ins and gratitude toward their own day", () => {
+    for (const body of [
+      { kind: "water", delta: 1 },
+      { kind: "water", delta: -1 },
+      { kind: "supplement", habitId: "d", taken: true },
+      { kind: "topDone", position: 1, done: true },
+      { kind: "topText", position: 1, text: "Taxes" },
+      { kind: "checkin", part: "evening", mood: 4, note: "" },
+      { kind: "gratAdd", text: "Quiet house" },
+      { kind: "gratEdit", position: 1, text: "Quiet morning" },
+    ])
+      expect(checkLate(late(body), today, now)).toEqual({ ok: true });
+  });
+  it("doesn't save a late move or carry of top-three items, and says so", () => {
+    const r = checkLate(late({ kind: "swap", a: 1, b: 2, expected: "Taxes" }), today, now);
+    expect(r.ok).toBe(false);
+    expect(checkLate(late({ kind: "carry", text: "Taxes" }), today, now).ok).toBe(false);
+  });
+  it("lets go of taps more than 48 hours old, more than two days back, with no time, or from the future", () => {
+    expect(checkLate(late({ kind: "water", delta: 1 }, { at: now - MAX_AGE_MS - 1 }), today, now).ok).toBe(false);
+    expect(checkLate(late({ kind: "water", delta: 1 }, { day: "2027-01-13" }), today, now).ok).toBe(false);
+    expect(checkLate(late({ kind: "water", delta: 1 }, { at: undefined }), today, now).ok).toBe(false);
+    expect(checkLate(late({ kind: "water", delta: 1 }, { at: now + 3600_000 }), today, now).ok).toBe(false);
+  });
+  it("only takes a late tap whose time really falls on its day (a few minutes' slack for the device clock)", () => {
+    expect(checkLate(late({ kind: "water", delta: 1 }, { at: now }), today, now).ok).toBe(false); // made today, stamped yesterday
+    expect(checkLate(late({ kind: "water", delta: 1 }, { at: Date.parse("2027-01-16T07:03:00Z") }), today, now).ok).toBe(true); // 12:03 am, within slack
+  });
+  it("asks the device to try again when its clock reached the new day before the server's", () => {
+    const r = checkLate(late({ kind: "water", delta: 1 }, { day: "2027-01-17" }), today, now);
+    expect(r).toMatchObject({ ok: false, retryLater: true });
   });
 });

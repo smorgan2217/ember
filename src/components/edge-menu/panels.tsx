@@ -9,6 +9,8 @@ import { useDay } from "@/components/today/day-state";
 import { TIME_LABEL } from "@/lib/day-data/types";
 import { WaterGlass } from "@/components/today/water-glass";
 import { ThemePicker } from "@/app/(app)/settings/theme-picker";
+import { SidePicker } from "@/app/(app)/settings/side-picker";
+import type { MenuSide } from "@/lib/menu-side";
 import { SignOutButton } from "@/components/sign-out-button";
 import type { ThemeId } from "@/lib/theme";
 
@@ -195,7 +197,7 @@ export function ClaudePanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function SettingsPanel({ onClose, theme, version, isAdmin }: { onClose: () => void; theme: ThemeId; version: string; isAdmin: boolean }) {
+export function SettingsPanel({ onClose, theme, side, version, isAdmin }: { onClose: () => void; theme: ThemeId; side: MenuSide; version: string; isAdmin: boolean }) {
   const links = [
     { href: "/settings#account", label: "Account and sign-in" },
     ...(isAdmin ? [{ href: "/settings#invites", label: "Invites" }] : []),
@@ -211,6 +213,8 @@ export function SettingsPanel({ onClose, theme, version, isAdmin }: { onClose: (
       </div>
       <span className="label text-sub">Theme</span>
       <ThemePicker current={theme} compact />
+      <span className="label text-sub">Menu side</span>
+      <SidePicker current={side} compact />
       <div className="flex flex-col">
         {links.map((l) => (
           <Link key={l.href} href={l.href} onClick={onClose} className="min-h-11 flex items-center text-sm border-b border-white/8">

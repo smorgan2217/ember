@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.11 — 2026-12-19
+
+- The edge menu comes to the phone: tap the thin tab on the edge of the screen for the rings, Claude and Settings. Each opens joined to the bar, like on the computer. Tap anywhere outside to close it.
+- Choose which side the menu sits on, left or right, in Settings > Appearance or the menu's Settings panel. Right is the default, and each device remembers its own.
+- A tap made just before midnight with no signal now counts toward the day you made it, if it gets through within two days. Your streaks and This week catch up. Moving or carrying over a top-three item late isn't saved, and a note says so.
+- If midnight passes while you have no connection, Ember starts the new day on your phone, so new taps go to the right day.
+
 ## 0.1.10 — 2026-12-19
 
 - Fixed: the water count jumped to large numbers for a moment after tapping + or −, and the glass animation misfired. Counts now go up and down one at a time again.

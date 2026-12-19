@@ -7,7 +7,8 @@ import { dayKey } from "@/lib/day";
 import { closePastDays, loadDay } from "@/lib/day-data/load";
 import type { DayData, DayPart, StreakKey, TimeOfDay } from "@/lib/day-data/types";
 import { STREAK_KEYS } from "@/lib/day-data/types";
-import { cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
+import { checkLate, cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
+import { rescoreDay, saveLateTap } from "@/lib/day-data/late";
 
 /**
  * Logging on Today. Every action works on the signed-in person's own rows (row rules enforce it)
@@ -17,12 +18,12 @@ import { cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
 
 type Result = { ok: true; day: DayData } | { ok: false; error: string; day?: DayData; retry?: boolean };
 
-async function withDay(work: (sb: Awaited<ReturnType<typeof createClient>>, day: string) => Promise<string | void>): Promise<Result> {
-  await requireUser();
+async function withDay(work: (sb: Awaited<ReturnType<typeof createClient>>, day: string, userId: string) => Promise<string | void>): Promise<Result> {
+  const user = await requireUser();
   const supabase = await createClient();
   const day = dayKey();
   try {
-    const problem = await work(supabase, day);
+    const problem = await work(supabase, day, user.id);
     const fresh = await loadDay(supabase, day);
     return problem ? { ok: false, error: problem, day: fresh } : { ok: true, day: fresh };
   } catch {
@@ -354,17 +355,31 @@ const isDuplicate = (e: unknown) => (e as { code?: string } | null)?.code === "2
 
 /**
  * Saves one tap from the device. Safe to send twice: a tap the server already has is ignored.
- * A tap from a day that has ended is not added, because past days don't change.
+ * A tap from a day that has ended still counts toward that day if it arrives within 48 hours
+ * (see lib/day-data/late.ts); moving or carrying top-three items late is not saved.
  */
-export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean }> {
+export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; later?: boolean }> {
   if (!isValidTap(tap)) {
     // An unknown or damaged tap (say, from an older version of Ember): let it go rather than retry.
     const r = await withDay(async () => {});
     return { ok: false, error: "A saved tap couldn't be read, so it wasn't added.", day: r.day };
   }
-  if (tap.day !== dayKey()) {
-    const r = await withDay(async () => {});
-    return { ok: false, stale: true, error: "A tap from an earlier day reached Ember after midnight, so it wasn't added.", day: r.day };
+  const today = dayKey();
+  if (tap.day !== today) {
+    const check = checkLate(tap, today, Date.now());
+    if (!check.ok) {
+      const r = await withDay(async () => {});
+      return check.retryLater ? { ok: false, error: check.message, day: r.day, retry: true, later: true } : { ok: false, stale: true, error: check.message, day: r.day };
+    }
+    // Counts toward its own day, then that day is scored again so streaks and the week include it.
+    return withDay(async (_sb, _day, userId) => {
+      const problem = await saveLateTap(userId, tap);
+      if (problem) return problem;
+      // Close the day first if it isn't yet, so the re-score always has a summary to replace
+      // (another page may be closing it at this moment, from logs read before this tap).
+      await closePastDays(userId, today);
+      await rescoreDay(userId, tap.day);
+    });
   }
   switch (tap.kind) {
     case "water":

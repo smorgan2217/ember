@@ -3,7 +3,8 @@
 //   EMBER_PREVIEW=1 npm run build && EMBER_PREVIEW=1 npm start -- -p 3123
 // then: CHROME_PATH=/path/to/chrome npm run test:layout   (BASE_URL defaults to http://localhost:3123)
 // Checks: desktop Today fills the window with no scrolling at the sizes we use, no sideways
-// overflow anywhere, the phone layout scrolls down only, and the edge menu opens.
+// overflow anywhere, the phone layout scrolls down only, and the edge menu opens (desktop, and
+// the phone on both sides).
 import puppeteer from "puppeteer-core";
 
 const base = process.env.BASE_URL ?? "http://localhost:3123";
@@ -56,6 +57,45 @@ try {
     await new Promise((r) => setTimeout(r, 900));
     if (!(await page.$('[role="dialog"][aria-label="Water"]'))) fail("edge menu: Water panel did not open");
     else console.log("  ok edge menu opens, Water panel opens");
+  }
+
+  // Phone, both sides: a tap opens the bar; every panel reaches past both ends of the bar
+  // (so each joins it the same way) and stays on screen; tapping outside closes it without
+  // also tapping what's underneath.
+  const phone = await browser.newPage();
+  phone.on("pageerror", (e) => errors.push(e.message));
+  await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  for (const side of ["right", "left"]) {
+    await phone.goto(`${base}/preview/today?side=${side}`, { waitUntil: "networkidle0" });
+    const before = failed;
+    await phone.tap('button[aria-label="Open menu"]');
+    await new Promise((r) => setTimeout(r, 900));
+    const bar = await phone.$eval("nav[aria-label='Main'][aria-hidden='false']", (n) => {
+      const r = n.parentElement.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    }).catch(() => null);
+    if (!bar) fail(`phone ${side}: the bar did not open`);
+    else if (side === "right" ? bar.right < 389 : bar.left > 1) fail(`phone ${side}: the bar is not on the ${side} edge`);
+    for (const label of ["Water", "Claude", "Settings", "Today's habits", "Move"]) {
+      const btn = label === "Claude" || label === "Settings" ? `nav button[aria-label="${label}"]` : `nav button[aria-label^="${label === "Today's habits" ? "Habits" : label},"]`;
+      await phone.tap(btn);
+      await new Promise((r) => setTimeout(r, 900));
+      const box = await phone.$eval(`[role="dialog"][aria-label="${label}"]`, (d) => {
+        const r = d.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      }).catch(() => null);
+      if (!box) fail(`phone ${side}: ${label} panel did not open`);
+      else if (bar && (box.top > bar.top - 31 || box.bottom < bar.bottom + 31)) fail(`phone ${side}: ${label} panel doesn't reach past both ends of the bar`);
+      else if (box.left < 0 || box.right > 390 || box.top < 0 || box.bottom > 844) fail(`phone ${side}: ${label} panel runs off the screen`);
+    }
+    const count = () => phone.$eval("body", (b) => b.innerText.match(/(\d+)\s*\/\s*\d+ glasses/)?.[1]);
+    const w0 = await count();
+    await phone.touchscreen.tap(333, 758);
+    await new Promise((r) => setTimeout(r, 900));
+    const still = await phone.$eval('button[aria-label="Open menu"]', (b) => b.getAttribute("aria-expanded"));
+    if (still !== "false") fail(`phone ${side}: tapping outside didn't close the menu`);
+    if ((await count()) !== w0) fail(`phone ${side}: tapping outside also tapped the card underneath`);
+    if (failed === before) console.log(`  ok phone edge menu on the ${side}: opens on a tap, all five panels join the bar, closes cleanly`);
   }
   if (errors.length) fail(`page errors: ${errors.join(" | ")}`);
 } finally {

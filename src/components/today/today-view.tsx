@@ -5,6 +5,7 @@ import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
+import { headerDate } from "@/lib/day";
 
 type Props = {
   greeting: string;
@@ -19,8 +20,10 @@ type Props = {
  * The Today screen from the approved Ember design. Top 3, Water and Supplements are real and
  * saved (Sprint 1.3); the other cards show sample content, labelled as sample, until they are built.
  */
-export function TodayView(p: Props) {
+export function TodayView(props: Props) {
   const state = useDay();
+  // The date always follows the day on screen (it can move on at midnight before the page reloads).
+  const p = state.sample ? props : { ...props, ...headerDate(state.data.day) };
   const pct = state.total ? state.done / state.total : 0;
   const hint = state.sample
     ? "Sample day shown in the preview."

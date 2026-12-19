@@ -220,3 +220,59 @@ export function emptyDay(day: string, loadFailed = false): DayData {
     ...(loadFailed ? { loadFailed } : {}),
   };
 }
+
+/** Was each habit group met on the day shown? Used to carry streaks over when the device starts a new day. */
+function metOnDay(d: DayData): Partial<Record<StreakKey, "met" | "part" | "missed">> {
+  const mark = (met: boolean, some: boolean) => (met ? "met" : some ? "part" : "missed");
+  const out: Partial<Record<StreakKey, "met" | "part" | "missed">> = {};
+  if (d.water) out.water = mark(d.water.count >= d.water.target, d.water.count > 0);
+  if (d.supplements.length) {
+    const n = d.supplements.filter((s) => s.taken).length;
+    out.supplements = mark(n === d.supplements.length, n > 0);
+  }
+  if (d.gratitude.target) out.gratitude = mark(d.gratitude.entries.length >= d.gratitude.target, d.gratitude.entries.length > 0);
+  if (d.checkins.length) out.checkin = "met";
+  const top = d.top3.filter((t) => t.text.trim());
+  if (top.length) {
+    const n = top.filter((t) => t.done).length;
+    out.top3 = mark(n === top.length, n > 0);
+  }
+  return out;
+}
+
+/**
+ * Starts the next day on the device, for when midnight passes without a connection: today's logs
+ * start empty with the same habits and goals, unfinished top-three items become carry-overs,
+ * and streaks and the week move on as best the device can tell. The server's day replaces this
+ * as soon as the connection is back.
+ */
+export function rollDay(d: DayData, next: string): DayData {
+  if (next <= d.day) return d;
+  const results = metOnDay(d);
+  const gap = daysFrom(d.day, next).length - 1; // 1 normally; more if the device slept through days
+  const { index } = weekOf(next);
+  const sameWeek = weekOf(d.day).monday === weekOf(next).monday;
+  return {
+    ...d,
+    day: next,
+    loadFailed: undefined,
+    water: d.water ? { ...d.water, count: 0 } : null,
+    supplements: d.supplements.map((s) => ({ ...s, taken: false })),
+    top3: d.top3.map((t) => ({ ...t, text: "", done: false })),
+    gratitude: { ...d.gratitude, entries: [] },
+    checkins: [],
+    carryOver: gap === 1 ? d.top3.filter((t) => t.text.trim() && !t.done).map((t) => t.text) : [],
+    streaks: d.streaks.map((s) => {
+      const alive = gap === 1 && results[s.key] === "met";
+      return { ...s, current: alive ? s.current : 0, best: s.best };
+    }),
+    week: d.week.map((r) => {
+      if (!sameWeek) return { ...r, days: r.days.map(() => null) };
+      const days = [...r.days];
+      const done = results[r.key];
+      days[d.weekToday] = done ?? (days[d.weekToday] === null ? null : days[d.weekToday]);
+      return { ...r, days };
+    }),
+    weekToday: index,
+  };
+}

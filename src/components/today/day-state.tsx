@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { dayProgress } from "@/lib/day-data/build";
+import { dayProgress, rollDay } from "@/lib/day-data/build";
 import type { DayData, DayPart, TimeOfDay } from "@/lib/day-data/types";
 import { applyTap, cleanText, isValidTap, keepWaiting, MAX_AGE_MS, MAX_REFUSALS, newTapId, outboxKey, type Tap, type TapBody } from "@/lib/day-data/taps";
 import { dayKey, msUntilNextDay } from "@/lib/day";
@@ -18,10 +18,12 @@ import { addSupplement, getToday, sendTap, setWaterGoal } from "@/app/(app)/day-
  * only counted once. When the outbox is empty, the screen settles on what the server has.
  * Lost connections never count against a tap; a tap the server keeps refusing is let go after a
  * few tries, and one still waiting after 48 hours is let go (its day is long over).
+ * If midnight passes with no connection, the device starts the new day itself, so new taps go to
+ * the new day; taps from the day before still count toward that day when they get through.
  * In sample mode (the layout preview) nothing is saved.
  */
 
-type Result = Awaited<ReturnType<typeof getToday>> & { stale?: boolean; retry?: boolean };
+type Result = Awaited<ReturnType<typeof getToday>> & { stale?: boolean; retry?: boolean; later?: boolean };
 
 type DayState = {
   sample: boolean;
@@ -48,7 +50,6 @@ type DayState = {
 
 const Ctx = createContext<DayState | null>(null);
 const OFFLINE = "That didn't save. Check your connection and try again.";
-const NEW_DAY = "It's a new day. Ember needs a connection to start it; your taps will work once it's back.";
 
 /**
  * The outbox lives in the browser's storage, shared by every tab, so two tabs never overwrite
@@ -101,20 +102,35 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
   const sending = useRef(false);
   const shownDay = useRef(initial.day);
   const refreshRef = useRef<(() => Promise<void>) | null>(null);
+  const rolledLocally = useRef(false); // the device started the day; the server hasn't confirmed it yet
+  const unreachable = useRef(false); // the last attempt to reach the server failed
   const key = !sample && userId ? outboxKey(userId) : null;
   const box = useOutbox(key);
 
   /** Takes a day from the server. A new calendar day also refreshes the header. */
   const accept = useCallback(
     (d: DayData) => {
+      // The server's day always wins, even if the device started a later one (a fast device clock).
+      unreachable.current = false;
       setData(d);
-      if (d.day !== shownDay.current) {
+      if (d.day !== shownDay.current || rolledLocally.current) {
         shownDay.current = d.day;
+        rolledLocally.current = false;
         router.refresh();
       }
     },
     [router],
   );
+
+  /** Midnight passed with no connection: start the new day on the device. Only when the server can't be reached. */
+  const rollLocal = useCallback(() => {
+    const next = dayKey();
+    if (sample || next <= shownDay.current) return;
+    if (!unreachable.current && (typeof navigator === "undefined" || navigator.onLine)) return;
+    shownDay.current = next;
+    rolledLocally.current = true;
+    setData((d) => rollDay(d, next));
+  }, [sample]);
 
   /** Sends waiting taps in order, stopping at the first one that can't get through. */
   const flush = useCallback(async () => {
@@ -139,10 +155,16 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
             r = null; // no connection: keep it, and don't count it against the tap
           }
           if (!r) {
+            unreachable.current = true;
             setWaiting(true);
             break;
           }
+          unreachable.current = false;
           if (r.day) latest = r.day;
+          if (r.later) {
+            setWaiting(true); // the server's clock hasn't reached this tap's day yet: not a refusal
+            break;
+          }
           if (r.retry) {
             const tries = (tap.tries ?? 0) + 1;
             if (tries < MAX_REFUSALS) {
@@ -170,11 +192,9 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
   const tap = useCallback(
     (t: TapBody) => {
       setError(null);
-      if (!sample && dayKey() !== shownDay.current) {
-        // Midnight has passed on this device but Ember couldn't reach the server to start the new day.
-        setError(NEW_DAY);
-        void refreshRef.current?.();
-        return;
+      if (!sample && dayKey() > shownDay.current) {
+        rollLocal(); // midnight passed and the server can't be reached: start the new day here
+        if (dayKey() > shownDay.current) void refreshRef.current?.(); // online: fetch the new day
       }
       setData((d) => applyTap(d, t));
       if (sample) return;
@@ -182,11 +202,11 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
       setUnsent(box.read().length);
       void flush();
     },
-    [sample, box, flush],
+    [sample, box, flush, rollLocal],
   );
 
-  // Taps left on this device from before (a reload, or the app closed while offline) are shown
-  // and sent first. Taps from a day that has ended can't be added any more.
+  // Taps left on this device from before (a reload, or the app closed while offline) are sent
+  // first. Today's are shown on screen; earlier days' are sent to count toward their own day.
   const restored = useRef<string | null>(null);
   useEffect(() => {
     if (!key || restored.current === key) return; // once per person per page load
@@ -201,9 +221,9 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
       if (!Array.isArray(stored) || !stored.length) return;
       const { keep, dropped } = keepWaiting(stored, shownDay.current, Date.now());
       box.write(keep);
-      if (dropped) setError(dropped === 1 ? "A tap from an earlier day couldn't be added." : `${dropped} taps from an earlier day couldn't be added.`);
+      if (dropped) setError(dropped === 1 ? "A tap saved on this device couldn't be added." : `${dropped} taps saved on this device couldn't be added.`);
       if (keep.length) {
-        setData((d) => keep.reduce(applyTap, d));
+        setData((d) => keep.filter((t) => t.day === d.day).reduce(applyTap, d));
         setUnsent(keep.length);
         void flush();
       }
@@ -227,6 +247,7 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     if (initialKey === lastInitial.current) return;
     lastInitial.current = initialKey;
     shownDay.current = initial.day;
+    rolledLocally.current = false;
     setData(box.read().filter((t) => t.day === initial.day).reduce(applyTap, initial));
   }, [initialKey, initial, box]);
 
@@ -237,9 +258,10 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     if (box.read().length || sending.current) return;
     try {
       const r = await getToday();
+      unreachable.current = false;
       if (r.day && !box.read().length) accept(r.day);
     } catch {
-      /* offline: keep what is shown */
+      unreachable.current = true; // offline: keep what is shown
     }
   }, [sample, flush, accept, box]);
   useEffect(() => {
@@ -271,15 +293,17 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     const check = async () => {
       const before = shownDay.current;
       await refresh();
-      if (shownDay.current !== before) arm();
-      else timer = setTimeout(check, 30_000);
+      if (shownDay.current === before && dayKey() > before) rollLocal(); // offline: start the day here
+      // Until the server has confirmed the new day, keep asking; then wait for the next midnight.
+      if (rolledLocally.current || dayKey() > shownDay.current) timer = setTimeout(check, 30_000);
+      else arm();
     };
     const arm = () => {
       timer = setTimeout(check, msUntilNextDay() + 2000);
     };
     arm();
     return () => clearTimeout(timer);
-  }, [sample, refresh]);
+  }, [sample, refresh, rollLocal]);
 
   /** For the setup steps, which save directly rather than through the outbox. */
   const direct = useCallback(

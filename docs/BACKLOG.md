@@ -6,19 +6,18 @@
 
 ## Fixes needed in approved documents
 
-- **Architecture, Notifications (weak signal):** "a tap is never lost"; a tap that reaches Ember after its day has ended is not added. Waiting on Seth's call.
+- None.
 
 
 ## Ideas
 
 - A way for the admin to reset someone's lost authenticator from Settings (today it is done in Supabase, Authentication > Users).
 - A per-account limit on wrong sign-in and authenticator codes (from the Sprint 1.2b review; Supabase's own limits see Vercel's servers, not the visitor).
-- A repair job that re-summarizes a chosen closed day, needed before Apple Health or Claude tools write to past days (from the Sprint 1.4 review).
+- A repair job that re-summarizes a chosen closed day, needed before Apple Health or Claude tools write to past days (from the Sprint 1.4 review). Late taps (0.1.11) already re-score their own day with `rescoreDay`; the repair job can reuse it.
 - Open the Home Screen app with no connection at all (a service worker caching the app and today's data).
 - A test Supabase project so browser tests can cover sign-in, logging, undo and the offline outbox.
 - A streak for each supplement (the spec mentions one; only the "all supplements" streak exists).
 - Send waiting taps in one batch (each tap reloads the day today; fine for now, lighter on weak signal).
-- Phone: an edge menu like the desktop one (Seth asked 2026-12-19); design options on the canvas first.
 
 ## Known issues
 

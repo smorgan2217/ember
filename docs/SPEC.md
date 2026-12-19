@@ -236,11 +236,17 @@ Apple Health data comes in through Ember Health, a small personal iPhone app, be
 
 ## Approved changes
 
+**Approved change, December 19, 2026 (Sprint 1.5b): phone menu and late taps.** Seth picked option A on the canvas page "Phone menu options": "Definitely the edge tab. Easily accessible one handed. I'd like a setting to be available whether it's on the left or right of the screen, right is default. Make sure the "connected" feel matches the desktop experience with no odd transitions based on the size of the fly out item." On late taps: "Go with your recommendation on late taps." It replaces the "Phone" line below.
+
+- **Phone edge menu.** A thin glowing tab rests on the edge of the screen. A tap springs out the icon bar with the Move, Water and Habits rings, Claude and Settings; a tap on one springs out its panel, joined to the bar like the desktop one (one dark surface, curved joins, halo, bounce). Every panel reaches past both ends of the bar, so each joins it the same way. A light shade covers the page while it's open; tapping it closes the menu. The bottom tab bar and the settings gear at the top right stay.
+- **Menu side.** Settings > Appearance and the menu's Settings panel offer Left or Right (Right by default), remembered on each device, on the phone and on a computer.
+- **Late taps.** A tap made just before midnight that only gets through after midnight counts toward the day it was made, within 48 hours. A late move or carry-over of a top-three item is not saved, with a note. With no connection at midnight, the phone starts the new day itself.
+
 **Approved change, December 18, 2026 (Sprint 1.2b): navigation, layout and sign-in.** Seth asked for this after testing 0.1.1 and 0.1.2. It replaces "Screens and navigation" and the Desktop paragraph above where they differ.
 
 - **Edge menu (desktop and tablet).** No header or top tabs. A thin glowing tab rests on the right edge. Hovering it springs out an icon bar: Today, Week, 2027, Notes; rings for Move, Water and Habits; Claude; and a Settings gear. Clicking a ring, Claude or the gear springs out a panel joined to the bar. The tab, bar, name labels and panels are one dark surface with curved joins, a soft halo, and a bouncy spring in and out. Escape or a click elsewhere tucks it away.
 - **Claude** opens from the edge menu as a panel over Today, not a permanent column. Today keeps a small card with Claude's latest note and a Reply button that opens the panel.
 - **Today fills the window** at any desktop size, instead of fitting 1440 by 900 only. The spare height goes to Today's plan, supplements, gratitude and a new "This week" card (one square per habit per day). The three streak counts share one compact card.
-- **Phone** keeps the bottom tab bar, with a settings gear at the top right.
+- **Phone** keeps the bottom tab bar, with a settings gear at the top right. (December 19: the phone also gets the edge menu; see above.)
 - **Sign-in** emails a 6-digit code to type on the same device; the link in the email still works.
 - **Authenticator app (optional).** Each person can turn one on in Settings > Account. Then sign-in also asks for its 6-digit code, and the database returns no data until that step is passed.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeOn, addDays, buildDay, dayProgress, streak, summarizeDay, targetOn, weekOf } from "./build";
-import type { DayRaw, HabitRow, SummaryRow } from "./types";
+import { activeOn, addDays, buildDay, dayProgress, emptyDay, rollDay, streak, summarizeDay, targetOn, weekOf } from "./build";
+import type { DayData, DayRaw, HabitRow, SummaryRow } from "./types";
 
 const water: HabitRow = { id: "w", card: "water", name: "Water", time_of_day: null, sort: 0, active_from: "2027-01-01", retired_on: null };
 const vitD: HabitRow = { id: "d", card: "supplements", name: "Vitamin D", time_of_day: "morning", sort: 1, active_from: "2027-01-01", retired_on: null };
@@ -133,5 +133,52 @@ describe("the week card", () => {
     expect(w).toEqual(["met", "part", null, null, null, null, null]); // nothing logged yet today: not missed
     const c = d.week.find((r) => r.key === "checkin")!.days;
     expect(c).toEqual(["met", "missed", null, null, null, null, null]);
+  });
+});
+
+describe("starting the next day on the device (no connection at midnight)", () => {
+  const thu = "2027-01-14"; // a Thursday
+  const d: DayData = {
+    ...emptyDay(thu),
+    water: { habitId: "w", name: "Water", target: 8, count: 8 },
+    supplements: [{ habitId: "s", name: "Vitamin D", timeOfDay: "morning", taken: true }],
+    top3: [
+      { position: 1, text: "Taxes", done: true },
+      { position: 2, text: "Call the bank", done: false },
+      { position: 3, text: "", done: false },
+    ],
+    gratitude: { target: 3, entries: [{ position: 1, text: "Sun" }] },
+    checkins: [{ part: "evening", mood: 4, note: "" }],
+    streaks: [
+      { key: "water", current: 5, best: 9 },
+      { key: "gratitude", current: 2, best: 4 },
+    ],
+    week: [{ key: "water", days: ["met", "met", "missed", null, null, null, null] }],
+    weekToday: 3,
+  };
+  it("starts empty with the same habits and goals, and offers unfinished items to carry over", () => {
+    const n = rollDay(d, "2027-01-15");
+    expect(n.day).toBe("2027-01-15");
+    expect(n.water).toEqual({ habitId: "w", name: "Water", target: 8, count: 0 });
+    expect(n.supplements[0].taken).toBe(false);
+    expect(n.top3.every((t) => !t.text && !t.done)).toBe(true);
+    expect(n.gratitude).toEqual({ target: 3, entries: [] });
+    expect(n.checkins).toEqual([]);
+    expect(n.carryOver).toEqual(["Call the bank"]);
+  });
+  it("keeps a streak whose day was met and ends one that wasn't; fills in the week", () => {
+    const n = rollDay(d, "2027-01-15");
+    expect(n.streaks).toEqual([
+      { key: "water", current: 5, best: 9 },
+      { key: "gratitude", current: 0, best: 4 },
+    ]);
+    expect(n.week[0].days.slice(0, 5)).toEqual(["met", "met", "missed", "met", null]);
+    expect(n.weekToday).toBe(4);
+  });
+  it("clears the week on a Monday, and never goes backwards", () => {
+    const sun = rollDay({ ...d, day: "2027-01-17", weekToday: 6 }, "2027-01-18");
+    expect(sun.week[0].days.every((x) => x === null)).toBe(true);
+    expect(sun.weekToday).toBe(0);
+    expect(rollDay(d, thu)).toBe(d);
   });
 });

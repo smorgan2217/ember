@@ -1,9 +1,12 @@
 import type { DayData, DayPart } from "./types";
+import { addDays } from "./build";
+import { dayKey } from "../day";
 
 /**
  * A tap on Today, as kept on the device until the server has it. `id` is made on the device and
- * lets the server ignore a tap it already has. `day` is the day it was made on: a tap that only
- * reaches the server after that day has ended is not added (past days don't change).
+ * lets the server ignore a tap it already has. `day` is the day it was made on, and `at` the moment.
+ * A tap that only reaches the server after its day has ended still counts toward that day, if it
+ * arrives within 48 hours (see LATE_KINDS); moving or carrying top-three items does not.
  */
 export type Tap = { id: string; day: string; at?: number; tries?: number } & TapBody;
 
@@ -24,8 +27,16 @@ export const outboxKey = (userId: string) => `${OUTBOX_PREFIX}${userId}`;
 
 /** A server refusal is retried this many times before the tap is let go. Lost connections don't count. */
 export const MAX_REFUSALS = 8;
-/** A tap still waiting after this long is let go (its day is long over). */
+/** A tap still waiting after this long is let go (its day is long over). Also the late-tap window. */
 export const MAX_AGE_MS = 48 * 3600_000;
+/** How far ahead of the server's clock a device's clock may be before a tap is treated as wrong. */
+export const CLOCK_SLACK_MS = 5 * 60_000;
+
+/**
+ * Taps that still count toward their own day when they arrive after it has ended (within
+ * MAX_AGE_MS). Moving and carrying top-three items plan the day ahead, so a late one is dropped.
+ */
+export const LATE_KINDS: Tap["kind"][] = ["water", "supplement", "topText", "topDone", "checkin", "gratAdd", "gratEdit"];
 
 /** Text as the server stores it: single spaces, trimmed, at most `max` characters. */
 export function cleanText(s: string, max = 120): string {
@@ -42,6 +53,7 @@ export function isValidTap(t: unknown): t is Tap {
   const x = t as Record<string, unknown>;
   if (typeof x.id !== "string" || !/^[0-9a-f-]{36}$/i.test(x.id)) return false;
   if (typeof x.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.day)) return false;
+  if (x.at !== undefined && (typeof x.at !== "number" || !Number.isFinite(x.at))) return false;
   switch (x.kind) {
     case "water":
       return x.delta === 1 || x.delta === -1;
@@ -123,15 +135,16 @@ export function applyTap(d: DayData, t: TapBody): DayData {
 }
 
 /**
- * Taps worth keeping when the page loads: known kinds, not too old, and only for the day on
- * screen. Taps from a day that has ended can't be added any more (past days don't change).
+ * Taps worth keeping when the page loads: known kinds, not repeated, and not too old. Taps from an
+ * earlier day are kept and sent (the server counts them toward their own day, or explains why not),
+ * but only today's are shown on screen. A tap from an earlier day with no time on it is let go.
  */
 export function keepWaiting(taps: unknown[], today: string, now: number): { keep: Tap[]; dropped: number } {
   const keep: Tap[] = [];
   let dropped = 0;
   const seen = new Set<string>();
   for (const t of taps) {
-    if (!isValidTap(t) || seen.has(t.id) || t.day !== today || (t.at && now - t.at > MAX_AGE_MS)) {
+    if (!isValidTap(t) || seen.has(t.id) || t.day > today || (t.day < today && !t.at) || (t.at && now - t.at > MAX_AGE_MS)) {
       dropped++;
       continue;
     }
@@ -146,4 +159,26 @@ export function newTapId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+export type LateCheck = { ok: true } | { ok: false; message: string; retryLater?: boolean };
+
+/** Can this tap still count toward its own day? `now` is the server's clock. */
+export function checkLate(tap: Tap, today: string, now: number): LateCheck {
+  if (tap.day > today) {
+    // The device's clock is ahead of the server's (just past midnight there): try again shortly.
+    return { ok: false, message: "A tap is waiting for Ember's clock to reach its day.", retryLater: true };
+  }
+  if (tap.kind === "swap" || tap.kind === "carry") {
+    return { ok: false, message: "A change to an earlier day's top three reached Ember after midnight, so it wasn't saved." };
+  }
+  const refused = { ok: false as const, message: "A tap from an earlier day couldn't be added." };
+  if (!LATE_KINDS.includes(tap.kind) || typeof tap.at !== "number") return refused;
+  if (tap.at > now + CLOCK_SLACK_MS || now - tap.at > MAX_AGE_MS) return refused;
+  if (tap.day < addDays(today, -2)) return refused;
+  // The moment the tap was made must fall on its day (allowing for a slightly wrong device clock),
+  // so a closed day only takes taps that were really made on it.
+  const at = tap.at;
+  if (![at, at - CLOCK_SLACK_MS, at + CLOCK_SLACK_MS].some((t) => dayKey(new Date(t)) === tap.day)) return refused;
+  return { ok: true };
 }

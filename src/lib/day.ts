@@ -54,6 +54,12 @@ export function todayHeader(firstName: string | null, at: Date = new Date()) {
   };
 }
 
+/** The date parts of the Today header for a calendar day (YYYY-MM-DD), for a day the device started itself. */
+export function headerDate(day: string) {
+  const nextYear = Number(day.slice(0, 4)) + 1;
+  return { ...dayLabel(new Date(`${day}T19:00:00Z`)), nextYear, daysToNewYear: daysBetween(day, `${nextYear}-01-01`) };
+}
+
 /** Part of the day in Mountain Time: morning before noon, afternoon before 5 p.m., then evening. */
 export function dayPart(at: Date = new Date(), timeZone: string = APP_TIME_ZONE): "morning" | "afternoon" | "evening" {
   const h = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(at));

@@ -5,6 +5,8 @@ import { appVersion } from "@/lib/env";
 import { FirstNameRow, InviteForm } from "./forms";
 import { cancelInvite, resendInvite } from "./actions";
 import { ThemePicker } from "./theme-picker";
+import { SidePicker } from "./side-picker";
+import { MENU_SIDE_COOKIE, parseMenuSide } from "@/lib/menu-side";
 import { AuthenticatorRow } from "./authenticator";
 import { RemoveAccount } from "./remove-account";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -31,6 +33,7 @@ function shortDate(iso: string) {
 export default async function SettingsPage() {
   const user = await requireUser();
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const side = parseMenuSide((await cookies()).get(MENU_SIDE_COOKIE)?.value);
   const supabase = await createClient();
   const factor = await verifiedTotpFactor(supabase);
   const habits = await loadHabitSettings(supabase);
@@ -78,6 +81,11 @@ export default async function SettingsPage() {
           <span className="text-xs text-sub">Remembered on this device</span>
         </div>
         <ThemePicker current={theme} />
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Menu side</span>
+          <span className="text-xs text-sub">Where the edge menu sits, on the phone and on a computer.</span>
+          <SidePicker current={side} />
+        </div>
       </section>
 
       {user.isAdmin && (

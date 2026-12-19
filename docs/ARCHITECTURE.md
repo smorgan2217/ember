@@ -131,7 +131,7 @@ The dashboard installs to the iPhone Home Screen as a web app and sends its own 
 - **Reminders.** Set per habit in Settings (for example water at 10, 1 and 4). A scheduled job sends each one only if that habit is still short of its target, so a done habit stays quiet.
 - **Quiet hours.** No pushes between 9 p.m. and 7 a.m. unless Seth changes it.
 - **Duet.** Morning brief and evening check-in, set up as Duet routines that read the dashboard through the connector. Pushes work without Duet.
-- **Weak signal.** A log made offline is held on the phone and sent when the connection returns, so a tap is never lost.
+- **Weak signal.** A log made offline is held on the phone and sent when the connection returns, so a tap is never lost. (See Approved changes, December 19, 2026: late taps.)
 
 ## Security and privacy
 
@@ -162,6 +162,12 @@ The riskiest logic (days, streaks, targets over time, calendar merging and Claud
 **Versioning.** 0.milestone.push, shown in Settings and written to `CHANGELOG.md` on every push.
 
 ## Approved changes
+
+**Approved change, December 19, 2026 (Sprint 1.5b).** Seth, on taps that reach Ember after their day: "Go with your recommendation on late taps." On the phone menu: "Definitely the edge tab." These replace the matching text above.
+
+- **Weak signal (Notifications).** A log made offline is held on the device and sent when the connection returns. If it arrives after its day has ended, it still counts toward the day it was made, provided it arrives within 48 hours (judged by the server's clock against the time the tap was made, with five minutes' allowance for a fast device clock, and no more than two days back). This covers water, supplements, top-three ticks and text, check-ins and gratitude. A late move or carry-over of top-three items is not saved, and the person is told. Signed-in people still cannot write to past days themselves (the history guard); the server writes a late tap with the secret key, after `requireUser()`, limited to that person, and then scores that day again (its summary rows are replaced) so streaks and This week include it. This is the only case where a closed day's records change. If midnight passes with no connection, the device starts the new day itself, so new taps go to the new day.
+- **Secret key (Security and privacy).** Adds a fifth use to the list below: writing a late tap to its own day and re-scoring that day.
+- **Navigation (Theme and layout).** The phone also has the edge menu (resting tab, icon bar, panels as one surface), holding the Move, Water and Habits rings, Claude and Settings; the bottom tab bar keeps the pages. On the phone the menu opens on a tap, a light shade behind it closes it, and every panel reaches past both ends of the bar so each one joins it the same way. The menu sits on the right by default, or on the left: a setting per device (a cookie, like the theme), on the phone and on a computer.
 
 **Approved change, December 19, 2026 (Milestone 1 gate).** Seth: "Yes update the arch doc." These replace the matching text above.
 

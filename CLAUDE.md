@@ -13,7 +13,7 @@ Ember is a private, invite-only habits and goals dashboard at ember.idlefalse.co
 - `docs/ARCHITECTURE.md`: approved December 18, 2026. Locked.
 - `docs/SPEC.md`: approved December 18, 2026. Locked.
 - `docs/PLAN.md`: approved December 18, 2026. Milestone 0 is closed.
-- `docs/design/`: the approved Ember design. `ember-desktop.dc.html` and `ember-phone.dc.html` are design-canvas files; read their markup and colour tokens as the visual reference (layout, three themes, orange glow, four-column grid). They are not app code. `edge-menu-*.dc.html` are the approved edge menu (Sprint 1.2b, approved December 18, 2026): resting tab, icon bar, a ring's panel, and Claude's panel.
+- `docs/design/`: the approved Ember design. `ember-desktop.dc.html` and `ember-phone.dc.html` are design-canvas files; read their markup and colour tokens as the visual reference (layout, three themes, orange glow, four-column grid). They are not app code. `edge-menu-*.dc.html` are the approved edge menu (Sprint 1.2b, approved December 18, 2026): resting tab, icon bar, a ring's panel, and Claude's panel. `phone-edge-menu-*.dc.html` are the approved phone version (option A, approved December 19, 2026).
 
 Locked documents change only through the change process below. Where an "Approved changes" section exists, it overrides the text above it.
 
@@ -81,7 +81,8 @@ Next.js (App Router), TypeScript, Tailwind · Supabase (Postgres, row-level secu
 - **Edits expand in place** inside their card. No pop-up forms, no jumping to another page, except Settings. Follow iOS conventions adapted to the browser.
 - **Three themes:** Light, Dark (blue-black) and Classic Dark (default), as colour tokens.
 - **Desktop Today fills the window without scrolling** (four columns from 1100 px wide; checked at 1440 by 780, a MacBook with the dock showing, up to 1920 by 1080). Below about 680 px tall it scrolls.
-- **Navigation on desktop and tablet is the edge menu** on the right (tab, icon bar, panels as one surface). The phone keeps its bottom tab bar.
+- **Navigation is the edge menu** (tab, icon bar, panels as one surface), on the right by default or the left (a per-device setting). On the phone it holds the rings, Claude and Settings, opens on a tap, and every panel reaches past both ends of the bar; the phone also keeps its bottom tab bar.
+- **Late taps** (approved December 19, 2026): a tap that arrives after its day ended counts toward that day within 48 hours, written by the server with the secret key and followed by re-scoring that day. No other path writes to a closed day.
 - **Nothing personal is hard-coded:** no names, supplements, targets or reminder times in code. No screen names Seth unless he is the signed-in user.
 - **Sample data** shown before a feature is real is clearly labelled as sample.
 - **Claude reaches data only through the tools** listed in `docs/ARCHITECTURE.md`. Every call is logged to `claude_actions`.

@@ -2,6 +2,17 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Phone edge menu and late taps (Sprint 1.5b)
+
+Seth: "Definitely the edge tab. Easily accessible one handed. I'd like a setting to be available whether it's on the left or right of the screen, right is default. Make sure the "connected" feel matches the desktop experience with no odd transitions based on the size of the fly out item." And: "Go with your recommendation on late taps." Approved changes added to ARCHITECTURE.md and SPEC.md, and CLAUDE.md's navigation rule updated.
+
+- **Phone bar** holds the three rings, Claude and Settings; the pages stay in the bottom tab bar, so there's nothing in the menu twice.
+- **Same join for every panel on the phone:** each panel is made at least 64 points taller than the bar (it reaches 32 or more past each end), so every panel joins the bar with the same curved corners and no panel lands in the in-between size where the corners would clash. A short screen falls back to the desktop rule.
+- **Side** is per device, in a cookie like the theme, and applies on the computer too (one menu, one setting). The page's spare room for the tab moves with it.
+- **Shade on the phone:** a light shade behind the open menu, so the tap that closes it can't also press a button underneath.
+- **Late taps:** water, supplements, top-three ticks and text, check-ins and gratitude count toward their own day within 48 hours; a late move or carry of top-three items is dropped with a note (they plan the next day). The server checks the time against its own clock (five minutes' slack, no more than two days back); a tap stamped for a day the server hasn't reached yet (a fast phone clock) is retried. After a late tap the server scores that day again, replacing its summary rows. Gratitude words are kept even if the gratitude goal started later.
+- **Offline at midnight:** only when the server can't be reached (after the review), the device starts the new day itself (empty logs, same goals, yesterday's unfinished items to carry over, streaks and week moved on as far as it can tell), and the server's day replaces it when the connection is back. The date at the top follows the day on screen.
+
 ## 2026-12-19: Architecture wording brought in line with the build
 
 Seth: "Yes update the arch doc." Approved changes added to ARCHITECTURE.md for day summaries (written on the first visit after midnight), the secret key's uses (invites, account removal, day summaries, later scheduled jobs), and browser tests (Puppeteer layout and outbox checks for now). The fourth point, taps that arrive after their day, waits on his answer about counting them toward their own day.
