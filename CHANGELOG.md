@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.9 — 2026-12-19
+
+- Add Ember to your iPhone Home Screen: it has its own icon and opens full screen, like an app.
+- Taps made with a weak or no connection are kept on your device and sent when the connection is back. A note shows while any are waiting, and nothing is counted twice.
+- The top of Today clears the iPhone's clock and notch.
+
 ## 0.1.8 — 2026-12-19
 
 - Check-in is real: pick how your morning, afternoon or evening is going, and add a few words if you like.

@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const day = await loadDay(await createClient(), today).catch(() => emptyDay(today, true));
 
   return (
-    <AppShell title={title} theme={theme} isAdmin={user.isAdmin} day={day}>
+    <AppShell title={title} theme={theme} isAdmin={user.isAdmin} day={day} userId={user.id}>
       {children}
     </AppShell>
   );

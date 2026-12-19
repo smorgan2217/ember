@@ -347,7 +347,9 @@ begin
 
   -- 34b. Swapping two top-three slots moves text and tick together, in one step.
   insert into public.daily_items (day, position, text, done_at) values (public.app_today(), 3, 'Third', now());
-  perform public.swap_top3(1::smallint, 3::smallint);
+  perform public.swap_top3(1::smallint, 3::smallint, 'Plan the week');
+  -- Sent again (an offline replay): the first slot no longer holds that item, so nothing changes.
+  perform public.swap_top3(1::smallint, 3::smallint, 'Plan the week');
   select count(*) into n from public.daily_items where day = public.app_today() and list = 'top3'
     and ((position = 1 and text = 'Third' and done_at is not null) or (position = 3 and text = 'Plan the week' and done_at is null));
   if n <> 2 then raise exception 'FAIL 34b: swap did not move both items'; end if;
@@ -409,4 +411,42 @@ begin
   if n <> 0 then raise exception 'FAIL 39: removed account left data behind'; end if;
 end $$;
 
-select 'All 39 database checks passed' as result;
+-- 40. The same tap sent twice (an offline replay) is recorded once.
+set role authenticated;
+do $$
+declare n int; w uuid; c uuid := gen_random_uuid();
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select id into w from public.habits where card = 'water';
+  insert into public.log_entries (habit_id, day, client_id) values (w, public.app_today(), c);
+  begin
+    insert into public.log_entries (habit_id, day, client_id) values (w, public.app_today(), c);
+    raise exception 'FAIL 40: the same tap was recorded twice';
+  exception when unique_violation then null;
+  end;
+  select count(*) into n from public.log_entries where client_id = c;
+  if n <> 1 then raise exception 'FAIL 40b: expected one entry for the tap'; end if;
+
+  -- 41. The same undo sent twice undoes only one entry.
+  insert into public.log_entries (habit_id, day) values (w, public.app_today()), (w, public.app_today());
+  update public.log_entries set undone_at = now(), undo_client_id = c
+    where id = (select id from public.log_entries where habit_id = w and day = public.app_today() and undone_at is null limit 1);
+  begin
+    update public.log_entries set undone_at = now(), undo_client_id = c
+      where id = (select id from public.log_entries where habit_id = w and day = public.app_today() and undone_at is null limit 1);
+    raise exception 'FAIL 41: the same undo applied twice';
+  exception when unique_violation then null;
+  end;
+
+  -- 42. A gratitude entry sent twice is added once.
+  insert into public.daily_items (day, list, position, text, client_id) values (public.app_today(), 'gratitude', 9, 'Rain', c);
+  begin
+    insert into public.daily_items (day, list, position, text, client_id) values (public.app_today(), 'gratitude', 10, 'Rain', c);
+    raise exception 'FAIL 42: the same gratitude entry was added twice';
+  exception when unique_violation then null;
+  end;
+end $$;
+reset role;
+
+select 'All 42 database checks passed' as result;

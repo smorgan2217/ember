@@ -7,6 +7,7 @@ import { dayKey } from "@/lib/day";
 import { closePastDays, loadDay } from "@/lib/day-data/load";
 import type { DayData, DayPart, StreakKey, TimeOfDay } from "@/lib/day-data/types";
 import { STREAK_KEYS } from "@/lib/day-data/types";
+import { cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
 
 /**
  * Logging on Today. Every action works on the signed-in person's own rows (row rules enforce it)
@@ -14,7 +15,7 @@ import { STREAK_KEYS } from "@/lib/day-data/types";
  * Undo never erases: it marks the entry undone.
  */
 
-type Result = { ok: true; day: DayData } | { ok: false; error: string; day?: DayData };
+type Result = { ok: true; day: DayData } | { ok: false; error: string; day?: DayData; retry?: boolean };
 
 async function withDay(work: (sb: Awaited<ReturnType<typeof createClient>>, day: string) => Promise<string | void>): Promise<Result> {
   await requireUser();
@@ -26,7 +27,8 @@ async function withDay(work: (sb: Awaited<ReturnType<typeof createClient>>, day:
     return problem ? { ok: false, error: problem, day: fresh } : { ok: true, day: fresh };
   } catch {
     const fresh = await loadDay(supabase, day).catch(() => undefined);
-    return { ok: false, error: "That didn't save. Check your connection and try again.", day: fresh };
+    // The database didn't take it (often a passing problem): the device keeps the tap and tries again.
+    return { ok: false, error: "That didn't save. Check your connection and try again.", day: fresh, retry: true };
   }
 }
 
@@ -344,4 +346,103 @@ export async function setStreaks(keys: StreakKey[]): Promise<Result> {
   });
   revalidatePath("/", "layout");
   return result;
+}
+
+// ---- Sprint 1.5: taps sent from the device's outbox ----
+
+const isDuplicate = (e: unknown) => (e as { code?: string } | null)?.code === "23505";
+
+/**
+ * Saves one tap from the device. Safe to send twice: a tap the server already has is ignored.
+ * A tap from a day that has ended is not added, because past days don't change.
+ */
+export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean }> {
+  if (!isValidTap(tap)) {
+    // An unknown or damaged tap (say, from an older version of Ember): let it go rather than retry.
+    const r = await withDay(async () => {});
+    return { ok: false, error: "A saved tap couldn't be read, so it wasn't added.", day: r.day };
+  }
+  if (tap.day !== dayKey()) {
+    const r = await withDay(async () => {});
+    return { ok: false, stale: true, error: "A tap from an earlier day reached Ember after midnight, so it wasn't added.", day: r.day };
+  }
+  switch (tap.kind) {
+    case "water":
+      return withDay(async (sb, day) => {
+        const found = await sb.from("habits").select("id").eq("card", "water").maybeSingle();
+        if (found.error) throw found.error;
+        if (!found.data) return "Set a water goal first.";
+        const habitId = found.data.id;
+        if (tap.delta === 1) {
+          const { error } = await sb.from("log_entries").insert({ habit_id: habitId, day, client_id: tap.id });
+          if (error && !isDuplicate(error)) throw error;
+          return;
+        }
+        const { data: already } = await sb.from("log_entries").select("id").eq("undo_client_id", tap.id).maybeSingle();
+        if (already) return;
+        const { data: last, error: lookup } = await sb
+          .from("log_entries")
+          .select("id")
+          .eq("habit_id", habitId)
+          .eq("day", day)
+          .is("undone_at", null)
+          .order("logged_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lookup) throw lookup;
+        if (!last) return;
+        const { error } = await sb.from("log_entries").update({ undone_at: new Date().toISOString(), undo_client_id: tap.id }).eq("id", last.id).is("undone_at", null);
+        if (error && !isDuplicate(error)) throw error;
+      });
+    case "supplement":
+      return setSupplement(tap.habitId, tap.taken);
+    case "topText":
+      return setTopText(tap.position, tap.text);
+    case "topDone":
+      return setTopDone(tap.position, tap.done);
+    case "swap":
+      return withDay(async (sb) => {
+        if (![1, 2, 3].includes(tap.a) || ![1, 2, 3].includes(tap.b)) return;
+        const { error } = await sb.rpc("swap_top3", { a: tap.a, b: tap.b, expected: tap.expected });
+        if (error) throw error;
+      });
+    case "carry":
+      return withDay(async (sb, day) => {
+        const { data, error: lookup } = await sb.from("daily_items").select("text, position").eq("day", day).eq("list", "top3");
+        if (lookup) throw lookup;
+        if ((data ?? []).some((r) => r.text.trim().toLowerCase() === tap.text.trim().toLowerCase())) return; // already moved in
+        const t = cleanText(tap.text);
+        const taken = new Set((data ?? []).filter((r) => r.text.trim()).map((r) => r.position));
+        const free = [1, 2, 3].find((p) => !taken.has(p));
+        if (!free) return "Today's top three is full. Clear one first.";
+        await saveItemRaw(sb, day, free, t, null); // throws on a passing error, so the tap is retried
+      });
+    case "checkin":
+      return saveCheckin(tap.part, tap.mood, tap.note);
+    case "gratAdd":
+      return withDay(async (sb, day) => {
+        const { data: already } = await sb.from("daily_items").select("id").eq("client_id", tap.id).maybeSingle();
+        if (already) return;
+        const t = cleanText(tap.text);
+        if (!t) return;
+        await ensureGratitude(sb, day);
+        const { data: rows, error: lookup } = await sb.from("daily_items").select("position, text").eq("day", day).eq("list", "gratitude");
+        if (lookup) throw lookup;
+        if ((rows ?? []).some((r) => r.text.trim() === t)) return; // already there (a repeated send)
+        const used = new Set((rows ?? []).filter((r) => r.text.trim()).map((r) => r.position));
+        const free = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((p) => !used.has(p));
+        if (!free) return "That's ten for today. Lovely.";
+        const existing = (rows ?? []).find((r) => r.position === free);
+        const { error } = existing
+          ? await sb.from("daily_items").update({ text: t, updated_at: new Date().toISOString() }).eq("day", day).eq("list", "gratitude").eq("position", free)
+          : await sb.from("daily_items").insert({ day, list: "gratitude", position: free, text: t, client_id: tap.id });
+        if (error && !isDuplicate(error)) throw error;
+      });
+    case "gratEdit":
+      return editGratitude(tap.position, tap.text);
+    default: {
+      const r = await withDay(async () => {});
+      return { ok: false, error: "A saved tap couldn't be read, so it wasn't added.", day: r.day };
+    }
+  }
 }

@@ -7,6 +7,7 @@ import { cancelInvite, resendInvite } from "./actions";
 import { ThemePicker } from "./theme-picker";
 import { AuthenticatorRow } from "./authenticator";
 import { RemoveAccount } from "./remove-account";
+import { SignOutButton } from "@/components/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
@@ -59,11 +60,7 @@ export default async function SettingsPage() {
         </div>
         <FirstNameRow current={user.firstName} />
         <AuthenticatorRow factorId={factor?.id ?? null} />
-        <form action="/auth/sign-out" method="post">
-          <button type="submit" className="btn-quiet">
-            Sign out
-          </button>
-        </form>
+        <SignOutButton />
       </section>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="habits">

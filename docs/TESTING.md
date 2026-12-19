@@ -8,6 +8,8 @@
 - **Database rules:** `bash supabase/tests/run.sh` (needs a local Postgres 15+; runs every migration on a throwaway database, then checks the row rules and the invite-only guard)
 - **Layout preview:** `npm run dev`, then open `/preview/today` (add `?theme=light` or `?theme=dark`). Development only.
 - **Build:** `npm run build` (needs the variables in `.env.example`; dummy values are fine for a build check)
+- **Layout (browser):** build and start with `EMBER_PREVIEW=1` on port 3123, then `CHROME_PATH=/path/to/chrome npm run test:layout`. Checks Today fills the window with no scrolling at 1440 by 780, 1440 by 900, 1280 by 720 and 1920 by 1080, no sideways scrolling at any size including the phone, in all three themes, and that the edge menu and its Water panel open.
+- **Not automated yet:** signed-in flows (sign-in, logging, undo, offline taps) need a test Supabase project; they are covered by the use checklist until one exists (backlog).
 
 ## Kinds of test
 
@@ -17,11 +19,24 @@ Planned kinds, from `docs/ARCHITECTURE.md`:
 | --- | --- | --- | --- |
 | Unit | Vitest | Day boundaries across daylight saving, streaks with missed days, targets changing mid-month, calendar merging | Every commit |
 | Database | SQL tests against a local Postgres with a Supabase stub (`supabase/tests/`) | Row rules refuse another user's reads and writes | Every commit |
-| Browser | Playwright | Sign-in, invites, logging and undo, theme switch, one-screen fit at 1440 by 900, phone layout at 390 wide | Every push |
+| Browser | Puppeteer with the system's Chrome (`npm run test:layout`) | Window fit at desktop sizes, no sideways scrolling, phone layout, the edge menu. Signed-in flows wait for a test Supabase project | Every push |
 | Claude test set | Script over `docs/AGENT.md` | Scope, tone, correct tool use | Each milestone gate and each change to the instructions |
 | Use checklist | Seth, by hand | Real use on iPhone and desktop | Every sprint |
 
 ## Use checklist
+
+### Sprint 1.5
+
+Before checking: apply `supabase/migrations/0005_offline.sql`.
+
+- [ ] On the iPhone in Safari: open ember.idlefalse.com, tap Share, then "Add to Home Screen", then Add. The Ember icon (orange tile with an E) is on the Home Screen
+- [ ] Open it from the icon: full screen with no Safari bars; the top of Today clears the clock and the notch; the tab bar sits above the home bar
+- [ ] Sign in inside the Home Screen app with the 6-digit code (the email link would open Safari instead)
+- [ ] Turn on Airplane Mode, tap + on water twice and tick a supplement: the numbers change and a note says the taps are saved on this device
+- [ ] Turn Airplane Mode off and come back to Ember: the note goes away; on the laptop, the same water count and supplement show
+- [ ] Close the app while offline with a tap waiting, reopen it once you're back online: the tap still arrives
+- [ ] Use Ember for several days on the phone and laptop; note anything odd for the gate
+
 
 ### Sprint 1.4
 

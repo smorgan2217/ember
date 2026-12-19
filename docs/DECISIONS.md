@@ -2,6 +2,15 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Sprint 1.5 choices
+
+Seth: "Continue." (after 0.1.8), taken as his check of 1.4 and the go-ahead for 1.5.
+
+- **Weak connection:** taps wait in an outbox in the browser's storage and are sent in order when the connection is back; tap IDs make repeats harmless. No service worker yet, so opening the app with no connection at all still needs one (backlog). Setup and Settings changes need a connection.
+- **Browser tests:** Puppeteer with the system's Chrome instead of Playwright (no extra browser download); signed-in flows wait for a test Supabase project (backlog).
+- **Icon:** the Ember tile with a bold E on the dark background, drawn by `scripts/make-icons.py`.
+- **Taps from a day that has ended** aren't added, because past days don't change and their results are already written. Open question for Seth (the architecture says a tap is never lost). Until he decides: if the device passes midnight without reaching Ember, new taps are refused with a note rather than queued for the old day.
+
 ## 2026-12-19: Sprint 1.4 choices
 
 Seth: "Continue." (after 0.1.7), taken as his check of 1.3 and the go-ahead for 1.4.

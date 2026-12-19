@@ -1,6 +1,6 @@
 // Pages anyone may open without signing in.
 // Exact pages, and prefixes (ending in "/") whose sub-pages are public.
-const PUBLIC_EXACT = ["/sign-in"];
+const PUBLIC_EXACT = ["/sign-in", "/manifest.webmanifest"];
 const PUBLIC_PREFIXES = ["/invite/", "/auth/"];
 
 export function isPublicPath(pathname: string): boolean {

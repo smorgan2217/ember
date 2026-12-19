@@ -9,6 +9,9 @@ describe("paths", () => {
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/settings")).toBe(false);
     expect(isPublicPath("/sign-in-other")).toBe(false);
+    // The Home Screen manifest is public (the phone fetches it without a session); nothing near it is.
+    expect(isPublicPath("/manifest.webmanifest")).toBe(true);
+    expect(isPublicPath("/manifest.webmanifest/x")).toBe(false);
   });
 
   it("never redirects off-site after sign-in", () => {

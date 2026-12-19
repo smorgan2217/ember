@@ -4,36 +4,32 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useRouter } from "next/navigation";
 import { dayProgress } from "@/lib/day-data/build";
 import type { DayData, DayPart, TimeOfDay } from "@/lib/day-data/types";
-import { msUntilNextDay } from "@/lib/day";
-import {
-  addGratitude,
-  addSupplement,
-  carryToToday,
-  changeWater,
-  editGratitude,
-  getToday,
-  saveCheckin,
-  setSupplement,
-  setTopDone,
-  setTopText,
-  setWaterGoal,
-  swapTop,
-} from "@/app/(app)/day-actions";
+import { applyTap, cleanText, isValidTap, keepWaiting, MAX_AGE_MS, MAX_REFUSALS, newTapId, outboxKey, type Tap, type TapBody } from "@/lib/day-data/taps";
+import { dayKey, msUntilNextDay } from "@/lib/day";
+import { addSupplement, getToday, sendTap, setWaterGoal } from "@/app/(app)/day-actions";
 
 /**
  * Today's logged state, shared by the Today cards and the edge menu.
- * Taps show at once; the server saves them in order and the screen then settles on what was
- * saved. When the window comes back into view, it reloads, so taps from another device appear.
+ *
+ * Every tap shows at once and goes into an outbox kept in this browser's storage. The outbox is
+ * sent to the server one tap at a time, in order. If the connection drops, the taps wait on the
+ * device and are sent when it's back (on reconnecting, on returning to the window, every
+ * 20 seconds, or on the next open). Each tap carries its own ID, so a tap that is sent twice is
+ * only counted once. When the outbox is empty, the screen settles on what the server has.
+ * Lost connections never count against a tap; a tap the server keeps refusing is let go after a
+ * few tries, and one still waiting after 48 hours is let go (its day is long over).
  * In sample mode (the layout preview) nothing is saved.
  */
 
-type Result = Awaited<ReturnType<typeof getToday>>;
+type Result = Awaited<ReturnType<typeof getToday>> & { stale?: boolean; retry?: boolean };
 
 type DayState = {
   sample: boolean;
   data: DayData;
   error: string | null;
   clearError: () => void;
+  /** Taps waiting on this device for a connection. */
+  unsent: number;
   addWater: () => void;
   subWater: () => void;
   toggleSupp: (habitId: string) => void;
@@ -52,16 +48,60 @@ type DayState = {
 
 const Ctx = createContext<DayState | null>(null);
 const OFFLINE = "That didn't save. Check your connection and try again.";
+const NEW_DAY = "It's a new day. Ember needs a connection to start it; your taps will work once it's back.";
 
-export function DayProvider({ initial, sample = false, children }: { initial: DayData; sample?: boolean; children: ReactNode }) {
+/**
+ * The outbox lives in the browser's storage, shared by every tab, so two tabs never overwrite
+ * each other's waiting taps. Only one tab sends at a time (a browser lock), and each change
+ * reads, changes and writes the stored list. Without storage (private mode), it lives in memory.
+ */
+function useOutbox(key: string | null) {
+  const mem = useRef<Tap[]>([]);
+  const read = useCallback((): Tap[] => {
+    if (!key) return mem.current;
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? "[]");
+      return Array.isArray(v) ? v.filter(isValidTap) : [];
+    } catch {
+      return mem.current;
+    }
+  }, [key]);
+  const write = useCallback(
+    (list: Tap[]) => {
+      mem.current = list;
+      if (!key) return;
+      try {
+        if (list.length) localStorage.setItem(key, JSON.stringify(list));
+        else localStorage.removeItem(key);
+      } catch {
+        /* storage full or blocked: the in-memory list still sends while this page is open */
+      }
+    },
+    [key],
+  );
+  return { read, write };
+}
+
+/** Runs `fn` while holding the outbox lock, or skips if another tab is sending. */
+async function withLock(name: string, fn: () => Promise<void>) {
+  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (!locks) return fn();
+  await locks.request(name, { ifAvailable: true }, async (lock) => {
+    if (lock) await fn();
+  });
+}
+
+export function DayProvider({ initial, userId, sample = false, children }: { initial: DayData; userId?: string; sample?: boolean; children: ReactNode }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [unsent, setUnsent] = useState(0);
+  const [waiting, setWaiting] = useState(false); // a send failed; taps are waiting for a connection
   const router = useRouter();
-  const pending = useRef(0);
-  const chain = useRef<Promise<void>>(Promise.resolve());
-  const confirmed = useRef(initial); // the last day the server sent back
-  const failed = useRef(false); // a save failed since the queue was last empty
+  const sending = useRef(false);
   const shownDay = useRef(initial.day);
+  const refreshRef = useRef<(() => Promise<void>) | null>(null);
+  const key = !sample && userId ? outboxKey(userId) : null;
+  const box = useOutbox(key);
 
   /** Takes a day from the server. A new calendar day also refreshes the header. */
   const accept = useCallback(
@@ -75,125 +115,181 @@ export function DayProvider({ initial, sample = false, children }: { initial: Da
     [router],
   );
 
-  const settle = useCallback(
-    async (r: Result | null) => {
-      if (r?.day) confirmed.current = r.day;
-      if (!r || !r.ok) {
-        failed.current = true;
-        setError(r ? r.error : OFFLINE);
-      }
-      if (pending.current > 0) return;
-      // The queue is empty: show what the server has. After a failure with no day sent back,
-      // ask for it, and if that fails too, go back to the last confirmed day.
-      if (failed.current && !r?.day) {
-        try {
-          const fresh = await getToday();
-          if (fresh.day) confirmed.current = fresh.day;
-        } catch {
-          /* still offline */
+  /** Sends waiting taps in order, stopping at the first one that can't get through. */
+  const flush = useCallback(async () => {
+    if (sample || sending.current) return;
+    sending.current = true;
+    let latest: DayData | undefined;
+    try {
+      await withLock(key ?? "ember-outbox", async () => {
+        for (;;) {
+          const list = box.read();
+          setUnsent(list.length);
+          const tap = list[0];
+          if (!tap) break;
+          if (tap.at && Date.now() - tap.at > MAX_AGE_MS) {
+            box.write(list.slice(1));
+            continue;
+          }
+          let r: Result | null = null;
+          try {
+            r = (await sendTap(tap)) as Result;
+          } catch {
+            r = null; // no connection: keep it, and don't count it against the tap
+          }
+          if (!r) {
+            setWaiting(true);
+            break;
+          }
+          if (r.day) latest = r.day;
+          if (r.retry) {
+            const tries = (tap.tries ?? 0) + 1;
+            if (tries < MAX_REFUSALS) {
+              box.write(box.read().map((t) => (t.id === tap.id ? { ...t, tries } : t)));
+              setWaiting(true);
+              break; // try again later
+            }
+          }
+          box.write(box.read().filter((t) => t.id !== tap.id));
+          if (!r.ok) setError(r.error);
         }
+      });
+    } finally {
+      sending.current = false;
+    }
+    const left = box.read().length;
+    setUnsent(left);
+    if (!left) {
+      setWaiting(false);
+      if (latest) accept(latest);
+    }
+  }, [sample, key, box, accept]);
+
+  /** Shows a tap at once and puts it in the outbox. */
+  const tap = useCallback(
+    (t: TapBody) => {
+      setError(null);
+      if (!sample && dayKey() !== shownDay.current) {
+        // Midnight has passed on this device but Ember couldn't reach the server to start the new day.
+        setError(NEW_DAY);
+        void refreshRef.current?.();
+        return;
       }
-      failed.current = false;
-      if (pending.current === 0) accept(confirmed.current);
+      setData((d) => applyTap(d, t));
+      if (sample) return;
+      box.write([...box.read(), { ...t, id: newTapId(), day: shownDay.current, at: Date.now() } as Tap]);
+      setUnsent(box.read().length);
+      void flush();
     },
-    [accept],
+    [sample, box, flush],
   );
 
-  /** Shows a change at once, then saves it after any earlier taps. */
-  const run = useCallback(
-    (optimistic: (d: DayData) => DayData, save: () => Promise<Result>) => {
-      setError(null);
-      setData(optimistic);
-      if (sample) return;
-      pending.current++;
-      chain.current = chain.current.then(async () => {
-        let r: Result | null = null;
-        try {
-          r = await save();
-        } catch {
-          r = null;
-        }
-        pending.current--;
-        await settle(r);
-      });
-    },
-    [sample, settle],
-  );
+  // Taps left on this device from before (a reload, or the app closed while offline) are shown
+  // and sent first. Taps from a day that has ended can't be added any more.
+  useEffect(() => {
+    if (!key) return;
+    const timer = setTimeout(() => {
+      let stored: unknown[] = [];
+      try {
+        stored = JSON.parse(localStorage.getItem(key) ?? "[]");
+      } catch {
+        stored = [];
+      }
+      if (!Array.isArray(stored) || !stored.length) return;
+      const { keep, dropped } = keepWaiting(stored, shownDay.current, Date.now());
+      box.write(keep);
+      if (dropped) setError(dropped === 1 ? "A tap from an earlier day couldn't be added." : `${dropped} taps from an earlier day couldn't be added.`);
+      if (keep.length) {
+        setData((d) => keep.reduce(applyTap, d));
+        setUnsent(keep.length);
+        void flush();
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [key, box, flush]);
+
+  // Another tab changed the outbox: keep the count in step.
+  useEffect(() => {
+    if (!key) return;
+    const onStorage = (e: StorageEvent) => e.key === key && setUnsent(box.read().length);
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [key, box]);
 
   // When the server sends a newer day (after a Settings change, or a new day), take it,
-  // unless taps are still being saved.
+  // with any waiting taps still shown on top.
   const initialKey = JSON.stringify(initial);
   const lastInitial = useRef(initialKey);
   useEffect(() => {
     if (initialKey === lastInitial.current) return;
     lastInitial.current = initialKey;
-    confirmed.current = initial;
     shownDay.current = initial.day;
-    if (pending.current === 0) setData(initial);
-  }, [initialKey, initial]);
+    setData(box.read().filter((t) => t.day === initial.day).reduce(applyTap, initial));
+  }, [initialKey, initial, box]);
 
-  // At midnight Mountain Time, move to the new day (and close yesterday for streaks).
+  /** Reloads the day from the server, after sending anything waiting. */
+  const refresh = useCallback(async () => {
+    if (sample) return;
+    await flush();
+    if (box.read().length || sending.current) return;
+    try {
+      const r = await getToday();
+      if (r.day && !box.read().length) accept(r.day);
+    } catch {
+      /* offline: keep what is shown */
+    }
+  }, [sample, flush, accept, box]);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
+
+  // Back online, back to the window, or every 20 seconds while taps are waiting: try again.
+  useEffect(() => {
+    if (sample) return;
+    const onVisible = () => document.visibilityState === "visible" && void refresh();
+    const onOnline = () => void refresh();
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => box.read().length && void flush(), 20_000);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+  }, [sample, refresh, flush, box]);
+
+  // At midnight Mountain Time, move to the new day (and close yesterday for streaks). If the
+  // server isn't on the new day yet (a fast device clock, or offline), try again every 30 seconds.
   useEffect(() => {
     if (sample) return;
     let timer: ReturnType<typeof setTimeout>;
-    const retry = async () => {
-      try {
-        const r = await getToday();
-        if (r.day && pending.current === 0) {
-          const moved = r.day.day !== shownDay.current;
-          confirmed.current = r.day;
-          accept(r.day);
-          if (moved) return arm();
-        }
-      } catch {
-        /* still offline */
-      }
-      timer = setTimeout(retry, 30_000);
+    const check = async () => {
+      const before = shownDay.current;
+      await refresh();
+      if (shownDay.current !== before) arm();
+      else timer = setTimeout(check, 30_000);
     };
     const arm = () => {
-      timer = setTimeout(async () => {
-        let moved = false;
-        try {
-          const r = await getToday();
-          if (r.day && pending.current === 0) {
-            moved = r.day.day !== shownDay.current;
-            confirmed.current = r.day;
-            accept(r.day);
-          }
-        } catch {
-          /* offline */
-        }
-        // If the server isn't on the new day yet (a fast device clock, or offline), try again soon.
-        if (moved) arm();
-        else timer = setTimeout(retry, 30_000);
-      }, msUntilNextDay() + 2000);
+      timer = setTimeout(check, msUntilNextDay() + 2000);
     };
     arm();
     return () => clearTimeout(timer);
-  }, [sample, accept]);
+  }, [sample, refresh]);
 
-  // Pick up changes made on another device when this window comes back.
-  useEffect(() => {
-    if (sample) return;
-    const refresh = async () => {
-      if (document.visibilityState !== "visible" || pending.current > 0) return;
-      try {
-        const r = await getToday();
-        if (r.ok && pending.current === 0) {
-          confirmed.current = r.day;
-          accept(r.day);
-        }
-      } catch {
-        /* offline: keep what is shown */
-      }
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [sample, accept]);
+  /** For the setup steps, which save directly rather than through the outbox. */
+  const direct = useCallback(
+    async (save: () => Promise<Result>) => {
+      if (box.read().length) await flush();
+      const r = await save().catch(() => null);
+      if (!r) setError(OFFLINE);
+      else if (!r.ok) setError(r.error);
+      if (r?.day && !box.read().length) accept(r.day);
+      return Boolean(r?.ok);
+    },
+    [flush, accept, box],
+  );
 
   const { done, total } = dayProgress(data);
 
@@ -202,117 +298,55 @@ export function DayProvider({ initial, sample = false, children }: { initial: Da
     data,
     error,
     clearError: () => setError(null),
-    addWater: () =>
-      data.water &&
-      run(
-        (d) => (d.water ? { ...d, water: { ...d.water, count: d.water.count + 1 } } : d),
-        () => changeWater(1),
-      ),
-    subWater: () =>
-      data.water &&
-      data.water.count > 0 &&
-      run(
-        (d) => (d.water ? { ...d, water: { ...d.water, count: Math.max(0, d.water.count - 1) } } : d),
-        () => changeWater(-1),
-      ),
+    unsent: waiting ? unsent : 0,
+    addWater: () => data.water && tap({ kind: "water", delta: 1 }),
+    subWater: () => data.water && data.water.count > 0 && tap({ kind: "water", delta: -1 }),
     toggleSupp: (habitId) => {
       const s = data.supplements.find((x) => x.habitId === habitId);
-      if (!s) return;
-      run(
-        (d) => ({ ...d, supplements: d.supplements.map((x) => (x.habitId === habitId ? { ...x, taken: !s.taken } : x)) }),
-        () => setSupplement(habitId, !s.taken),
-      );
+      if (s) tap({ kind: "supplement", habitId, taken: !s.taken });
     },
     toggleTop: (position) => {
       const t = data.top3.find((x) => x.position === position);
-      if (!t || !t.text.trim()) return;
-      run(
-        (d) => ({ ...d, top3: d.top3.map((x) => (x.position === position ? { ...x, done: !t.done } : x)) }),
-        () => setTopDone(position, !t.done),
-      );
+      if (t && t.text.trim()) tap({ kind: "topDone", position, done: !t.done });
     },
     setTop: (position, text) => {
       const t = data.top3.find((x) => x.position === position);
-      if (!t || t.text === text.trim()) return;
-      run(
-        (d) => ({ ...d, top3: d.top3.map((x) => (x.position === position ? { ...x, text: text.trim(), done: text.trim() ? x.done : false } : x)) }),
-        () => (text.trim() ? setTopText(position, text) : setTopText(position, "").then(() => setTopDone(position, false))),
-      );
+      const clean = cleanText(text);
+      if (!t || t.text === clean) return;
+      tap({ kind: "topText", position, text: clean });
+      if (!clean && t.done) tap({ kind: "topDone", position, done: false });
     },
     setupWater: async (target) => {
       if (sample) {
         setData((d) => ({ ...d, water: { habitId: "sample-water", name: "Water", target, count: d.water?.count ?? 0 } }));
         return true;
       }
-      const r = await setWaterGoal(target).catch(() => null);
-      await settle(r);
-      return Boolean(r?.ok);
+      return direct(() => setWaterGoal(target));
     },
     addSupp: async (name, time) => {
       if (sample) {
         setData((d) => ({ ...d, supplements: [...d.supplements, { habitId: `sample-${name}`, name, timeOfDay: time, taken: false }] }));
         return true;
       }
-      const r = await addSupplement(name, time).catch(() => null);
-      await settle(r);
-      return Boolean(r?.ok);
+      return direct(() => addSupplement(name, time));
     },
-    checkin: (part, mood, note) =>
-      run(
-        (d) => ({ ...d, checkins: [...d.checkins.filter((c) => c.part !== part), { part, mood, note }] }),
-        () => saveCheckin(part, mood, note),
-      ),
+    checkin: (part, mood, note) => tap({ kind: "checkin", part, mood, note: cleanText(note, 280) }),
     addGrat: (text) => {
-      const t = text.trim();
-      if (!t) return;
-      run(
-        (d) => {
-          const used = new Set(d.gratitude.entries.map((e) => e.position));
-          const position = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((p) => !used.has(p)) ?? 10;
-          return { ...d, gratitude: { target: d.gratitude.target ?? 3, entries: [...d.gratitude.entries, { position, text: t }] } };
-        },
-        () => addGratitude(t),
-      );
+      const t = cleanText(text);
+      if (t) tap({ kind: "gratAdd", text: t });
     },
-    editGrat: (position, text) =>
-      run(
-        (d) => ({
-          ...d,
-          gratitude: {
-            ...d.gratitude,
-            entries: text.trim() ? d.gratitude.entries.map((e) => (e.position === position ? { ...e, text: text.trim() } : e)) : d.gratitude.entries.filter((e) => e.position !== position),
-          },
-        }),
-        () => editGratitude(position, text),
-      ),
+    editGrat: (position, text) => tap({ kind: "gratEdit", position, text: cleanText(text) }),
     moveTop: (from, to) => {
       if (from === to) return;
-      run(
-        (d) => {
-          const A = d.top3.find((t) => t.position === from)!;
-          const B = d.top3.find((t) => t.position === to)!;
-          return {
-            ...d,
-            top3: d.top3.map((t) => (t.position === from ? { ...B, position: from } : t.position === to ? { ...A, position: to } : t)),
-          };
-        },
-        () => swapTop(from, to),
-      );
+      const A = data.top3.find((t) => t.position === from);
+      if (A) tap({ kind: "swap", a: from, b: to, expected: A.text });
     },
     carry: (text) => {
-      const free = data.top3.find((t) => !t.text.trim());
-      if (!free) {
+      if (!data.top3.some((t) => !t.text.trim())) {
         setError("Today's top three is full. Clear one first.");
         return;
       }
-      run(
-        (d) => ({
-          ...d,
-          carryOver: d.carryOver.filter((c) => c !== text),
-          top3: d.top3.map((t) => (t.position === free.position ? { ...t, text, done: false } : t)),
-        }),
-        () => carryToToday(text),
-      );
+      tap({ kind: "carry", text });
     },
     done,
     total,

@@ -13,10 +13,26 @@ import type { ThemeId } from "@/lib/theme";
  * The signed-in frame. Desktop and tablet: no header, just the edge menu on the right.
  * Phone: a slim header with a settings gear, and the bottom tab bar.
  */
-export function AppShell({ title, theme, isAdmin, day, sample, children }: { title: string; theme: ThemeId; isAdmin: boolean; day: DayData; sample?: boolean; children: ReactNode }) {
+export function AppShell({
+  title,
+  theme,
+  isAdmin,
+  day,
+  userId,
+  sample,
+  children,
+}: {
+  title: string;
+  theme: ThemeId;
+  isAdmin: boolean;
+  day: DayData;
+  userId?: string;
+  sample?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <DayProvider initial={day} sample={sample}>
-      <div className="mx-auto max-w-[1400px] sm:max-w-none px-4 pt-4 pb-24 sm:pt-5 sm:pb-5 sm:pl-6 sm:pr-[30px] flex flex-col gap-3">
+    <DayProvider initial={day} userId={userId} sample={sample}>
+      <div className="mx-auto max-w-[1400px] sm:max-w-none px-4 pt-[max(16px,env(safe-area-inset-top))] pb-24 sm:pt-[max(20px,env(safe-area-inset-top))] sm:pb-[max(20px,env(safe-area-inset-bottom))] sm:pl-6 sm:pr-[30px] flex flex-col gap-3">
         <header className="sm:hidden flex items-center justify-between gap-3 min-h-10">
           <span className="flex items-center gap-2.5">
             <EmberMark size={30} />

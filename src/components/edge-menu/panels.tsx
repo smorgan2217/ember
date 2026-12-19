@@ -9,6 +9,7 @@ import { useDay } from "@/components/today/day-state";
 import { TIME_LABEL } from "@/lib/day-data/types";
 import { WaterGlass } from "@/components/today/water-glass";
 import { ThemePicker } from "@/app/(app)/settings/theme-picker";
+import { SignOutButton } from "@/components/sign-out-button";
 import type { ThemeId } from "@/lib/theme";
 
 function Head({ title, color, onClose, sample = true }: { title: string; color: string; onClose: () => void; sample?: boolean }) {
@@ -220,11 +221,9 @@ export function SettingsPanel({ onClose, theme, version, isAdmin }: { onClose: (
           All settings →
         </Link>
       </div>
-      <form action="/auth/sign-out" method="post" className="mt-auto">
-        <button type="submit" className="text-sm text-sub underline underline-offset-4 min-h-11">
-          Sign out
-        </button>
-      </form>
+      <div className="mt-auto">
+        <SignOutButton className="text-sm text-sub underline underline-offset-4 min-h-11" />
+      </div>
     </Body>
   );
 }

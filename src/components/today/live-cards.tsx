@@ -362,7 +362,14 @@ function AddSupplement({ onAdd, onDone }: { onAdd: (name: string, time: TimeOfDa
 
 /** A short message at the bottom when a save fails. */
 export function SaveError() {
-  const { error, clearError } = useDay();
+  const { error, clearError, unsent } = useDay();
+  if (!error && unsent > 0) {
+    return (
+      <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-24 sm:bottom-6 z-50 rounded-2xl bg-[var(--rail)] text-[#f5f5f7] px-4 py-3 text-sm shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]">
+        {unsent === 1 ? "1 tap" : `${unsent} taps`} saved on this device. Sending when the connection is back.
+      </div>
+    );
+  }
   if (!error) return null;
   return (
     <div role="alert" className="fixed left-1/2 -translate-x-1/2 bottom-24 sm:bottom-6 z-50 flex items-center gap-3 rounded-2xl bg-[var(--rail)] text-[#f5f5f7] px-4 py-3 text-sm shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]">
