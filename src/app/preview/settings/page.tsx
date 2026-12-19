@@ -20,6 +20,8 @@ export default function PreviewSettings() {
               { habitId: "b", name: "Omega-3", timeOfDay: "morning" },
               { habitId: "c", name: "Magnesium", timeOfDay: "evening" },
             ],
+            gratitudeTarget: 3,
+            streaks: ["water", "checkin", "gratitude"],
           }}
         />
       </section>

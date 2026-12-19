@@ -3,8 +3,22 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { dayProgress } from "@/lib/day-data/build";
-import type { DayData, TimeOfDay } from "@/lib/day-data/types";
-import { addSupplement, changeWater, getToday, setSupplement, setTopDone, setTopText, setWaterGoal } from "@/app/(app)/day-actions";
+import type { DayData, DayPart, TimeOfDay } from "@/lib/day-data/types";
+import { msUntilNextDay } from "@/lib/day";
+import {
+  addGratitude,
+  addSupplement,
+  carryToToday,
+  changeWater,
+  editGratitude,
+  getToday,
+  saveCheckin,
+  setSupplement,
+  setTopDone,
+  setTopText,
+  setWaterGoal,
+  swapTop,
+} from "@/app/(app)/day-actions";
 
 /**
  * Today's logged state, shared by the Today cards and the edge menu.
@@ -27,8 +41,11 @@ type DayState = {
   setTop: (position: 1 | 2 | 3, text: string) => void;
   setupWater: (target: number) => Promise<boolean>;
   addSupp: (name: string, time: TimeOfDay) => Promise<boolean>;
-  mood: number | null; // check-in stays sample until Sprint 1.4
-  setMood: (m: number) => void;
+  checkin: (part: DayPart, mood: number, note: string) => void;
+  addGrat: (text: string) => void;
+  editGrat: (position: number, text: string) => void;
+  moveTop: (from: 1 | 2 | 3, to: 1 | 2 | 3) => void;
+  carry: (text: string) => void;
   done: number;
   total: number;
 };
@@ -39,7 +56,6 @@ const OFFLINE = "That didn't save. Check your connection and try again.";
 export function DayProvider({ initial, sample = false, children }: { initial: DayData; sample?: boolean; children: ReactNode }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [mood, setMood] = useState<number | null>(3);
   const router = useRouter();
   const pending = useRef(0);
   const chain = useRef<Promise<void>>(Promise.resolve());
@@ -115,6 +131,46 @@ export function DayProvider({ initial, sample = false, children }: { initial: Da
     shownDay.current = initial.day;
     if (pending.current === 0) setData(initial);
   }, [initialKey, initial]);
+
+  // At midnight Mountain Time, move to the new day (and close yesterday for streaks).
+  useEffect(() => {
+    if (sample) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const retry = async () => {
+      try {
+        const r = await getToday();
+        if (r.day && pending.current === 0) {
+          const moved = r.day.day !== shownDay.current;
+          confirmed.current = r.day;
+          accept(r.day);
+          if (moved) return arm();
+        }
+      } catch {
+        /* still offline */
+      }
+      timer = setTimeout(retry, 30_000);
+    };
+    const arm = () => {
+      timer = setTimeout(async () => {
+        let moved = false;
+        try {
+          const r = await getToday();
+          if (r.day && pending.current === 0) {
+            moved = r.day.day !== shownDay.current;
+            confirmed.current = r.day;
+            accept(r.day);
+          }
+        } catch {
+          /* offline */
+        }
+        // If the server isn't on the new day yet (a fast device clock, or offline), try again soon.
+        if (moved) arm();
+        else timer = setTimeout(retry, 30_000);
+      }, msUntilNextDay() + 2000);
+    };
+    arm();
+    return () => clearTimeout(timer);
+  }, [sample, accept]);
 
   // Pick up changes made on another device when this window comes back.
   useEffect(() => {
@@ -201,8 +257,63 @@ export function DayProvider({ initial, sample = false, children }: { initial: Da
       await settle(r);
       return Boolean(r?.ok);
     },
-    mood,
-    setMood,
+    checkin: (part, mood, note) =>
+      run(
+        (d) => ({ ...d, checkins: [...d.checkins.filter((c) => c.part !== part), { part, mood, note }] }),
+        () => saveCheckin(part, mood, note),
+      ),
+    addGrat: (text) => {
+      const t = text.trim();
+      if (!t) return;
+      run(
+        (d) => {
+          const used = new Set(d.gratitude.entries.map((e) => e.position));
+          const position = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((p) => !used.has(p)) ?? 10;
+          return { ...d, gratitude: { target: d.gratitude.target ?? 3, entries: [...d.gratitude.entries, { position, text: t }] } };
+        },
+        () => addGratitude(t),
+      );
+    },
+    editGrat: (position, text) =>
+      run(
+        (d) => ({
+          ...d,
+          gratitude: {
+            ...d.gratitude,
+            entries: text.trim() ? d.gratitude.entries.map((e) => (e.position === position ? { ...e, text: text.trim() } : e)) : d.gratitude.entries.filter((e) => e.position !== position),
+          },
+        }),
+        () => editGratitude(position, text),
+      ),
+    moveTop: (from, to) => {
+      if (from === to) return;
+      run(
+        (d) => {
+          const A = d.top3.find((t) => t.position === from)!;
+          const B = d.top3.find((t) => t.position === to)!;
+          return {
+            ...d,
+            top3: d.top3.map((t) => (t.position === from ? { ...B, position: from } : t.position === to ? { ...A, position: to } : t)),
+          };
+        },
+        () => swapTop(from, to),
+      );
+    },
+    carry: (text) => {
+      const free = data.top3.find((t) => !t.text.trim());
+      if (!free) {
+        setError("Today's top three is full. Clear one first.");
+        return;
+      }
+      run(
+        (d) => ({
+          ...d,
+          carryOver: d.carryOver.filter((c) => c !== text),
+          top3: d.top3.map((t) => (t.position === free.position ? { ...t, text, done: false } : t)),
+        }),
+        () => carryToToday(text),
+      );
+    },
     done,
     total,
   };

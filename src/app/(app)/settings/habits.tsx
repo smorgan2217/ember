@@ -1,12 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { addSupplement, moveSupplement, renameHabit, retireSupplement, setSupplementTime, setWaterGoal } from "../day-actions";
-import { TIME_LABEL, type TimeOfDay } from "@/lib/day-data/types";
+import { addSupplement, moveSupplement, renameHabit, retireSupplement, setGratitudeGoal, setStreaks, setSupplementTime, setWaterGoal } from "../day-actions";
+import { DEFAULT_STREAKS, STREAK_KEYS, STREAK_LABEL, TIME_LABEL, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 
 export type HabitSettingsData = {
   water: { habitId: string; name: string; history: { target: number; from: string }[] } | null;
   supplements: { habitId: string; name: string; timeOfDay: TimeOfDay | null }[];
+  gratitudeTarget: number | null;
+  streaks: StreakKey[];
 };
 
 const fmt = (day: string) =>
@@ -38,6 +40,8 @@ export function HabitSettings({ data, preview = false }: { data: HabitSettingsDa
         ))}
         <NewSupplement act={act} />
       </div>
+      <GratitudeGoal current={data.gratitudeTarget} act={act} />
+      <StreakChoice current={data.streaks} act={act} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -250,6 +254,62 @@ function NewSupplement({ act }: { act: Act }) {
       <button type="button" onClick={submit} disabled={!name.trim()} className="btn-quiet">
         Add
       </button>
+    </div>
+  );
+}
+
+function GratitudeGoal({ current, act }: { current: number | null; act: Act }) {
+  const value = current ?? 3;
+  return (
+    <div className="border-t border-line pt-4 flex items-center justify-between gap-3 min-h-11">
+      <div>
+        <div className="text-sm text-sub">Gratitude</div>
+        <div className="text-[15px] font-semibold">
+          {value} {value === 1 ? "entry" : "entries"} a day{current === null ? " (starting goal)" : ""}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label="Fewer entries" disabled={value <= 1} onClick={() => act(() => setGratitudeGoal(value - 1))} className="w-11 h-11 rounded-full border border-line text-xl disabled:opacity-30">
+          −
+        </button>
+        <button type="button" aria-label="More entries" disabled={value >= 10} onClick={() => act(() => setGratitudeGoal(value + 1))} className="w-11 h-11 rounded-full border border-line text-xl disabled:opacity-30">
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StreakChoice({ current, act }: { current: StreakKey[]; act: Act }) {
+  const [chosen, setChosen] = useState<StreakKey[]>(current.length === 3 ? current : DEFAULT_STREAKS);
+  const toggle = (k: StreakKey) => {
+    const next = chosen.includes(k) ? chosen.filter((c) => c !== k) : chosen.length < 3 ? [...chosen, k] : [...chosen.slice(1), k];
+    setChosen(next);
+    if (next.length === 3) act(() => setStreaks(next));
+  };
+  return (
+    <div className="border-t border-line pt-4 flex flex-col gap-2">
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm text-sub">Streaks on Today</span>
+        <span className="text-xs text-sub">{chosen.length === 3 ? "Pick three" : `Pick ${3 - chosen.length} more to save`}</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {STREAK_KEYS.map((k) => {
+          const on = chosen.includes(k);
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(k)}
+              className={`min-h-10 px-3.5 rounded-full border text-sm font-semibold ${on ? "bg-accent-soft text-accent border-accent-line" : "border-line"}`}
+            >
+              {on ? "✓ " : ""}
+              {STREAK_LABEL[k]}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -53,3 +53,23 @@ export function todayHeader(firstName: string | null, at: Date = new Date()) {
     greeting: greeting(firstName, at),
   };
 }
+
+/** Part of the day in Mountain Time: morning before noon, afternoon before 5 p.m., then evening. */
+export function dayPart(at: Date = new Date(), timeZone: string = APP_TIME_ZONE): "morning" | "afternoon" | "evening" {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(at));
+  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+}
+
+/** Milliseconds until the next midnight in Mountain Time (daylight saving handled). */
+export function msUntilNextDay(at: Date = new Date(), timeZone: string = APP_TIME_ZONE): number {
+  const today = dayKey(at, timeZone);
+  // Narrow down (to within a second) the first moment that falls on a new day.
+  let lo = at.getTime();
+  let hi = lo + 26 * 3600_000;
+  while (hi - lo > 1000) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (dayKey(new Date(mid), timeZone) === today) lo = mid;
+    else hi = mid;
+  }
+  return hi - at.getTime();
+}

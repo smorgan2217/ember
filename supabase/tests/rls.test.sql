@@ -322,4 +322,91 @@ begin
 end $$;
 reset role;
 
-select 'All 33 database checks passed' as result;
+-- Reflection tables (migration 0004).
+insert into public.day_summaries (user_id, day, key, value, target, met)
+  values (current_setting('test.admin_id')::uuid, public.app_today() - 1, 'water', 8, 8, true);
+insert into public.checkins (user_id, day, part, mood)
+  values (current_setting('test.admin_id')::uuid, public.app_today() - 1, 'evening', 4);
+
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+
+  -- 34. Today's check-in and gratitude can be saved; a fourth top-three item can't.
+  insert into public.checkins (day, part, mood, note) values (public.app_today(), 'morning', 3, 'ok');
+  update public.checkins set mood = 5 where day = public.app_today() and part = 'morning';
+  insert into public.daily_items (day, list, position, text) values (public.app_today(), 'gratitude', 5, 'Sunshine');
+  begin
+    insert into public.daily_items (day, list, position, text) values (public.app_today(), 'top3', 4, 'Too many');
+    raise exception 'FAIL 34: a fourth top-three item was allowed';
+  exception when check_violation then null;
+  end;
+
+  -- 34b. Swapping two top-three slots moves text and tick together, in one step.
+  insert into public.daily_items (day, position, text, done_at) values (public.app_today(), 3, 'Third', now());
+  perform public.swap_top3(1::smallint, 3::smallint);
+  select count(*) into n from public.daily_items where day = public.app_today() and list = 'top3'
+    and ((position = 1 and text = 'Third' and done_at is not null) or (position = 3 and text = 'Plan the week' and done_at is null));
+  if n <> 2 then raise exception 'FAIL 34b: swap did not move both items'; end if;
+
+  -- 35. A past check-in can't be changed or added.
+  begin
+    update public.checkins set mood = 1 where day < public.app_today();
+    raise exception 'FAIL 35: a past check-in was changed';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.checkins (day, part, mood) values (public.app_today() - 3, 'evening', 2);
+    raise exception 'FAIL 35b: a past check-in was added';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 36. Day summaries can be read but never written by a signed-in person.
+  select count(*) into n from public.day_summaries;
+  if n <> 1 then raise exception 'FAIL 36: own summary should be readable'; end if;
+  begin
+    insert into public.day_summaries (user_id, day, key, met) values (current_setting('test.admin_id')::uuid, public.app_today() - 2, 'water', true);
+    raise exception 'FAIL 36b: a summary was written';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.day_summaries set met = false;
+    raise exception 'FAIL 36c: a summary was changed';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 37. Settings take effect from today on.
+  insert into public.settings (key, value, effective_from) values ('streaks', '["water","checkin","gratitude"]', public.app_today());
+  begin
+    insert into public.settings (key, value, effective_from) values ('streaks', '["water"]', public.app_today() - 1);
+    raise exception 'FAIL 37: a setting was backdated';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+
+do $$
+declare n int;
+begin
+  -- 38. The friend sees none of the admin's check-ins, summaries or settings.
+  perform set_config('request.jwt.claim.sub', current_setting('test.friend_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  select (select count(*) from public.checkins) + (select count(*) from public.day_summaries) + (select count(*) from public.settings) into n;
+  if n <> 0 then raise exception 'FAIL 38: friend sees someone else''s reflection data'; end if;
+end $$;
+reset role;
+
+-- 39. Removing an account removes all of its data (the admin removes the friend).
+do $$
+declare n int; f uuid := current_setting('test.friend_id')::uuid;
+begin
+  delete from auth.users where id = f;
+  select (select count(*) from public.profiles where user_id = f) + (select count(*) from public.habits where user_id = f)
+       + (select count(*) from public.daily_items where user_id = f) + (select count(*) from public.checkins where user_id = f)
+       + (select count(*) from public.settings where user_id = f) + (select count(*) from public.day_summaries where user_id = f) into n;
+  if n <> 0 then raise exception 'FAIL 39: removed account left data behind'; end if;
+end $$;
+
+select 'All 39 database checks passed' as result;

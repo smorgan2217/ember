@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 /** Shared card frame. `tone` picks the border and background treatment from the design. */
 export function Card({
@@ -6,7 +6,9 @@ export function Card({
   className = "",
   tone = "plain",
   label,
+  ref,
 }: {
+  ref?: Ref<HTMLElement>;
   children: ReactNode;
   className?: string;
   tone?: "plain" | "accent" | "amber" | "solid";
@@ -19,7 +21,7 @@ export function Card({
     solid: "rounded-[22px] text-[#1a0b06] bg-[linear-gradient(140deg,#ff8a4d_0%,#f0562c_100%)] shadow-[0_18px_60px_-22px_var(--glow-lg)]",
   };
   return (
-    <section aria-label={label} className={`${tones[tone]} px-[18px] py-3 flex flex-col gap-2.5 min-w-0 ${className}`}>
+    <section ref={ref} aria-label={label} className={`${tones[tone]} px-[18px] py-3 flex flex-col gap-2.5 min-w-0 ${className}`}>
       {children}
     </section>
   );

@@ -2,6 +2,15 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.1.8 — 2026-12-19
+
+- Check-in is real: pick how your morning, afternoon or evening is going, and add a few words if you like.
+- Grateful for is real: type and press Return. Tap an entry to change it, or clear it to remove it. Set how many a day in Settings > Habits.
+- Streaks and This week now come from your own days. Pick which three streaks show in Settings > Habits.
+- Ember rolls over at midnight Mountain Time on its own, and counts each finished day against the goals you had that day.
+- Top 3: drag to reorder (or Option and the arrow keys), and yesterday's unfinished items appear under "From yesterday" to move to today.
+- Settings > Invites: remove someone's account (you type their email to confirm).
+
 ## 0.1.7 — 2026-12-19
 
 - Water, supplements and your top three are now real and saved. They show on your phone and laptop, and a reload keeps them.

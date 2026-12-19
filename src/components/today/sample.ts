@@ -83,5 +83,22 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
       taken: s.taken,
     })),
     top3: SAMPLE.top3.map((t, i) => ({ position: (i + 1) as 1 | 2 | 3, text: t.text, done: t.done })),
+    gratitude: { target: 3, entries: [{ position: 1, text: SAMPLE.gratitude }] },
+    checkins: [{ part: "morning", mood: 4, note: "" }],
+    carryOver: ["Book the dentist"],
+    streaks: [
+      { key: "water", current: 12, best: 15 },
+      { key: "checkin", current: 5, best: 9 },
+      { key: "gratitude", current: 21, best: 21 },
+    ],
+    week: (
+      [
+        ["water", ["met", "met", "part", "met", "part", null, null]],
+        ["supplements", ["met", "part", "met", "met", "met", null, null]],
+        ["gratitude", ["met", "met", "met", "met", "met", null, null]],
+        ["checkin", ["met", "missed", "met", "met", "met", null, null]],
+      ] as const
+    ).map(([key, days]) => ({ key, days: [...days] })),
+    weekToday: 4,
   };
 }

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Card, CardHead } from "./parts";
+import { Card, CardHead, SampleTag } from "./parts";
 import { useDay } from "./day-state";
 import { WaterGlass } from "./water-glass";
-import { TIME_LABEL, type TimeOfDay } from "@/lib/day-data/types";
+import { MOODS, STREAK_LABEL, TIME_LABEL, type DayPart, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
+import { dayPart } from "@/lib/day";
 
 /** Cards with real, saved data (Sprint 1.3): Top 3, Water and Supplements. Edits open in place. */
 
@@ -19,27 +20,93 @@ function LoadFailed({ label }: { label: string }) {
 }
 
 export function TopThree() {
-  const { data, toggleTop, setTop, sample } = useDay();
+  const { data, toggleTop, setTop, moveTop, carry, sample } = useDay();
+  const [dragFrom, setDragFrom] = useState<1 | 2 | 3 | null>(null);
+  const [editingRow, setEditingRow] = useState<number | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const card = useRef<HTMLElement>(null);
   if (data.loadFailed) return <LoadFailed label="Top 3" />;
+  const move = (from: 1 | 2 | 3, to: number) => {
+    if (to < 1 || to > 3) return;
+    moveTop(from, to as 1 | 2 | 3);
+    const text = data.top3.find((t) => t.position === from)?.text ?? "";
+    setAnnounce(`Moved "${text}" to ${to}.`);
+    // Keep focus on the item that moved.
+    requestAnimationFrame(() => card.current?.querySelector<HTMLElement>(`[data-top-text="${to}"]`)?.focus());
+  };
   const filled = data.top3.filter((t) => t.text.trim());
   return (
-    <Card label="Top three">
+    <Card label="Top three" ref={card}>
+      <span className="sr-only" aria-live="polite">
+        {announce}
+      </span>
       <CardHead title="Top 3" sample={sample} right={<span className="num">{filled.filter((t) => t.done).length}/{filled.length || 3}</span>} />
       {data.top3.map((t) => (
-        <TopRow key={t.position} position={t.position} text={t.text} done={t.done} onToggle={() => toggleTop(t.position)} onSave={(v) => setTop(t.position, v)} />
+        <div
+          key={t.position}
+          draggable={Boolean(t.text.trim()) && editingRow !== t.position}
+          onDragStart={(e) => {
+            setDragFrom(t.position);
+            e.dataTransfer.effectAllowed = "move";
+          }}
+          onDragOver={(e) => dragFrom && e.preventDefault()}
+          onDrop={() => {
+            if (dragFrom) moveTop(dragFrom, t.position);
+            setDragFrom(null);
+          }}
+          onDragEnd={() => setDragFrom(null)}
+          className={`rounded-lg transition-opacity ${dragFrom === t.position ? "opacity-40" : ""}`}
+        >
+          <TopRow
+            position={t.position}
+            text={t.text}
+            done={t.done}
+            onToggle={() => toggleTop(t.position)}
+            onSave={(v) => setTop(t.position, v)}
+            onMove={(dir) => move(t.position, t.position + dir)}
+            onEditing={(on) => setEditingRow(on ? t.position : null)}
+          />
+        </div>
       ))}
+      {data.carryOver.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-sub">
+          <span>From yesterday:</span>
+          {data.carryOver.map((c) => (
+            <button key={c} type="button" onClick={() => carry(c)} className="min-h-7 px-2.5 rounded-full border border-line text-text hover:border-accent-line" title="Move to today">
+              + {c}
+            </button>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }
 
-function TopRow({ position, text, done, onToggle, onSave }: { position: 1 | 2 | 3; text: string; done: boolean; onToggle: () => void; onSave: (v: string) => void }) {
+function TopRow({
+  position,
+  text,
+  done,
+  onToggle,
+  onSave,
+  onMove,
+  onEditing,
+}: {
+  position: 1 | 2 | 3;
+  text: string;
+  done: boolean;
+  onToggle: () => void;
+  onSave: (v: string) => void;
+  onMove: (dir: -1 | 1) => void;
+  onEditing: (on: boolean) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
   useEffect(() => {
     if (editing) input.current?.focus();
-  }, [editing]);
+    onEditing(editing);
+  }, [editing, onEditing]);
   const empty = !text.trim();
   const save = () => {
     if (cancelled.current) return; // Escape was pressed; the blur that follows must not save
@@ -49,7 +116,7 @@ function TopRow({ position, text, done, onToggle, onSave }: { position: 1 | 2 | 
   };
 
   return (
-    <div className="flex items-center gap-3 text-sm min-h-8">
+    <div className="group flex items-center gap-3 text-sm min-h-8">
       <input
         type="checkbox"
         checked={done}
@@ -85,10 +152,28 @@ function TopRow({ position, text, done, onToggle, onSave }: { position: 1 | 2 | 
             setDraft(text);
             setEditing(true);
           }}
-          className={`flex-1 min-w-0 text-left truncate rounded-lg -mx-1 px-1 py-1 hover:bg-white/5 ${empty ? "text-sub/70 italic" : done ? "text-sub line-through" : ""}`}
+          onKeyDown={(e) => {
+            // Alt (Option) with an arrow moves the item up or down.
+            if (!e.altKey || empty) return;
+            if (e.key === "ArrowUp") onMove(-1);
+            if (e.key === "ArrowDown") onMove(1);
+          }}
+          data-top-text={position}
+          title={empty ? undefined : "Tap to edit · drag to reorder"}
+          className={`flex-1 min-w-0 text-left truncate rounded-lg -mx-1 px-1 py-1 hover:bg-white/5 ${empty ? "text-sub/70 italic" : done ? "text-sub line-through" : "cursor-grab"}`}
         >
           {empty ? "Add a priority…" : text}
         </button>
+      )}
+      {!editing && !empty && (
+        <span className="flex shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+          <button type="button" aria-label={`Move "${text}" up`} disabled={position === 1} onClick={() => onMove(-1)} className="w-7 h-8 text-sub disabled:opacity-20">
+            ↑
+          </button>
+          <button type="button" aria-label={`Move "${text}" down`} disabled={position === 3} onClick={() => onMove(1)} className="w-7 h-8 text-sub disabled:opacity-20">
+            ↓
+          </button>
+        </span>
       )}
     </div>
   );
@@ -286,5 +371,245 @@ export function SaveError() {
         OK
       </button>
     </div>
+  );
+}
+
+// ---- Sprint 1.4: check-in, gratitude, streaks and the week ----
+
+const PART_LABEL: Record<DayPart, string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
+
+export function CheckIn() {
+  const { data, checkin, sample } = useDay();
+  const part = useCurrentPart();
+  const [noteOpen, setNoteOpen] = useState(false);
+  if (data.loadFailed) return <LoadFailed label="Check-in" />;
+  const mine = data.checkins.find((c) => c.part === part);
+  const earlier = data.checkins.filter((c) => c.part !== part);
+
+  return (
+    <Card label="Check-in">
+      <CardHead title="Check-in" sample={sample} right={`How's your ${PART_LABEL[part].toLowerCase()}?`} />
+      <div className="flex gap-1.5" role="group" aria-label={`Mood this ${PART_LABEL[part].toLowerCase()}`}>
+        {MOODS.map((m, i) => {
+          const on = mine?.mood === i + 1;
+          return (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                checkin(part, i + 1, mine?.note ?? "");
+                if (!mine) setNoteOpen(true);
+              }}
+              className={`flex-1 min-h-10 rounded-[10px] text-xs font-semibold border transition-colors ${on ? "bg-[#f0562c] text-[#1a0b06] border-transparent shadow-[0_0_22px_-4px_var(--glow-lg)]" : "border-line"}`}
+            >
+              {m}
+            </button>
+          );
+        })}
+      </div>
+      {mine && (noteOpen || mine.note) && <CheckinNote key={`${part}:${mine.note}`} initial={mine.note} onSave={(n) => n !== mine.note && checkin(part, mine.mood, n)} />}
+      {earlier.length > 0 && (
+        <div className="text-xs text-sub">
+          {earlier.map((c) => `${PART_LABEL[c.part]}: ${MOODS[c.mood - 1]}`).join(" · ")}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CheckinNote({ initial, onSave }: { initial: string; onSave: (note: string) => void }) {
+  const [note, setNote] = useState(initial);
+  return (
+    <input
+      value={note}
+      maxLength={280}
+      onChange={(e) => setNote(e.target.value)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      onBlur={() => onSave(note)}
+      placeholder="A few words, if you like (Return to save)"
+      aria-label="Check-in note"
+      className="field text-[13px]! min-h-9! py-1.5!"
+    />
+  );
+}
+
+/** The part of the day now, updated as the day goes on. */
+function useCurrentPart(): DayPart {
+  const [part, setPart] = useState<DayPart>(() => dayPart());
+  useEffect(() => {
+    const t = setInterval(() => setPart(dayPart()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return part;
+}
+
+export function Gratitude({ grow }: { grow?: boolean }) {
+  const { data, addGrat, editGrat, sample } = useDay();
+  const [draft, setDraft] = useState("");
+  const g = data.gratitude;
+  const target = g.target ?? 3;
+  if (data.loadFailed) return <LoadFailed label="Grateful for" />;
+  return (
+    <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-0" : ""}>
+      <CardHead title={`Grateful for · ${g.entries.length} of ${target}`} color="text-amber" sample={sample} />
+      <div className={grow ? "flex-1 min-h-0 overflow-y-auto flex flex-col" : "flex flex-col"}>
+        {g.entries.map((e) => (
+          <GratitudeLine key={e.position} text={e.text} onSave={(t) => editGrat(e.position, t)} />
+        ))}
+        {grow &&
+          Array.from({ length: Math.max(0, target - g.entries.length) }, (_, i) => (
+            <div key={`blank-${i}`} aria-hidden="true" className="min-h-[34px] max-h-[44px] flex-1 shrink-0 border-b border-dashed border-[var(--amber-line)]" />
+          ))}
+        {g.entries.length === 0 && !grow && <p className="text-sm text-sub">{target === 1 ? "One small thing" : `${target} small things`} that went right today.</p>}
+      </div>
+      <label htmlFor={grow ? "grateful" : "grateful-phone"} className="sr-only">
+        Add something you are grateful for
+      </label>
+      <input
+        id={grow ? "grateful" : "grateful-phone"}
+        value={draft}
+        maxLength={120}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && draft.trim()) {
+            addGrat(draft);
+            setDraft("");
+          }
+        }}
+        disabled={g.entries.length >= 10}
+        placeholder={g.entries.length === 0 ? "Something you're grateful for… (Return)" : "Add another… (Return)"}
+        className="field text-[13px]! min-h-10! shrink-0"
+      />
+    </Card>
+  );
+}
+
+function GratitudeLine({ text, onSave }: { text: string; onSave: (t: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text);
+  const handled = useRef(false);
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        value={draft}
+        maxLength={120}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            handled.current = true;
+            setEditing(false);
+            if (draft.trim() !== text) onSave(draft);
+          }
+          if (e.key === "Escape") {
+            handled.current = true;
+            setDraft(text);
+            setEditing(false);
+          }
+        }}
+        onBlur={() => {
+          if (handled.current) return;
+          setEditing(false);
+          if (draft.trim() !== text) onSave(draft);
+        }}
+        aria-label="Edit gratitude entry (clear it to remove)"
+        className="text-sm min-h-[34px] shrink-0 bg-inset border-b border-[var(--amber)] px-1 outline-none"
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        handled.current = false;
+        setDraft(text);
+        setEditing(true);
+      }}
+      title="Tap to edit; clear it to remove"
+      className="text-sm text-left min-h-[34px] shrink-0 flex items-center border-b border-[var(--amber-line)] hover:bg-white/5"
+    >
+      {text}
+    </button>
+  );
+}
+
+const STREAK_COLOR: Record<StreakKey, string> = {
+  water: "var(--water)",
+  supplements: "var(--accent)",
+  gratitude: "var(--amber)",
+  checkin: "var(--green)",
+  top3: "#ff8a4d",
+};
+
+/** The three chosen streaks in one compact card: current, with the best below. */
+export function Streaks() {
+  const { data, sample } = useDay();
+  if (data.loadFailed) return null;
+  return (
+    <section aria-label={sample ? "Streaks (sample)" : "Streaks"} className="card rounded-[18px]! px-3.5 py-2.5 grid grid-cols-3 gap-1.5 relative">
+      {sample && (
+        <span className="absolute top-1.5 right-2.5">
+          <SampleTag />
+        </span>
+      )}
+      {data.streaks.map((s) => (
+        <div key={s.key} className="flex flex-col items-center text-center" title={`${STREAK_LABEL[s.key]}: ${s.current} days now, best ${s.best}`}>
+          <span className="num font-bold leading-tight text-[26px]" style={{ color: STREAK_COLOR[s.key], textShadow: `0 0 22px ${STREAK_COLOR[s.key]}` }}>
+            {s.current}
+          </span>
+          <span className="text-[11px] text-sub leading-snug">
+            {STREAK_LABEL[s.key].toLowerCase()} · best {s.best}
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/** This week, one square per habit group per day. Fills the spare height on desktop. */
+export function ThisWeek() {
+  const { data, sample } = useDay();
+  return (
+    <Card label="This week" className="flex-1 min-h-0 gap-1.5! overflow-y-auto">
+      <CardHead title="This week" sample={sample} right="Mon–Sun" />
+      {data.loadFailed ? (
+        <p className="text-sm text-sub">This didn&apos;t load. Reload the page to try again.</p>
+      ) : data.week.length === 0 ? (
+        <p className="text-sm text-sub">Your week fills in as you log.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-[92px_repeat(7,minmax(0,1fr))] gap-1 text-[11px] text-sub">
+            <span />
+            {DAY_LETTERS.map((d, i) => (
+              <span key={i} className={`text-center ${i === data.weekToday ? "font-bold text-accent" : ""}`}>
+                {d}
+              </span>
+            ))}
+          </div>
+          {data.week.map((r) => (
+            <div
+              key={r.key}
+              className="flex-1 min-h-[18px] max-h-10 grid grid-cols-[92px_repeat(7,minmax(0,1fr))] gap-1"
+              role="img"
+              aria-label={`${STREAK_LABEL[r.key]}: met on ${r.days.filter((d) => d === "met").length} days this week`}
+            >
+              <span className="text-xs font-semibold self-center truncate">{STREAK_LABEL[r.key]}</span>
+              {r.days.map((d, i) => (
+                <span
+                  key={i}
+                  className={`rounded-md ${i === data.weekToday ? "ring-1 ring-accent-line" : ""}`}
+                  style={{
+                    background: d === "met" ? STREAK_COLOR[r.key] : d === "part" ? "color-mix(in srgb, " + STREAK_COLOR[r.key] + " 35%, transparent)" : d === "missed" ? "var(--accent-soft)" : "var(--track)",
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </>
+      )}
+    </Card>
   );
 }

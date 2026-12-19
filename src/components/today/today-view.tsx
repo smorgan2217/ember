@@ -3,7 +3,7 @@
 import { Card, CardHead, LockIcon, Ring } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
-import { Supplements, TopThree, Water } from "./live-cards";
+import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 
 type Props = {
@@ -46,7 +46,7 @@ export function TodayView(p: Props) {
         </div>
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <Fuel />
-          <CheckIn {...state} />
+          <CheckIn />
           <Gratitude grow />
         </div>
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
@@ -66,7 +66,7 @@ export function TodayView(p: Props) {
         <Supplements />
         <Experiment />
         <Fuel />
-        <CheckIn {...state} />
+        <CheckIn />
         <Gratitude />
         <Connection />
         <Streaks />
@@ -219,50 +219,6 @@ function Fuel() {
   );
 }
 
-const MOODS = ["Rough", "Low", "Okay", "Good", "Great"];
-
-function CheckIn({ mood, setMood }: { mood: number | null; setMood: (m: number) => void }) {
-  return (
-    <Card label="Check-in">
-      <CardHead title="Check-in · how's it going?" />
-      <div className="flex gap-1.5" role="radiogroup" aria-label="Mood">
-        {MOODS.map((m, i) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mood === i}
-            onClick={() => setMood(i)}
-            className={`flex-1 min-h-10 rounded-[10px] text-xs font-semibold border ${mood === i ? "bg-[#f0562c] text-[#1a0b06] border-transparent shadow-[0_0_22px_-4px_var(--glow-lg)]" : "border-line"}`}
-          >
-            {m}
-          </button>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-function Gratitude({ grow }: { grow?: boolean }) {
-  return (
-    <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-0" : ""}>
-      <CardHead title="Grateful for · 1 of 3" color="text-amber" />
-      <div className={grow ? "flex-1 min-h-0 overflow-y-auto flex flex-col" : "flex flex-col"}>
-        <div className="text-sm min-h-[34px] shrink-0 flex items-center border-b border-[var(--amber-line)]">{SAMPLE.gratitude}</div>
-        {grow && (
-          <>
-            <div aria-hidden="true" className="min-h-[34px] max-h-[44px] flex-1 shrink-0 border-b border-dashed border-[var(--amber-line)]" />
-            <div aria-hidden="true" className="min-h-[34px] max-h-[44px] flex-1 shrink-0 border-b border-dashed border-[var(--amber-line)]" />
-          </>
-        )}
-      </div>
-      <label htmlFor={grow ? "grateful" : "grateful-phone"} className="sr-only">
-        Add something you are grateful for
-      </label>
-      <input id={grow ? "grateful" : "grateful-phone"} disabled placeholder="Saving entries arrives in Sprint 1.4" className="field text-[13px]! min-h-10! opacity-70" />
-    </Card>
-  );
-}
 
 function Connection({ grow }: { grow?: boolean }) {
   return (
@@ -283,46 +239,3 @@ function Connection({ grow }: { grow?: boolean }) {
   );
 }
 
-const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-
-/** The week at a glance: one square per day for each habit. Fills the spare height on desktop. */
-function ThisWeek() {
-  const rows = SAMPLE.week.map((r) => ({ ...r, color: `var(--${r.color})` }));
-  return (
-    <Card label="This week" className="flex-1 min-h-0 gap-1.5! overflow-y-auto">
-      <CardHead title="This week" right="Mon–Sun" />
-      <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1 text-[11px] text-sub">
-        <span />
-        {DAYS.map((d, i) => (
-          <span key={i} className={`text-center ${i === SAMPLE.weekToday ? "font-bold text-accent" : ""}`}>
-            {d}
-          </span>
-        ))}
-      </div>
-      {rows.map((r) => (
-        <div key={r.label} className="flex-1 min-h-[18px] max-h-10 grid grid-cols-[62px_repeat(7,minmax(0,1fr))] gap-1" role="img" aria-label={`${r.label}: ${r.days.filter((d) => d === "y").length} days this week`}>
-          <span className="text-xs font-semibold self-center">{r.label}</span>
-          {r.days.map((d, i) => (
-            <span key={i} className="rounded-md" style={{ background: d === "y" ? r.color : d === "p" ? "var(--accent-soft)" : "var(--track)" }} />
-          ))}
-        </div>
-      ))}
-    </Card>
-  );
-}
-
-/** The three streak counts in one compact card. */
-function Streaks() {
-  return (
-    <section aria-label="Streaks" className="card rounded-[18px]! px-3.5 py-2.5 grid grid-cols-3 gap-1.5">
-      {SAMPLE.streaks.map((s) => (
-        <div key={s.label} className="flex flex-col items-center text-center">
-          <span className="num font-bold leading-tight text-[26px]" style={{ color: s.color, textShadow: `0 0 22px ${s.color}` }}>
-            {s.n}
-          </span>
-          <span className="text-[11px] text-sub leading-snug">{s.short}</span>
-        </div>
-      ))}
-    </section>
-  );
-}

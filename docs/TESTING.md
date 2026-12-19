@@ -23,6 +23,19 @@ Planned kinds, from `docs/ARCHITECTURE.md`:
 
 ## Use checklist
 
+### Sprint 1.4
+
+Before checking: apply `supabase/migrations/0004_reflection.sql`.
+
+- [ ] Check-in: pick a mood; a note box opens; type a few words and press Return. Reload: both are kept. The card names the part of the day (morning, afternoon, evening)
+- [ ] Grateful for: type and press Return, twice. Tap one to change it; clear one and press Return to remove it
+- [ ] Settings > Habits: change gratitude entries a day; Today's "x of y" follows. Pick three streaks; Today shows those three
+- [ ] Top 3: drag an item to another row (or click it, then Option + arrow keys). Leave one unticked overnight: tomorrow it shows under "From yesterday"; tap it to move it in
+- [ ] Leave Ember open past midnight: the date changes on its own, and This week marks yesterday
+- [ ] After a few days, streak counts and This week match what you logged, including a missed day
+- [ ] Settings > Invites (with a test account you invited): Remove account asks for their email, then removes it; they can no longer sign in
+
+
 ### Sprint 1.3
 
 Before checking: apply `supabase/migrations/0003_logging.sql`.

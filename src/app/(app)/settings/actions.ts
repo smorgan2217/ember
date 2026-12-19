@@ -151,3 +151,23 @@ export async function turnOffAuthenticator(factorId: string): Promise<{ error?: 
   revalidatePath("/settings");
   return {};
 }
+
+/**
+ * Removes an invited person's account and everything they logged (admin only). The database
+ * removes their rows with the account. The admin can't remove their own account here, and must
+ * type the person's email to confirm.
+ */
+export async function removeAccount(inviteId: string, typedEmail: string): Promise<{ ok: boolean; message: string }> {
+  const me = await requireAdmin();
+  const admin = createAdminClient();
+  const { data: invite } = await admin.from("invites").select("id, email, accepted_user_id").eq("id", inviteId).not("accepted_at", "is", null).maybeSingle();
+  if (!invite?.accepted_user_id) return { ok: false, message: "That account wasn't found." };
+  if (normalizeEmail(typedEmail) !== invite.email) return { ok: false, message: "The email doesn't match." };
+  if (invite.accepted_user_id === me.id) return { ok: false, message: "You can't remove your own account here." };
+
+  const { error } = await admin.auth.admin.deleteUser(invite.accepted_user_id);
+  if (error) return { ok: false, message: "Couldn't remove the account. Try again." };
+  await admin.from("invites").update({ revoked_at: new Date().toISOString() }).eq("email", invite.email).is("revoked_at", null);
+  revalidatePath("/settings");
+  return { ok: true, message: "Removed." };
+}

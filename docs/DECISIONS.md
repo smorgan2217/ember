@@ -2,6 +2,17 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Sprint 1.4 choices
+
+Seth: "Continue." (after 0.1.7), taken as his check of 1.3 and the go-ahead for 1.4.
+
+- **Days close on the first visit after midnight, not by a nightly job.** Summaries are worked out from the raw logs and the targets in force on each day, so writing them later gives the same result. It avoids the Vercel free-tier cron limits and another secret to set up. An open window still switches to the new day at midnight. The architecture says summaries are "written once at midnight"; updating that wording waits for Seth's approval (backlog).
+- **Summaries are written with the secret key** (people can read but not write them), after `requireUser()`, with every query limited to that person.
+- **Streak rules:** a streak is the run of met days up to yesterday, plus today once it's met; a day with nothing recorded counts as missed. Groups: water (goal met), supplements (all taken), gratitude (entries at least the goal), check-in (any), top 3 (every filled item done). Starting streaks: water, check-in, gratitude.
+- **Gratitude** starts at 3 entries a day when first used; up to 10 a day.
+- **"Move to tomorrow"** works from the next day: yesterday's unfinished items show under "From yesterday" with a button to move each one in. Yesterday itself isn't changed.
+- **Removing an account** is admin only, can't remove the admin's own account, and needs the person's email typed to confirm.
+
 ## 2026-12-19: Sprint 1.3 logging choices
 
 Seth: "Continue." (after 0.1.6), taken as his check of 1.2b and the go-ahead for 1.3.

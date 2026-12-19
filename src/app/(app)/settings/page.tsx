@@ -6,6 +6,7 @@ import { FirstNameRow, InviteForm } from "./forms";
 import { cancelInvite, resendInvite } from "./actions";
 import { ThemePicker } from "./theme-picker";
 import { AuthenticatorRow } from "./authenticator";
+import { RemoveAccount } from "./remove-account";
 import { createClient } from "@/lib/supabase/server";
 import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
@@ -13,6 +14,7 @@ import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { HabitSettings, type HabitSettingsData } from "./habits";
 import { dayKey } from "@/lib/day";
 import { activeOn } from "@/lib/day-data/build";
+import { STREAK_KEYS, type StreakKey } from "@/lib/day-data/types";
 
 const STATUS_TEXT: Record<InviteStatus, string> = {
   pending: "Waiting",
@@ -32,12 +34,12 @@ export default async function SettingsPage() {
   const factor = await verifiedTotpFactor(supabase);
   const habits = await loadHabitSettings(supabase);
 
-  let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }[] = [];
+  let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null }[] = [];
   if (user.isAdmin) {
     const admin = createAdminClient();
     const { data } = await admin
       .from("invites")
-      .select("id, email, created_at, expires_at, accepted_at, revoked_at")
+      .select("id, email, created_at, expires_at, accepted_at, revoked_at, accepted_user_id")
       .order("created_at", { ascending: false })
       .limit(50);
     invites = data ?? [];
@@ -99,10 +101,11 @@ export default async function SettingsPage() {
                     <div className="min-w-0">
                       <div className="text-[15px] font-semibold break-all">{inv.email}</div>
                       <div className="text-xs text-sub">
-                        {STATUS_TEXT[status]} · sent {shortDate(inv.created_at)}
+                        {status === "revoked" && inv.accepted_at ? "Account removed" : STATUS_TEXT[status]} · sent {shortDate(inv.created_at)}
                         {status === "pending" && ` · expires ${shortDate(inv.expires_at)}`}
                       </div>
                     </div>
+                    {status === "accepted" && inv.accepted_user_id !== user.id && <RemoveAccount inviteId={inv.id} email={inv.email} />}
                     {status !== "accepted" && (
                       <div className="flex gap-2">
                         <form action={resendInvite}>
@@ -145,20 +148,25 @@ export default async function SettingsPage() {
 
 async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClient>>): Promise<HabitSettingsData> {
   const day = dayKey();
-  const [{ data: habits }, { data: targets }] = await Promise.all([
+  const [{ data: habits }, { data: targets }, { data: setting }] = await Promise.all([
     supabase.from("habits").select("id, card, name, time_of_day, sort, active_from, retired_on").order("sort"),
     supabase.from("habit_targets").select("habit_id, target, effective_from").order("effective_from", { ascending: false }),
+    supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const active = (habits ?? []).filter((h) => activeOn(h, day));
   const water = active.find((h) => h.card === "water");
+  const grat = active.find((h) => h.card === "gratitude");
+  const inForce = (id: string) => (targets ?? []).filter((t) => t.habit_id === id && t.effective_from <= day);
   return {
     water: water
       ? {
           habitId: water.id,
           name: water.name,
-          history: (targets ?? []).filter((t) => t.habit_id === water.id && t.effective_from <= day).map((t) => ({ target: Number(t.target), from: t.effective_from })),
+          history: inForce(water.id).map((t) => ({ target: Number(t.target), from: t.effective_from })),
         }
       : null,
     supplements: active.filter((h) => h.card === "supplements").map((h) => ({ habitId: h.id, name: h.name, timeOfDay: h.time_of_day })),
+    gratitudeTarget: grat ? Number(inForce(grat.id)[0]?.target ?? 3) : null,
+    streaks: Array.isArray(setting?.value) ? (setting.value as StreakKey[]).filter((k) => STREAK_KEYS.includes(k)) : [],
   };
 }

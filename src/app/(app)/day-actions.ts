@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dayKey } from "@/lib/day";
-import { loadDay } from "@/lib/day-data/load";
-import type { DayData, TimeOfDay } from "@/lib/day-data/types";
+import { closePastDays, loadDay } from "@/lib/day-data/load";
+import type { DayData, DayPart, StreakKey, TimeOfDay } from "@/lib/day-data/types";
+import { STREAK_KEYS } from "@/lib/day-data/types";
 
 /**
  * Logging on Today. Every action works on the signed-in person's own rows (row rules enforce it)
@@ -34,6 +35,9 @@ const cleanName = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
 
 /** Today as saved; used when the window regains focus, to pick up taps from another device. */
 export async function getToday(): Promise<Result> {
+  const user = await requireUser();
+  // After midnight this also closes yesterday, so streaks move on.
+  await closePastDays(user.id, dayKey()).catch((e) => console.error("Day rollover failed", e));
   return withDay(async () => {});
 }
 
@@ -208,6 +212,134 @@ export async function moveSupplement(habitId: string, direction: -1 | 1): Promis
 export async function retireSupplement(habitId: string): Promise<Result> {
   const result = await withDay(async (sb, day) => {
     const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", habitId).eq("card", "supplements").is("retired_on", null);
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+// ---- Sprint 1.4: check-in, gratitude, top three order and carry-over, streak choice ----
+
+const PARTS: DayPart[] = ["morning", "afternoon", "evening"];
+
+/** Saves the mood (1 Rough to 5 Great) and note for a part of today. */
+export async function saveCheckin(part: DayPart, mood: number, note: string): Promise<Result> {
+  return withDay(async (sb, day) => {
+    if (!PARTS.includes(part)) return "Unknown part of the day.";
+    const m = Math.round(mood);
+    if (m < 1 || m > 5) return "Pick a mood.";
+    const n = note.replace(/\s+/g, " ").trim().slice(0, 280);
+    const { data: existing, error: lookup } = await sb.from("checkins").select("id").eq("day", day).eq("part", part).maybeSingle();
+    if (lookup) throw lookup;
+    const { error } = existing
+      ? await sb.from("checkins").update({ mood: m, note: n, updated_at: new Date().toISOString() }).eq("id", existing.id)
+      : await sb.from("checkins").insert({ day, part, mood: m, note: n });
+    if (error) throw error;
+  });
+}
+
+/** Makes sure the gratitude habit exists, with a starting target of 3 entries a day. */
+async function ensureGratitude(sb: Awaited<ReturnType<typeof createClient>>, day: string) {
+  const found = await sb.from("habits").select("id").eq("card", "gratitude").maybeSingle();
+  if (found.error) throw found.error;
+  if (found.data) return found.data.id as string;
+  const { data, error } = await sb.from("habits").insert({ card: "gratitude", kind: "count", name: "Gratitude", active_from: day }).select("id").single();
+  if (error) throw error;
+  const { error: tErr } = await sb.from("habit_targets").insert({ habit_id: data.id, target: 3, effective_from: day });
+  if (tErr) throw tErr;
+  return data.id as string;
+}
+
+export async function addGratitude(text: string): Promise<Result> {
+  return withDay(async (sb, day) => {
+    const t = text.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!t) return;
+    await ensureGratitude(sb, day);
+    const { data: rows, error: lookup } = await sb.from("daily_items").select("id, position, text").eq("day", day).eq("list", "gratitude");
+    if (lookup) throw lookup;
+    const blank = (rows ?? []).filter((r) => !r.text.trim()).sort((a, b) => a.position - b.position)[0];
+    const used = new Set((rows ?? []).map((r) => r.position));
+    const free = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((p) => !used.has(p));
+    if (!blank && !free) return "That's ten for today. Lovely.";
+    const { error } = blank
+      ? await sb.from("daily_items").update({ text: t, updated_at: new Date().toISOString() }).eq("id", blank.id)
+      : await sb.from("daily_items").insert({ day, list: "gratitude", position: free, text: t });
+    if (error) throw error;
+  });
+}
+
+/** Changes or clears (empty text) one of today's gratitude entries. */
+export async function editGratitude(position: number, text: string): Promise<Result> {
+  return withDay(async (sb, day) => {
+    const t = text.replace(/\s+/g, " ").trim().slice(0, 120);
+    const { error } = await sb
+      .from("daily_items")
+      .update({ text: t, updated_at: new Date().toISOString() })
+      .eq("day", day)
+      .eq("list", "gratitude")
+      .eq("position", position);
+    if (error) throw error;
+  });
+}
+
+/** Swaps two of today's top-three slots (text and tick move together), in one database step. */
+export async function swapTop(a: number, b: number): Promise<Result> {
+  return withDay(async (sb) => {
+    if (![1, 2, 3].includes(a) || ![1, 2, 3].includes(b) || a === b) return;
+    const { error } = await sb.rpc("swap_top3", { a, b });
+    if (error) throw error;
+  });
+}
+
+async function saveItemRaw(sb: Awaited<ReturnType<typeof createClient>>, day: string, position: number, text: string, doneAt: string | null) {
+  const { data: existing, error: lookup } = await sb.from("daily_items").select("id").eq("day", day).eq("list", "top3").eq("position", position).maybeSingle();
+  if (lookup) throw lookup;
+  const fields = { text, done_at: doneAt, updated_at: new Date().toISOString() };
+  const { error } = existing
+    ? await sb.from("daily_items").update(fields).eq("id", existing.id)
+    : await sb.from("daily_items").insert({ day, list: "top3", position, ...fields });
+  if (error) throw error;
+}
+
+/** Puts one of yesterday's unfinished items into today's first empty top-three slot. */
+export async function carryToToday(text: string): Promise<Result> {
+  return withDay(async (sb, day) => {
+    const t = text.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!t) return;
+    const { data, error: lookup } = await sb.from("daily_items").select("position, text").eq("day", day).eq("list", "top3");
+    if (lookup) throw lookup;
+    const taken = new Set((data ?? []).filter((r) => r.text.trim()).map((r) => r.position));
+    const free = [1, 2, 3].find((p) => !taken.has(p));
+    if (!free) return "Today's top three is full. Clear one first.";
+    await saveItemRaw(sb, day, free, t, null);
+  });
+}
+
+/** Sets the daily gratitude target from today on. */
+export async function setGratitudeGoal(target: number): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const t = Math.round(Number(target));
+    if (!Number.isFinite(t) || t < 1 || t > 10) return "Choose between 1 and 10.";
+    const id = await ensureGratitude(sb, day);
+    const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", id).eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("habit_targets").update({ target: t }).eq("id", same.id)
+      : await sb.from("habit_targets").insert({ habit_id: id, target: t, effective_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Chooses the three streaks Today shows. */
+export async function setStreaks(keys: StreakKey[]): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const chosen = [...new Set(keys)].filter((k) => STREAK_KEYS.includes(k)).slice(0, 3);
+    if (chosen.length !== 3) return "Choose three.";
+    const { data: same } = await sb.from("settings").select("id").eq("key", "streaks").eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("settings").update({ value: chosen }).eq("id", same.id)
+      : await sb.from("settings").insert({ key: "streaks", value: chosen, effective_from: day });
     if (error) throw error;
   });
   revalidatePath("/", "layout");

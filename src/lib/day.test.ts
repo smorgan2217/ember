@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, daysBetween, greeting, todayHeader } from "./day";
+import { dayKey, dayPart, daysBetween, greeting, msUntilNextDay, todayHeader } from "./day";
 
 describe("days in Mountain Time", () => {
   it("rolls over at local midnight, not UTC midnight", () => {
@@ -36,5 +36,19 @@ describe("days in Mountain Time", () => {
   it("builds the Today header", () => {
     const h = todayHeader("Sam", new Date("2026-12-18T19:00:00Z"));
     expect(h).toMatchObject({ month: "DEC", day: "18", weekday: "Friday", nextYear: 2027, daysToNewYear: 14 });
+  });
+});
+
+describe("day rollover", () => {
+  it("finds the next Mountain Time midnight, in winter and across daylight saving", () => {
+    // 11:30 p.m. MST on Jan 15 2027 is 06:30 UTC on Jan 16.
+    expect(Math.round(msUntilNextDay(new Date("2027-01-16T06:30:00Z")) / 60_000)).toBe(30);
+    // 11:00 p.m. MDT on Jul 4 2027 is 05:00 UTC on Jul 5.
+    expect(Math.round(msUntilNextDay(new Date("2027-07-05T05:00:00Z")) / 60_000)).toBe(60);
+  });
+  it("names the part of the day", () => {
+    expect(dayPart(new Date("2027-01-15T16:00:00Z"))).toBe("morning"); // 9 a.m. MST
+    expect(dayPart(new Date("2027-01-15T21:00:00Z"))).toBe("afternoon"); // 2 p.m.
+    expect(dayPart(new Date("2027-01-16T02:00:00Z"))).toBe("evening"); // 7 p.m.
   });
 });
