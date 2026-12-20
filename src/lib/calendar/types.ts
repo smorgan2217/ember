@@ -19,6 +19,8 @@ export type FeedInfo = {
   color: FeedColor;
   showsOn: "today" | "week";
   kidsDays: boolean;
+  /** Only events whose name includes this count as kids' days (empty: every event). */
+  kidsMatch: string | null;
   paused: boolean;
   failCount: number;
   lastError: string | null;
@@ -73,6 +75,19 @@ export function linkHint(url: string): string {
   } catch {
     return "Calendar link";
   }
+}
+
+/** Whether an event from a "kids' days" calendar means the kids are with you. */
+export function countsAsKids(title: string, kidsDays: boolean, kidsMatch: string | null | undefined): boolean {
+  if (!kidsDays) return false;
+  const m = (kidsMatch ?? "").trim().toLowerCase();
+  return !m || title.toLowerCase().includes(m);
+}
+
+/** Tidies what's typed for kids_match: one line, up to 60 characters; empty means none. */
+export function cleanKidsMatch(s: string | null | undefined): string | null {
+  const t = (s ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return t || null;
 }
 
 /**

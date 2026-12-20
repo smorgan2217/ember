@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dayKey } from "@/lib/day";
 import { clearFeedEvents, loadEvents, refreshFeeds } from "@/lib/calendar/sync";
 import { FeedError, fetchFeedText, normalizeFeedUrl } from "@/lib/calendar/safe-fetch";
-import { FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/types";
+import { cleanKidsMatch, FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/types";
 import { addLife, changeLife, disconnectGoogle as disconnect, refreshLife, removeLife } from "@/lib/google/life";
 import { GoogleAuthError } from "@/lib/google/client";
 import { checkInput, clashes, denverToUtc, type EventInput } from "@/lib/google/map";
@@ -40,7 +40,7 @@ export async function refreshCalendar(force = false): Promise<Agenda> {
 }
 
 type Saved = { ok: true } | { ok: false; error: string };
-type FeedFields = { name: string; url: string; color: FeedColor; showsOn: "today" | "week"; kidsDays: boolean };
+type FeedFields = { name: string; url: string; color: FeedColor; showsOn: "today" | "week"; kidsDays: boolean; kidsMatch?: string | null };
 
 const cleanName = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 40);
 
@@ -67,7 +67,14 @@ export async function addFeed(f: FeedFields): Promise<Saved> {
   if ((count ?? 0) >= 20) return { ok: false, error: "That's the most calendars Ember keeps (20)." };
   const { data, error } = await supabase
     .from("calendar_feeds")
-    .insert({ name: cleanName(f.name), url: f.url.trim().slice(0, 2000), color: f.color, shows_on: f.showsOn, kids_days: f.kidsDays })
+    .insert({
+      name: cleanName(f.name),
+      url: f.url.trim().slice(0, 2000),
+      color: f.color,
+      shows_on: f.showsOn,
+      kids_days: f.kidsDays,
+      ...(f.kidsDays && cleanKidsMatch(f.kidsMatch) ? { kids_match: cleanKidsMatch(f.kidsMatch) } : {}), // only sent when set, so adding works before 0008
+    })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "That didn't save. Try again." };
@@ -87,6 +94,7 @@ export async function updateFeed(id: string, f: Partial<FeedFields>): Promise<Sa
   if (f.color !== undefined) fields.color = f.color;
   if (f.showsOn !== undefined) fields.shows_on = f.showsOn;
   if (f.kidsDays !== undefined) fields.kids_days = f.kidsDays;
+  if (f.kidsMatch !== undefined) fields.kids_match = cleanKidsMatch(f.kidsMatch);
   if (f.url !== undefined) {
     try {
       text = await fetchFeedText(normalizeFeedUrl(f.url).toString());

@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-19 — Kids' days from a shared calendar (0.2.11)
+
+- **Seth:** "every single day says 'Kids' at the top?" The Coparent calendar has both parents' time and is marked "counts as kids' days", so every day was shaded. Seth chose the word match over turning the label off.
+- **Built:** migration `0008_kids_match.sql` (one column on calendar_feeds, up to 60 characters, people can set it on their own feeds; database check 54). Settings > Calendars shows "Only events whose name includes" under the kids' days switch; a day is a kids' day when an event from that calendar whose name includes those words touches it. Nothing personal is in the code. Ember works as before until the migration is applied (it asks again without the new column).
+- **Checks:** 70 unit tests, 54 database checks, type check, lint, build, layout and outbox.
+- **Waiting on Seth:** apply 0008, then set the words on the Coparent calendar.
+
 ## 2026-12-19 — Day-long events along the top (0.2.10)
 
 - **Seth:** "For events that are 5pm to 5pm the next day should be shown as all day events." Coparent's parenting-time events are timed (5 pm to 5 pm, or Wed 5 pm to Fri 3:30 pm), so Week drew them as tall blocks and squeezed other events beside them; Google shows them along the top.

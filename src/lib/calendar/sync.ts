@@ -5,7 +5,7 @@ import { addDays } from "@/lib/day-data/build";
 import { dayKey } from "@/lib/day";
 import { parseFeed } from "./ics";
 import { FeedError, fetchFeedText } from "./safe-fetch";
-import { type Agenda, type AgendaEvent, type FeedColor, MIN_REFRESH_MS, WINDOW_AFTER, WINDOW_BEFORE, FAILS_BEFORE_WARNING } from "./types";
+import { countsAsKids, type Agenda, type AgendaEvent, type FeedColor, MIN_REFRESH_MS, WINDOW_AFTER, WINDOW_BEFORE, FAILS_BEFORE_WARNING } from "./types";
 
 /**
  * Reading calendar feeds into Ember. Feed events are a copy, kept for a window around today, so
@@ -102,6 +102,18 @@ export async function clearFeedEvents(userId: string, feedId: string): Promise<v
   if (error) throw new Error(error.message);
 }
 
+type FeedListRow = { id: string; name: string; color: string; shows_on: "today" | "week"; kids_days: boolean; kids_match?: string | null; paused: boolean; fail_count: number };
+
+/** The person's feeds. Works before migration 0008 (kids_match) is applied, by asking again without it. */
+async function feedRows(supabase: SupabaseClient): Promise<{ data: FeedListRow[] | null; error: unknown }> {
+  const cols = "id, name, color, shows_on, kids_days, paused, fail_count";
+  const first = await supabase.from("calendar_feeds").select(`${cols}, kids_match`).is("removed_at", null);
+  if (!first.error) return { data: first.data as FeedListRow[], error: null };
+  if (first.error.code !== "42703") return { data: null, error: first.error }; // anything but "no such column"
+  const again = await supabase.from("calendar_feeds").select(cols).is("removed_at", null);
+  return { data: again.data as FeedListRow[] | null, error: again.error };
+}
+
 /** The events touching the given days, for the signed-in person (row rules limit it to them). */
 export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDay: string, place: "today" | "week" = "today"): Promise<Agenda> {
   const [ev, feeds] = await Promise.all([
@@ -112,7 +124,7 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
       .gte("end_day", fromDay)
       .order("starts_at")
       .limit(1000),
-    supabase.from("calendar_feeds").select("id, name, color, shows_on, kids_days, paused, fail_count").is("removed_at", null),
+    feedRows(supabase),
   ]);
   const g = await supabase.from("google_connections").select("google_email, fail_count, last_error").maybeSingle();
   const google = g.error || !g.data ? null : { email: g.data.google_email, problem: g.data.fail_count >= 2 ? g.data.last_error : null };
@@ -135,7 +147,7 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
       source: e.source,
       feedName: f?.name ?? "Life",
       color: (f?.color ?? "orange") as FeedColor,
-      kidsDays: Boolean(f?.kids_days),
+      kidsDays: e.source === "feed" && countsAsKids(e.title, Boolean(f?.kids_days), f?.kids_match),
     });
   }
   const live = (feeds.data ?? []).filter((f) => !f.paused);

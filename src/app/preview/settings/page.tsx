@@ -36,9 +36,9 @@ export default function PreviewSettings() {
         <CalendarSettings
           preview
           feeds={[
-            { id: "s1", name: "School", linkHint: "calendar.example.org/…/school.ics", color: "blue", showsOn: "today", kidsDays: false, paused: false, failCount: 0, lastError: null, lastFetchedAt: null },
-            { id: "s2", name: "Coparent", linkHint: "coparentsidekick.com/…/feed.ics", color: "orange", showsOn: "today", kidsDays: true, paused: false, failCount: 3, lastError: "The calendar didn't answer. Check the link, or try again later.", lastFetchedAt: null },
-            { id: "s3", name: "US holidays", linkHint: "calendar.google.com/…/basic.ics", color: "green", showsOn: "week", kidsDays: false, paused: true, failCount: 0, lastError: null, lastFetchedAt: null },
+            { id: "s1", name: "School", linkHint: "calendar.example.org/…/school.ics", color: "blue", showsOn: "today", kidsDays: false, kidsMatch: null, paused: false, failCount: 0, lastError: null, lastFetchedAt: null },
+            { id: "s2", name: "Coparent", linkHint: "coparentsidekick.com/…/feed.ics", color: "orange", showsOn: "today", kidsDays: true, kidsMatch: "with Sam", paused: false, failCount: 3, lastError: "The calendar didn't answer. Check the link, or try again later.", lastFetchedAt: null },
+            { id: "s3", name: "US holidays", linkHint: "calendar.google.com/…/basic.ics", color: "green", showsOn: "week", kidsDays: false, kidsMatch: null, paused: true, failCount: 0, lastError: null, lastFetchedAt: null },
           ]}
         />
       </section>

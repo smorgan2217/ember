@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.11 — 2026-12-19
+
+- Settings > Calendars: a calendar that "Counts as kids' days" can now count only events whose name includes some words you choose, for a calendar that has both parents' time. Needs database update 0008.
+
 ## 0.2.10 — 2026-12-19
 
 - Events that last a whole day or more (like 5 pm to 5 pm the next day) now sit along the top of Week with the all-day events, as in Google Calendar, marked "from 5pm" and "until 5pm". Today's plan shows them the same way.

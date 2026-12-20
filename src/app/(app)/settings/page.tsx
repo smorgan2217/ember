@@ -188,11 +188,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
 /** The person's calendar feeds (null if they couldn't load, e.g. before migration 0006). */
 async function loadFeeds(supabase: Awaited<ReturnType<typeof createClient>>): Promise<FeedInfo[] | null> {
-  const { data, error } = await supabase
-    .from("calendar_feeds")
-    .select("id, name, url, color, shows_on, kids_days, paused, fail_count, last_error, last_fetched_at")
-    .is("removed_at", null)
-    .order("created_at");
+  const cols = "id, name, url, color, shows_on, kids_days, paused, fail_count, last_error, last_fetched_at";
+  const first = await supabase.from("calendar_feeds").select(`${cols}, kids_match`).is("removed_at", null).order("created_at");
+  // Migration 0008 not applied yet: ask again without kids_match, so everything else still works.
+  const { data, error } = first.error?.code === "42703" ? await supabase.from("calendar_feeds").select(cols).is("removed_at", null).order("created_at") : first;
   if (error) return null;
   return (data ?? []).map((f) => ({
     id: f.id,
@@ -201,6 +200,7 @@ async function loadFeeds(supabase: Awaited<ReturnType<typeof createClient>>): Pr
     color: f.color as FeedColor,
     showsOn: f.shows_on,
     kidsDays: f.kids_days,
+    kidsMatch: (f as { kids_match?: string | null }).kids_match ?? null,
     paused: f.paused,
     failCount: f.fail_count,
     lastError: f.last_error,

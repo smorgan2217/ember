@@ -36,7 +36,7 @@ export function CalendarSettings({ feeds, preview = false }: { feeds: FeedInfo[]
   );
 }
 
-type Values = { name: string; url: string; color: FeedColor; showsOn: "today" | "week"; kidsDays: boolean };
+type Values = { name: string; url: string; color: FeedColor; showsOn: "today" | "week"; kidsDays: boolean; kidsMatch: string };
 type Saved = { ok: true } | { ok: false; error: string };
 
 function Swatch({ color, size = 12 }: { color: FeedColor; size?: number }) {
@@ -61,12 +61,19 @@ function FeedRow({ feed, preview }: { feed: FeedInfo; preview: boolean }) {
     return (
       <FeedForm
         preview={preview}
-        initial={{ name: feed.name, url: "", color: feed.color, showsOn: feed.showsOn, kidsDays: feed.kidsDays }}
+        initial={{ name: feed.name, url: "", color: feed.color, showsOn: feed.showsOn, kidsDays: feed.kidsDays, kidsMatch: feed.kidsMatch ?? "" }}
         linkHint={feed.linkHint}
         submitLabel="Save"
         onCancel={() => setEditing(false)}
         onSave={async (v) => {
-          const r = await updateFeed(feed.id, { name: v.name, color: v.color, showsOn: v.showsOn, kidsDays: v.kidsDays, ...(v.url.trim() ? { url: v.url } : {}) });
+          const r = await updateFeed(feed.id, {
+            name: v.name,
+            color: v.color,
+            showsOn: v.showsOn,
+            kidsDays: v.kidsDays,
+            ...(v.url.trim() ? { url: v.url } : {}),
+            ...(v.kidsMatch.trim() !== (feed.kidsMatch ?? "") ? { kidsMatch: v.kidsMatch } : {}), // only when changed
+          });
           if (r.ok) setEditing(false);
           return r;
         }}
@@ -85,7 +92,7 @@ function FeedRow({ feed, preview }: { feed: FeedInfo; preview: boolean }) {
           </div>
           <div className="text-xs text-sub truncate">
             {feed.linkHint} · {feed.showsOn === "today" ? "Today and Week" : "Week only"}
-            {feed.kidsDays ? " · kids' days" : ""}
+            {feed.kidsDays ? ` · kids' days${feed.kidsMatch ? ` (“${feed.kidsMatch}”)` : ""}` : ""}
           </div>
         </div>
         <button type="button" className="btn-quiet" onClick={() => setEditing(true)}>
@@ -146,7 +153,7 @@ function FeedForm({
   onCancel: () => void;
   preview: boolean;
 }) {
-  const [v, setV] = useState<Values>(initial ?? { name: "", url: "", color: "orange", showsOn: "today", kidsDays: false });
+  const [v, setV] = useState<Values>(initial ?? { name: "", url: "", color: "orange", showsOn: "today", kidsDays: false, kidsMatch: "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((x) => ({ ...x, [k]: val }));
@@ -230,6 +237,20 @@ function FeedForm({
         </span>
         <input type="checkbox" role="switch" className="w-5 h-5 accent-[var(--accent)]" checked={v.kidsDays} onChange={(e) => set("kidsDays", e.target.checked)} />
       </label>
+      {v.kidsDays && (
+        <label className="flex flex-col gap-1">
+          <span className="text-sm">Only events whose name includes</span>
+          <input
+            className="field"
+            value={v.kidsMatch}
+            maxLength={60}
+            placeholder="Empty: every event counts"
+            autoCapitalize="off"
+            onChange={(e) => set("kidsMatch", e.target.value)}
+          />
+          <span className="text-xs text-sub">For a calendar with both parents&apos; time, type the words that mark yours, like &ldquo;with Dad&rdquo;. Capitals don&apos;t matter.</span>
+        </label>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

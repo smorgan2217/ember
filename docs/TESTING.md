@@ -118,3 +118,4 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Click an empty time: the add form opens with that time filled in
 - [ ] On the phone: tap a day in the strip to move the three days; press and hold an event, then drag it; switch to the list
 - [ ] Open the Home Screen app in Airplane Mode: the last Today shows. Sign out and back in: works as normal
+- [ ] Settings > Calendars > your co-parenting calendar: with "Counts as kids' days" on, type the words that mark your time in "Only events whose name includes". Week shades only those days, and Today's greeting names them

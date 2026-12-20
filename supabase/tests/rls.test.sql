@@ -582,4 +582,22 @@ begin
   if n <> 0 then raise exception 'FAIL 53: % Life events kept after disconnecting', n; end if;
 end $$;
 
-select 'All 53 database checks passed' as result;
+-- 54. Someone can set which events mean kids' days on their own feed, within 60 characters (0008).
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  update public.calendar_feeds set kids_match = 'with Dad' where name = 'Secure';
+  select count(*) into n from public.calendar_feeds where kids_match = 'with Dad';
+  if n <> 1 then raise exception 'FAIL 54: could not set kids_match'; end if;
+  begin
+    update public.calendar_feeds set kids_match = repeat('x', 61) where name = 'Secure';
+    raise exception 'FAIL 54b: accepted a 61-character match';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+
+select 'All 54 database checks passed' as result;

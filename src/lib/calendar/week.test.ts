@@ -89,3 +89,15 @@ describe("day-long events", () => {
     expect(isBanner({ ...e, endsAt: "2026-12-15T02:00:00.000Z" })).toBe(false);
   });
 });
+
+describe("kids' days on a shared calendar", () => {
+  it("counts only events whose name includes the match", async () => {
+    const { countsAsKids, cleanKidsMatch } = await import("./types");
+    expect(countsAsKids("Kids with Dad, 5pm", true, "with dad")).toBe(true);
+    expect(countsAsKids("Kids with Mom", true, "with Dad")).toBe(false);
+    expect(countsAsKids("Anything", true, null)).toBe(true);
+    expect(countsAsKids("with Dad", false, "with Dad")).toBe(false);
+    expect(cleanKidsMatch("  with   Dad ")).toBe("with Dad");
+    expect(cleanKidsMatch("   ")).toBe(null);
+  });
+});

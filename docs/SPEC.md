@@ -271,3 +271,5 @@ Apple Health data comes in through Ember Health, a small personal iPhone app, be
 - **Phone** keeps the bottom tab bar, with a settings gear at the top right. (December 19: the phone also gets the edge menu; see above.)
 - **Sign-in** emails a 6-digit code to type on the same device; the link in the email still works.
 - **Authenticator app (optional).** Each person can turn one on in Settings > Account. Then sign-in also asks for its 6-digit code, and the database returns no data until that step is passed.
+
+**Approved change, December 19, 2026: day-long events and which events mean kids' days (Sprint 2.3).** Seth: "For events that are 5pm to 5pm the next day should be shown as all day events." Timed events of 24 hours or more are shown with the all-day events. And, because the coparent calendar holds both parents' time ("every single day says Kids"), "Counts as kids' days" gains an optional "Only events whose name includes" (for example "with Dad"); Seth chose this over turning the label off. Empty keeps the old rule: every event counts. Stored as `calendar_feeds.kids_match` (migration 0008).
