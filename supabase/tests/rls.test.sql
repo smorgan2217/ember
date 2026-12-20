@@ -525,4 +525,61 @@ begin
 end $$;
 reset role;
 
-select 'All 48 database checks passed' as result;
+-- 49-51. The Google connection (0007).
+reset role;
+insert into public.google_connections (user_id, google_email, refresh_token) values (current_setting('test.third_id')::uuid, 'me@gmail.test', 'encrypted-token');
+insert into public.google_connections (user_id, google_email, refresh_token) values (current_setting('test.admin_id')::uuid, 'admin@gmail.test', 'admin-token');
+set role authenticated;
+do $$
+declare n int; e text;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  -- 49. Someone sees only their own connection, and never the token.
+  select count(*), max(google_email) into n, e from public.google_connections;
+  if n <> 1 or e <> 'me@gmail.test' then raise exception 'FAIL 49: saw % connections', n; end if;
+  begin
+    perform refresh_token from public.google_connections;
+    raise exception 'FAIL 49b: read the Google token';
+  exception when insufficient_privilege then null;
+  end;
+  -- 50. Nobody signed in can change or add a connection.
+  begin
+    update public.google_connections set calendar_id = 'x';
+    raise exception 'FAIL 50: changed the connection';
+  exception when insufficient_privilege then null;
+  end;
+  -- 51. Nobody signed in can replace someone's Life events.
+  begin
+    perform public.replace_life_events(current_setting('test.admin_id')::uuid, '[]'::jsonb);
+    raise exception 'FAIL 51: replaced Life events';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+-- 52. The server's replace swaps the whole Life copy, leaving feed events alone.
+do $$
+declare n int;
+begin
+  perform public.replace_life_events(current_setting('test.admin_id')::uuid,
+    '[{"uid":"g1","title":"Gym","location":"","all_day":false,"starts_at":"2026-12-21T15:00:00Z","ends_at":"2026-12-21T16:00:00Z","start_day":"2026-12-21","end_day":"2026-12-21"}]');
+  perform public.replace_life_events(current_setting('test.admin_id')::uuid,
+    '[{"uid":"g2","title":"Dinner","location":"","all_day":false,"starts_at":"2026-12-21T01:00:00Z","ends_at":"2026-12-21T02:00:00Z","start_day":"2026-12-20","end_day":"2026-12-20"}]');
+  select count(*) into n from public.events where user_id = current_setting('test.admin_id')::uuid and source = 'life';
+  if n <> 1 then raise exception 'FAIL 52: % Life events after replacing', n; end if;
+  select count(*) into n from public.events where user_id = current_setting('test.admin_id')::uuid and source = 'feed';
+  if n <> 1 then raise exception 'FAIL 52b: feed events changed'; end if;
+end $$;
+
+-- 53. A refresh that lands after Google was disconnected keeps nothing.
+do $$
+declare n int;
+begin
+  delete from public.google_connections where user_id = current_setting('test.admin_id')::uuid;
+  perform public.replace_life_events(current_setting('test.admin_id')::uuid,
+    '[{"uid":"late","title":"Late","location":"","all_day":true,"starts_at":"2026-12-21T07:00:00Z","ends_at":"2026-12-22T07:00:00Z","start_day":"2026-12-21","end_day":"2026-12-21"}]');
+  select count(*) into n from public.events where user_id = current_setting('test.admin_id')::uuid and source = 'life';
+  if n <> 0 then raise exception 'FAIL 53: % Life events kept after disconnecting', n; end if;
+end $$;
+
+select 'All 53 database checks passed' as result;

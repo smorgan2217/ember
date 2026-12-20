@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.2 Life calendar built (0.2.6)
+
+- **Seth gave the go-ahead** ("Continue.") and has set up the new Google account (with the Coparent calendar syncing into it). He was sent the Google Cloud and Vercel setup steps.
+- **Built:** migration `0007_google.sql` (the Google connection: token locked, unreadable by anyone signed in; only the server writes; a server-only step that replaces the Life copy at once). Connect Google from Settings (sign-in with PKCE and a one-time state tied to the signed-in person, narrowest calendar access, refused if calendar access wasn't granted); Ember makes a Life calendar; Disconnect revokes and clears. The Life calendar is read with the feeds on open and pull to refresh. Today's plan: "+" adds an event in place, tapping your own event opens it in place to change or remove, a note for overlaps; Next up includes your events.
+- **Independent review** (`docs/reviews/2026-12-19-sprint-2.2-life-calendar.md`): sign-in, token and secret-key use held up. One must-fix: editing an event took its day from the screen, so renaming a several-day trip would have shrunk it to one day in Google and an overnight event couldn't be renamed; now an event keeps its own day, a rename sends only the name, and a several-day event can be renamed but not re-timed here. Should-fixes, all fixed: switching all-day/timed clears the other kind of time (Google merges changes); a 403 from Google (often "slow down") no longer counts as "Life calendar deleted" (which would have made a second one); a refresh landing after Disconnect keeps nothing (the replace step locks the connection and stops if it's gone; Disconnect removes the connection first); reconnecting revokes the earlier Google sign-in; revoking sends the token in the body and checks the answer; connecting works without NEXT_PUBLIC_SITE_URL; the Google settings are in `.env.example`; overlaps with calendar-feed events now show on your event in the list, not only right after saving.
+- **Checks:** 62 unit tests, 53 database checks, type check, lint. Add and edit forms and the Settings row previewed on desktop and phone.
+- **Not checked here:** the real Google sign-in and calendar (this workspace can't reach Google); that's Seth's first test after setup.
+
 ## 2026-12-19 — Sprint 2.1 checked; faster page changes (0.2.5)
 
 - **Seth:** calendar items appear (Sprint 2.1 checked). He found moving between pages slow and asked whether the Home Screen app can keep local copies of pages. "Continue."

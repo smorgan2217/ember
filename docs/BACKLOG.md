@@ -6,7 +6,7 @@
 
 ## Fixes needed in approved documents
 
-- **Architecture, Security:** the secret key's uses gain a sixth: writing feed events (the Security section also still says the service key is used "only in scheduled jobs"). For Seth's approval at the Milestone 2 gate. (The refresh timing was settled by Seth on December 19: on demand.)
+- **Architecture, Security:** the secret key's uses gain a sixth: writing feed events (the Security section also still says the service key is used "only in scheduled jobs"). Sprint 2.2 adds a seventh: reading and writing the Life calendar copy and the Google connection. And Calendar sync step 2 says "change tokens"; the build reads the kept window instead (DECISIONS, Sprint 2.2). For Seth's approval at the Milestone 2 gate. (The refresh timing was settled by Seth on December 19: on demand.)
 
 
 ## Ideas

@@ -38,6 +38,7 @@ export const WINDOW_AFTER = 90;
 
 export type AgendaEvent = {
   id: string;
+  uid: string;
   title: string;
   location: string;
   allDay: boolean;
@@ -52,7 +53,16 @@ export type AgendaEvent = {
 };
 
 /** Today's events for the Plan and Next up cards. */
-export type Agenda = { day: string; events: AgendaEvent[]; feedCount: number; pausedCount?: number; failing: number; loadFailed?: boolean };
+export type Agenda = {
+  day: string;
+  events: AgendaEvent[];
+  feedCount: number;
+  pausedCount?: number;
+  failing: number;
+  loadFailed?: boolean;
+  /** The Google Life calendar: null if not connected. */
+  google?: { email: string; problem: string | null } | null;
+};
 
 /** "abc.example.com/…/school.ics": enough to recognise a link without showing the private part. */
 export function linkHint(url: string): string {

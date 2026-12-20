@@ -2,6 +2,15 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Sprint 2.2 choices (Life calendar)
+
+- **Narrowest Google access:** Ember asks only for "calendars this app created" (plus the account's email, to show which account is connected). It makes one calendar called Life in the account and can't see any other calendar there, including Coparent's. If the Life calendar is deleted in Google, Ember makes a new one.
+- **The Google project is published ("In production"), not "Testing",** so Google doesn't sign Ember out every 7 days; with a handful of users the "unverified app" warning shows once at connect time. (This settles the risk in ARCHITECTURE's risk table.)
+- **The sign-in token** is locked with AES-256-GCM before it's stored (key in Vercel), can't be read by anyone signed in (column grants), and is only ever used by the server. Disconnecting tells Google to forget Ember's access and clears Ember's copy; the Life calendar stays in Google.
+- **Reading the Life calendar:** each refresh reads the window Ember keeps (7 days back, 90 ahead) with repeating events expanded, and replaces Ember's copy in one database step. This replaces the architecture's "change tokens": with refreshes now on demand and a small calendar, reading the window is simpler and can't drift. Writes go to Google first, then to Ember's copy (as the architecture says).
+- **On Today:** "+" in Today's plan adds an event for the day shown (a name, all day or a start and end time); tapping one of your own events opens it in place to change or remove it (removing asks first, in place). An event keeps its own day; one spanning several days can be renamed here and has its dates changed in Google Calendar (dragging and moving days comes with the Week view). Feed events stay locked. Your event shows "Overlaps …" when it overlaps a calendar-feed event; it doesn't stop it.
+- **Without Google connected,** "+" explains how to connect it, in place.
+
 ## 2026-12-19: Claude's icon
 
 Seth: "can we use an icon more like this for the chat button? visually centered. All black is perfect, but 3 stars scattered like this would look much better." Three four-point stars, drawn for Ember, in the button's dark ink on the orange button.

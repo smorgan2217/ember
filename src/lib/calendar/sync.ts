@@ -107,13 +107,15 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
   const [ev, feeds] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, location, all_day, starts_at, ends_at, start_day, end_day, source, feed_id")
+      .select("id, uid, title, location, all_day, starts_at, ends_at, start_day, end_day, source, feed_id")
       .lte("start_day", toDay)
       .gte("end_day", fromDay)
       .order("starts_at")
       .limit(1000),
     supabase.from("calendar_feeds").select("id, name, color, shows_on, kids_days, paused, fail_count").is("removed_at", null),
   ]);
+  const g = await supabase.from("google_connections").select("google_email, fail_count, last_error").maybeSingle();
+  const google = g.error || !g.data ? null : { email: g.data.google_email, problem: g.data.fail_count >= 2 ? g.data.last_error : null };
   if (ev.error || feeds.error) return { day: fromDay, events: [], feedCount: 0, failing: 0, loadFailed: true };
   const byId = new Map((feeds.data ?? []).map((f) => [f.id as string, f]));
   const events: AgendaEvent[] = [];
@@ -122,6 +124,7 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
     if (e.source === "feed" && (!f || f.paused || (place === "today" && f.shows_on === "week"))) continue;
     events.push({
       id: e.id,
+      uid: e.uid,
       title: e.title,
       location: e.location,
       allDay: e.all_day,
@@ -142,5 +145,6 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
     feedCount: live.length,
     pausedCount: (feeds.data ?? []).length - live.length,
     failing: live.filter((f) => f.fail_count >= FAILS_BEFORE_WARNING).length,
+    google,
   };
 }

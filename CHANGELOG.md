@@ -2,6 +2,14 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.6 — 2026-12-19
+
+- Connect your Google account in Settings > Calendars. Ember makes a calendar called Life there for your own events, and can't see your other calendars.
+- Tap + on Today's plan to add an event (all day, or a start and end time). It goes into Google Calendar too.
+- Tap one of your own events to change or remove it, right there in the card. Calendar-feed events stay locked.
+- If an event overlaps another one, a note says so.
+- Events you add to the Life calendar in Google show up in Ember when you open it or pull down to refresh.
+
 ## 0.2.5 — 2026-12-19
 
 - Moving between Today and Settings feels faster: the page you tap shows its outline at once while it loads, your sign-in is checked once per page instead of twice, and Settings loads all its parts together instead of one after another.

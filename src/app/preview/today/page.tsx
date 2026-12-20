@@ -34,11 +34,11 @@ export default async function PreviewToday({ searchParams }: PageProps<"/preview
 /** Made-up events around now, for checking the calendar cards' layout. */
 function previewAgenda(day: string, none: boolean): Agenda {
   const at = (h: number, m = 0) => new Date(Date.now() + (h * 60 + m) * 60_000).toISOString();
-  const ev = (id: string, title: string, start: string, end: string, feedName: string, color: Agenda["events"][number]["color"], extra: Partial<Agenda["events"][number]> = {}) => ({
-    id, title, location: "", allDay: false, startsAt: start, endsAt: end, startDay: day, endDay: day, source: "feed" as const, feedName, color, kidsDays: false, ...extra,
+  const ev = (id: string, title: string, start: string, end: string, feedName: string, color: Agenda["events"][number]["color"], extra: Partial<Agenda["events"][number]> = {}): Agenda["events"][number] => ({
+    id, uid: id, title, location: "", allDay: false, startsAt: start, endsAt: end, startDay: day, endDay: day, source: "feed", feedName, color, kidsDays: false, ...extra,
   });
   return none
-    ? { day, events: [], feedCount: 0, failing: 0 }
+    ? { day, events: [], feedCount: 0, failing: 0, google: null }
     : {
         day,
         feedCount: 3,
@@ -49,6 +49,8 @@ function previewAgenda(day: string, none: boolean): Agenda {
           ev("3", "Dentist", at(0, -20), at(0, 40), "Family", "green", { location: "Main St Dental" }),
           ev("4", "School pickup", at(2), at(2, 30), "Coparent", "orange", { location: "Dean Morgan" }),
           ev("5", "Exchange", at(4), at(4, 15), "Coparent", "orange"),
+          ev("6", "Gym with Alex", at(1), at(2), "Life", "orange", { source: "life" }),
         ],
+        google: { email: "sam.ember@gmail.com", problem: null },
       };
 }

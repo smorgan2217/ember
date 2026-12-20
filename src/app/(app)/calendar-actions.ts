@@ -7,6 +7,10 @@ import { dayKey } from "@/lib/day";
 import { clearFeedEvents, loadEvents, refreshFeeds } from "@/lib/calendar/sync";
 import { FeedError, fetchFeedText, normalizeFeedUrl } from "@/lib/calendar/safe-fetch";
 import { FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/types";
+import { addLife, changeLife, disconnectGoogle as disconnect, refreshLife, removeLife } from "@/lib/google/life";
+import { GoogleAuthError } from "@/lib/google/client";
+import { checkInput, clashes, denverToUtc, type EventInput } from "@/lib/google/map";
+import { addDays } from "@/lib/day-data/build";
 
 /**
  * Calendar feeds (Sprint 2.1). People add and change their own feeds through their own session
@@ -16,7 +20,10 @@ import { FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/type
 /** Reads the calendars, then returns today's events. Called when Today opens, on coming back to it, and on pull to refresh (`force`). */
 export async function refreshCalendar(force = false): Promise<Agenda> {
   const user = await requireUser();
-  await refreshFeeds(user.id, { force: force === true }).catch((e) => console.error("Calendar refresh failed", e));
+  await Promise.all([
+    refreshFeeds(user.id, { force: force === true }).catch((e) => console.error("Calendar refresh failed", e)),
+    refreshLife(user.id, { force: force === true }).catch(() => undefined), // a failure shows on Settings
+  ]);
   const today = dayKey();
   return loadEvents(await createClient(), today, today);
 }
@@ -115,4 +122,113 @@ export async function retryFeed(id: string): Promise<Saved> {
   const r = await refreshFeeds(user.id, { onlyFeed: id });
   revalidatePath("/", "layout");
   return r.failed ? { ok: false, error: "Still couldn't read it." } : { ok: true };
+}
+
+
+/* ---------- The Life calendar (Sprint 2.2) ---------- */
+
+type EventSaved = { ok: true; agenda: Agenda; clash: string | null } | { ok: false; error: string };
+
+const lifeProblem = (e: unknown) =>
+  e instanceof GoogleAuthError ? e.message : "Google didn't take that change. Check your connection and try again.";
+
+/** The day's events after a change, and a note if the event overlaps another one. */
+async function afterChange(input: EventInput, skipUid?: string): Promise<EventSaved> {
+  const supabase = await createClient();
+  const today = dayKey();
+  const agenda = await loadEvents(supabase, today, today);
+  let clash: string | null = null;
+  if (!input.allDay) {
+    const all = input.day === today ? agenda : await loadEvents(supabase, input.day, input.day);
+    // Clashes are with calendar-feed events (the kids' schedule, school), as the spec describes.
+    const others = all.events.filter((e) => e.source === "feed" && e.uid !== skipUid && e.startDay <= input.day && e.endDay >= input.day);
+    const hit = clashes(others, denverToUtc(input.day, input.start!).toISOString(), denverToUtc(input.day, input.end!).toISOString());
+    if (hit.length) clash = `Overlaps ${hit.map((h) => h.title).slice(0, 2).join(" and ")}.`;
+  }
+  return { ok: true, agenda, clash };
+}
+
+function cleanInput(i: EventInput): EventInput {
+  return { title: String(i.title ?? ""), day: String(i.day ?? ""), allDay: Boolean(i.allDay), start: i.start, end: i.end, location: i.location ? String(i.location) : undefined };
+}
+
+/** Adds one of your own events: written to the Life calendar in Google first, then shown. */
+export async function addEvent(raw: EventInput): Promise<EventSaved> {
+  const user = await requireUser();
+  const input = cleanInput(raw);
+  const problem = checkInput(input);
+  if (problem) return { ok: false, error: problem };
+  if (input.day < addDays(dayKey(), -7) || input.day > addDays(dayKey(), 365)) return { ok: false, error: "Pick a day within the coming year." };
+  try {
+    const uid = await addLife(user.id, input);
+    revalidatePath("/", "layout");
+    return afterChange(input, uid);
+  } catch (e) {
+    return { ok: false, error: lifeProblem(e) };
+  }
+}
+
+/** One of this person's own Life events (row rules limit the lookup to them). */
+async function lifeEvent(id: string): Promise<{ uid: string; startDay: string; endDay: string } | null> {
+  const { data } = await (await createClient()).from("events").select("uid, start_day, end_day").eq("id", id).eq("source", "life").maybeSingle();
+  return data ? { uid: data.uid, startDay: data.start_day, endDay: data.end_day } : null;
+}
+async function lifeUid(id: string): Promise<string | null> {
+  return (await lifeEvent(id))?.uid ?? null;
+}
+
+/**
+ * Changes one of your own events. With `timesChanged` false only the name changes, and the event
+ * keeps its own days and times in Google. An event spanning several days keeps its dates (they're
+ * changed in Google Calendar). Calendar-feed events can't be changed.
+ */
+export async function changeEvent(id: string, raw: EventInput, timesChanged = false): Promise<EventSaved> {
+  const user = await requireUser();
+  const input = cleanInput(raw);
+  const ev = await lifeEvent(id);
+  if (!ev) return { ok: false, error: "That event can't be changed here." };
+  if (timesChanged === true) {
+    if (ev.startDay !== ev.endDay) return { ok: false, error: "This event runs over more than one day. Change its dates in Google Calendar." };
+    input.day = ev.startDay; // stays on its own day
+    const problem = checkInput(input);
+    if (problem) return { ok: false, error: problem };
+  } else if (!input.title.trim()) {
+    return { ok: false, error: "Give the event a name." };
+  }
+  const uid = ev.uid;
+  try {
+    await changeLife(user.id, uid, input, timesChanged === true);
+    revalidatePath("/", "layout");
+    return timesChanged === true ? afterChange(input, uid) : afterChange({ ...input, allDay: true }, uid); // a rename doesn't need a clash check
+  } catch (e) {
+    return { ok: false, error: lifeProblem(e) };
+  }
+}
+
+/** Removes one of your own events, from Google too. */
+export async function removeEvent(id: string): Promise<EventSaved> {
+  const user = await requireUser();
+  const uid = await lifeUid(id);
+  if (!uid) return { ok: false, error: "That event can't be removed here." };
+  try {
+    await removeLife(user.id, uid);
+    revalidatePath("/", "layout");
+    const today = dayKey();
+    return { ok: true, agenda: await loadEvents(await createClient(), today, today), clash: null };
+  } catch (e) {
+    return { ok: false, error: lifeProblem(e) };
+  }
+}
+
+/** Disconnects Google. The Life calendar and its events stay in Google; Ember just stops using them. */
+export async function disconnectGoogle(): Promise<Saved> {
+  const user = await requireUser();
+  try {
+    await disconnect(user.id);
+  } catch (e) {
+    console.error("Disconnecting Google failed", e);
+    return { ok: false, error: "That didn't finish. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

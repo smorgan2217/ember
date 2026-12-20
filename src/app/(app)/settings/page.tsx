@@ -17,6 +17,7 @@ import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { HabitSettings, type HabitSettingsData } from "./habits";
 import { CalendarSettings } from "./calendars";
+import { GoogleRow, type GoogleInfo } from "./google";
 import { linkHint, type FeedColor, type FeedInfo } from "@/lib/calendar/types";
 import { dayKey } from "@/lib/day";
 import { activeOn } from "@/lib/day-data/build";
@@ -33,14 +34,15 @@ function shortDate(iso: string) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", month: "short", day: "numeric" }).format(new Date(iso));
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   const side = parseMenuSide((await cookies()).get(MENU_SIDE_COOKIE)?.value);
   const supabase = await createClient();
   type Invite = { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null };
   // All of Settings' reads at once, rather than one after another.
-  const [factor, habits, feeds, invites] = await Promise.all([
+  const googleResult = (await searchParams).google;
+  const [factor, habits, feeds, invites, google] = await Promise.all([
     verifiedTotpFactor(supabase),
     loadHabitSettings(supabase),
     loadFeeds(supabase),
@@ -52,6 +54,13 @@ export default async function SettingsPage() {
           .limit(50)
           .then(({ data }) => (data ?? []) as Invite[])
       : Promise.resolve([] as Invite[]),
+    supabase
+      .from("google_connections")
+      .select("google_email, last_synced_at, fail_count, last_error")
+      .maybeSingle()
+      .then(({ data, error }): GoogleInfo | undefined =>
+        error ? undefined : data ? { email: data.google_email, lastSyncedAt: data.last_synced_at, failCount: data.fail_count, lastError: data.last_error } : null,
+      ),
   ]);
 
   return (
@@ -95,6 +104,7 @@ export default async function SettingsPage() {
           </h2>
           <span className="text-xs text-sub">Read-only. Refreshed when you open Ember, or pull down on Today.</span>
         </div>
+        {google !== undefined && <GoogleRow info={google} result={typeof googleResult === "string" ? googleResult : undefined} />}
         {feeds ? <CalendarSettings feeds={feeds} /> : <p className="text-sm text-sub">Calendars didn&apos;t load. Reload the page to try again.</p>}
       </section>
 

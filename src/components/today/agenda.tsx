@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { refreshCalendar } from "@/app/(app)/calendar-actions";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { addEvent, changeEvent, refreshCalendar, removeEvent } from "@/app/(app)/calendar-actions";
+import { clashes, type EventInput } from "@/lib/google/map";
 import { eventsOn, FEED_COLORS, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
@@ -14,7 +15,7 @@ import { useDay } from "./day-state";
  * back to it (on demand, no scheduled job), and pull to refresh reads them straight away.
  */
 
-type AgendaCtx = { agenda: Agenda | null; now: number; refreshing: boolean; updatedAt: number | null; refresh: (force?: boolean) => Promise<void> };
+type AgendaCtx = { agenda: Agenda | null; now: number; refreshing: boolean; updatedAt: number | null; refresh: (force?: boolean) => Promise<void>; replace: (a: Agenda) => void };
 const Ctx = createContext<AgendaCtx | null>(null);
 
 export function AgendaProvider({ initial, children }: { initial?: Agenda; children: ReactNode }) {
@@ -64,7 +65,7 @@ export function AgendaProvider({ initial, children }: { initial?: Agenda; childr
   }, [refresh, data.day]);
 
   return (
-    <Ctx.Provider value={{ agenda, now, refreshing, updatedAt, refresh }}>
+    <Ctx.Provider value={{ agenda, now, refreshing, updatedAt, refresh, replace: setAgenda }}>
       <PullToRefresh enabled={!sample && Boolean(initial)} refreshing={refreshing} onRefresh={() => refresh(true)} />
       {children}
     </Ctx.Provider>
@@ -133,8 +134,20 @@ function PullToRefresh({ enabled, refreshing, onRefresh }: { enabled: boolean; r
         transition: pull ? "none" : "transform .35s cubic-bezier(.3,1.3,.5,1), opacity .25s",
       }}
     >
-      <div className={`w-10 h-10 rounded-full bg-[var(--rail,#050506)] border border-line shadow-[0_6px_24px_rgba(0,0,0,.5)] flex items-center justify-center ${ready || refreshing ? "text-accent" : "text-sub"}`}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={refreshing ? "animate-spin" : ""} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }}>
+      <div
+        className={`w-10 h-10 rounded-full bg-[var(--rail,#050506)] border border-line shadow-[0_6px_24px_rgba(0,0,0,.5)] flex items-center justify-center ${ready || refreshing ? "text-accent" : "text-sub"}`}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          className={refreshing ? "animate-spin" : ""}
+          style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }}
+        >
           <path d="M20 12a8 8 0 1 1-2.34-5.66" />
           <path d="M20 4v5h-5" />
         </svg>
@@ -147,7 +160,16 @@ function useAgenda() {
   const v = useContext(Ctx);
   const { data } = useDay();
   if (!v?.agenda) return null;
-  return { ...v.agenda, events: eventsOn(v.agenda.events, data.day), now: v.now, refreshing: v.refreshing, updatedAt: v.updatedAt, refresh: v.refresh };
+  return {
+    ...v.agenda,
+    day: data.day,
+    events: eventsOn(v.agenda.events, data.day),
+    now: v.now,
+    refreshing: v.refreshing,
+    updatedAt: v.updatedAt,
+    refresh: v.refresh,
+    replace: v.replace,
+  };
 }
 
 /** The refresh button on Today's plan (for computers; the phone can also pull down). */
@@ -161,12 +183,32 @@ function RefreshButton({ a }: { a: NonNullable<ReturnType<typeof useAgenda>> }) 
       aria-label="Refresh calendars"
     >
       <span>{a.refreshing ? "Refreshing…" : a.updatedAt ? `Updated ${timeLabelFull(new Date(a.updatedAt).toISOString())}` : "Refresh"}</span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={a.refreshing ? "animate-spin" : ""} aria-hidden="true">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        className={a.refreshing ? "animate-spin" : ""}
+        aria-hidden="true"
+      >
         <path d="M20 12a8 8 0 1 1-2.34-5.66" />
         <path d="M20 4v5h-5" />
       </svg>
     </button>
   );
+}
+
+/** The first calendar-feed event one of your own events overlaps, for its note. */
+function overlapsFeed(all: AgendaEvent[], e: AgendaEvent): string | null {
+  const hit = clashes(
+    all.filter((x) => x.source === "feed"),
+    e.startsAt,
+    e.endsAt,
+  );
+  return hit.length ? hit[0].title : null;
 }
 
 const isOver = (e: AgendaEvent, now: number) => !e.allDay && Date.parse(e.endsAt) <= now;
@@ -195,38 +237,214 @@ function NoCalendars({ failing, paused, loadFailed }: { failing?: number; paused
 
 export function PlanCard() {
   const a = useAgenda();
+  const [editing, setEditing] = useState<string | null>(null); // "new", or the ID of one of your own events
+  const [note, setNote] = useState<string | null>(null);
   if (!a) return <SamplePlan />;
+  const hasAny = a.feedCount > 0 || Boolean(a.google);
+  const done = (n: string | null) => {
+    setEditing(null);
+    setNote(n);
+  };
   return (
     <Card label="Today's plan" className="gap-1.5! min-h-0">
-      <CardHead title="Today's plan" right={a.feedCount > 0 ? <RefreshButton a={a} /> : "Lock = feed"} sample={false} />
+      <CardHead
+        title="Today's plan"
+        sample={false}
+        right={
+          <span className="flex items-center gap-1">
+            {hasAny && <RefreshButton a={a} />}
+            <button
+              type="button"
+              aria-label="Add an event"
+              aria-expanded={editing === "new"}
+              onClick={() => {
+                setNote(null);
+                setEditing(editing === "new" ? null : "new");
+              }}
+              className="w-8 h-8 -my-1 rounded-full border border-line flex items-center justify-center text-sub hover:text-text text-lg leading-none"
+            >
+              +
+            </button>
+          </span>
+        }
+      />
+      {note && (
+        <p role="status" className="text-xs text-[var(--amber)]">
+          {note}
+        </p>
+      )}
+      {editing === "new" &&
+        (a.google ? (
+          <EventEditor day={a.day} onDone={done} replace={a.replace} />
+        ) : (
+          <p className="text-sm text-sub">
+            To add your own events, connect Google in{" "}
+            <Link href="/settings#calendars" className="text-accent font-semibold">
+              Settings
+            </Link>
+            . They go in a calendar called Life there.
+          </p>
+        ))}
+      {a.google?.problem && <p className="text-xs text-[var(--amber)]">{a.google.problem}</p>}
       {a.failing > 0 && a.feedCount > 0 && <NoCalendars failing={a.failing} />}
-      {a.feedCount === 0 || a.loadFailed ? (
+      {!hasAny || a.loadFailed ? (
         <NoCalendars loadFailed={a.loadFailed} paused={a.pausedCount} />
       ) : a.events.length === 0 ? (
-        <p className="text-sm text-sub">Nothing on the calendar today.</p>
+        editing !== "new" && <p className="text-sm text-sub">Nothing on the calendar today.</p>
       ) : (
         <ul className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto">
-          {a.events.map((e) => (
-            <li key={e.id} className={`flex gap-2.5 items-stretch min-h-[44px] max-h-[72px] flex-1 shrink-0 ${isOver(e, a.now) ? "opacity-55" : ""}`}>
-              <div className="num w-10 shrink-0 text-[13px] text-sub self-center leading-tight">{e.allDay ? <span className="text-[11px]">All day</span> : timeLabel(e.startsAt)}</div>
-              <div
-                className={`flex-1 min-w-0 rounded-xl pl-3 pr-3 py-1 flex items-center justify-between gap-2 border ${isNow(e, a.now) ? "border-accent-line bg-accent-soft" : "border-line"}`}
-                style={{ borderLeft: `3px solid ${FEED_COLORS[e.color].hex}` }}
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold truncate">{e.title}</div>
-                  <div className="text-xs text-sub truncate">
-                    {isNow(e, a.now) ? "Now · " : ""}
-                    <Meta e={e} />
-                  </div>
+          {a.events.map((e) =>
+            editing === e.id ? (
+              <li key={e.id}>
+                <EventEditor day={a.day} event={e} onDone={done} replace={a.replace} />
+              </li>
+            ) : (
+              <li key={e.id} className={`flex gap-2.5 items-stretch min-h-[44px] max-h-[72px] flex-1 shrink-0 ${isOver(e, a.now) ? "opacity-55" : ""}`}>
+                <div className="num w-10 shrink-0 text-[13px] text-sub self-center leading-tight">
+                  {e.allDay ? <span className="text-[11px]">All day</span> : timeLabel(e.startsAt)}
                 </div>
-                {e.source === "feed" && <LockIcon label={`From ${e.feedName}, read-only`} />}
-              </div>
-            </li>
-          ))}
+                {e.source === "life" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNote(null);
+                      setEditing(e.id);
+                    }}
+                    aria-label={`${e.title}, change or remove`}
+                    className={`flex-1 min-w-0 rounded-xl px-3 py-1 flex items-center justify-between gap-2 border text-left ${isNow(e, a.now) ? "border-accent-line bg-accent-soft" : "border-line bg-inset"}`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">{e.title}</div>
+                      <div className="text-xs text-sub truncate">
+                        {isNow(e, a.now) ? "Now · " : ""}
+                        {e.allDay ? "Life" : `${timeLabelFull(e.startsAt)} to ${timeLabelFull(e.endsAt)}`}
+                        {e.location ? ` · ${e.location}` : ""}
+                      </div>
+                      {!e.allDay && overlapsFeed(a.events, e) && <div className="text-xs text-[var(--amber)] truncate">Overlaps {overlapsFeed(a.events, e)}</div>}
+                    </div>
+                  </button>
+                ) : (
+                  <div
+                    className={`flex-1 min-w-0 rounded-xl pl-3 pr-3 py-1 flex items-center justify-between gap-2 border ${isNow(e, a.now) ? "border-accent-line bg-accent-soft" : "border-line"}`}
+                    style={{ borderLeft: `3px solid ${FEED_COLORS[e.color].hex}` }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">{e.title}</div>
+                      <div className="text-xs text-sub truncate">
+                        {isNow(e, a.now) ? "Now · " : ""}
+                        <Meta e={e} />
+                      </div>
+                    </div>
+                    <LockIcon label={`From ${e.feedName}, read-only`} />
+                  </div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
     </Card>
+  );
+}
+
+/** "15:00" style, Mountain Time, for the time boxes. */
+const hhmm = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Denver", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+
+/** The next whole hour from now, Mountain Time, and the hour after (for a new event). */
+function nextHour(): [string, string] {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Denver", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const s = Math.min(h + 1, 22);
+  return [`${String(s).padStart(2, "0")}:00`, `${String(s + 1).padStart(2, "0")}:00`];
+}
+
+/**
+ * Adding or changing one of your own events, opened in place in Today's plan. Saves to the Life
+ * calendar in Google first; a note says if it overlaps something else.
+ */
+function EventEditor({ day, event, onDone, replace }: { day: string; event?: AgendaEvent; onDone: (note: string | null) => void; replace: (a: Agenda) => void }) {
+  const [start0, end0] = nextHour();
+  // An event keeps its own day; one spanning days (a trip, an overnight) can be renamed here, not re-timed.
+  const spans = Boolean(event && event.startDay !== event.endDay);
+  const [original] = useState<EventInput>(() => ({
+    title: event?.title ?? "",
+    day: event?.startDay ?? day,
+    allDay: event?.allDay ?? false,
+    start: event && !event.allDay ? hhmm(event.startsAt) : start0,
+    end: event && !event.allDay ? hhmm(event.endsAt) : end0,
+    location: event?.location ?? "",
+  }));
+  const [v, setV] = useState<EventInput>(original);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const set = <K extends keyof EventInput>(k: K, val: EventInput[K]) => setV((x) => ({ ...x, [k]: val }));
+  const timesChanged = !spans && (v.allDay !== original.allDay || v.start !== original.start || v.end !== original.end);
+  const run = (fn: () => Promise<{ ok: true; agenda: Agenda; clash: string | null } | { ok: false; error: string }>, saved: string) =>
+    start(async () => {
+      setError(null);
+      const r = await fn().catch(() => ({ ok: false as const, error: "That didn't save. Check your connection and try again." }));
+      if (!r.ok) return setError(r.error);
+      replace(r.agenda);
+      onDone(r.clash ? `${saved} ${r.clash}` : null);
+    });
+
+  return (
+    <form
+      className="rounded-xl border border-accent-line bg-accent-soft p-2.5 flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => (event ? changeEvent(event.id, v, timesChanged) : addEvent(v)), "Saved.");
+      }}
+    >
+      <input className="field" placeholder="What's happening?" value={v.title} maxLength={300} onChange={(e) => set("title", e.target.value)} autoFocus aria-label="Event name" />
+      {spans ? (
+        <p className="text-xs text-sub">This runs over more than one day. Change its dates in Google Calendar; you can rename it here.</p>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 text-sm min-h-9 self-start">
+            <input type="checkbox" role="switch" className="w-5 h-5 accent-[var(--accent)]" checked={v.allDay} onChange={(e) => set("allDay", e.target.checked)} />
+            All day
+          </label>
+          {!v.allDay && (
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <input type="time" className="field min-w-0 w-full! px-2!" value={v.start} onChange={(e) => set("start", e.target.value)} aria-label="Starts" />
+              <span className="text-sub text-sm">to</span>
+              <input type="time" className="field min-w-0 w-full! px-2!" value={v.end} onChange={(e) => set("end", e.target.value)} aria-label="Ends" />
+            </div>
+          )}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="flex-1 min-w-[160px]">Remove “{event?.title}”? It goes from Google too.</span>
+          <button type="button" className="btn-quiet" onClick={() => setConfirming(false)}>
+            Keep
+          </button>
+          <button type="button" className="btn-quiet text-danger" disabled={pending} onClick={() => run(() => removeEvent(event!.id), "Removed.")}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        <div className="flex gap-2 justify-end">
+          {event && (
+            <button type="button" className="btn-quiet mr-auto text-danger" onClick={() => setConfirming(true)}>
+              Remove
+            </button>
+          )}
+          <button type="button" className="btn-quiet" onClick={() => onDone(null)}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-accent" disabled={pending}>
+            {pending ? "Saving…" : event ? "Save" : "Add"}
+          </button>
+        </div>
+      )}
+    </form>
   );
 }
 

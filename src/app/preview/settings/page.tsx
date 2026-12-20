@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { HabitSettings } from "@/app/(app)/settings/habits";
 import { CalendarSettings } from "@/app/(app)/settings/calendars";
+import { GoogleRow } from "@/app/(app)/settings/google";
 import { SampleTag } from "@/components/today/parts";
 
 /** Development-only preview of the Habits settings with sample data. Nothing saves here. */
@@ -30,6 +31,8 @@ export default function PreviewSettings() {
         <h2 className="label text-sub flex items-center gap-2">
           Calendars <SampleTag />
         </h2>
+        <GoogleRow preview info={null} />
+        <GoogleRow preview info={{ email: "sam.ember@gmail.com", lastSyncedAt: new Date().toISOString(), failCount: 0, lastError: null }} result="connected" />
         <CalendarSettings
           preview
           feeds={[
