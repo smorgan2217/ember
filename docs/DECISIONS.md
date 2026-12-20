@@ -6,6 +6,14 @@ Newest first. Seth's calls are recorded close to how he said them.
 
 
 
+
+## 2026-12-19 — Fuel A2, a meal-prep page, goals as recommended (Sprint 3.1, round 2)
+
+- **Fuel:** Seth: "I think I prefer A2." Today's three meals as labelled buttons (home, out, skipped), the week as a strip below.
+- **Meal prep gets its own page.** Seth: "that might be too much to fit into a drop down, or fly out menu. I'm thinking that may even deserve it's own page. it will be selecting from a list of options, then maybe checking the meals wanted for the following week, which will then package up the list, send to claude to prepare the recipe details, step by step cooking instructions, and set up the shopping list. Then, possibly on the fuel card, once that's all done there can be a flag saying the plan is ready." The page depends on Claude and the shopping list, so it moves to Milestone 4, with its own design options on the canvas when that milestone starts. In Milestone 3 the Fuel card keeps a meal-prep line (prep day, marked done) where the "Plan ready" flag will appear.
+- **Goals:** Seth: "I'll go with your recommendation for goals." Goals always show on Week's goals card and the 2027 screen; a setting, on by default, also shows a habit-tied goal inside that habit's card on Today. A new goal is measured by a habit (picked from the list, with Ember suggesting one from the goal's words) or yes/no.
+- Sprint 3.1 designs are settled: Workout B, Fuel A2, Connection A, Goals A plus the setting for C, 2027 screen A.
+
 ## 2026-12-19 — Milestone 3 design picks (Sprint 3.1, round 1)
 
 - Seth: "Workout card: B", "Connection card: A.", "2027 screen: Definitely A."

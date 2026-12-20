@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.1 — 2026-12-19
+
+- No changes to the app. Milestone 3's designs are chosen (workout chart, meals in Fuel, reach-outs, goals, the 2027 screen) and the plan is updated, including a meal-prep page with Claude in Milestone 4.
+
 ## 0.2.14 — 2026-12-19
 
 - Ember now keeps your calendars from three months ago to a year ahead (it was a week back to three months ahead), so past and future weeks show their events.

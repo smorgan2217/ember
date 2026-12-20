@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 3.1 done: Milestone 3 designs picked (0.3.1)
+
+- **Picks:** Workout B (enjoyment chart), Fuel A2 (today's three meals as buttons, week strip below; round 2 board), Connection A, Goals A with a setting to also show habit goals in their habit's card, 2027 screen A (one dashboard).
+- **Changed scope:** meals (home, out, skipped) with days and weeks ranked by meals out; a meal-prep page with Claude in Milestone 4 (SPEC and PLAN updated).
+- **No app changes** in this push; records only.
+- **Next:** Sprint 3.2 (more habits, Fuel with meals), waiting on Seth's "continue".
+
 ## 2026-12-19 — Sprint 3.1 started: Milestone 3 design options
 
 - **Seth:** "Yes, go ahead." (Milestone 3 plan approved as drafted.)
