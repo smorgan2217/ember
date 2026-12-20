@@ -4,6 +4,8 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { addEvent, changeEvent, refreshCalendar, removeEvent } from "@/app/(app)/calendar-actions";
 import { clashes, type EventInput } from "@/lib/google/map";
+import { kidsDays } from "@/lib/calendar/week";
+import { addDays } from "@/lib/day-data/build";
 import { eventsOn, FEED_COLORS, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
@@ -78,7 +80,7 @@ const PULL_TRIGGER = 64;
  * Pull down at the top of Today to read the calendars and the day again (touch screens). The page
  * itself isn't moved; a round marker follows the pull and spins while it refreshes.
  */
-function PullToRefresh({ enabled, refreshing, onRefresh }: { enabled: boolean; refreshing: boolean; onRefresh: () => void }) {
+export function PullToRefresh({ enabled, refreshing, onRefresh }: { enabled: boolean; refreshing: boolean; onRefresh: () => void }) {
   const [pull, setPull] = useState(0);
   const start = useRef<number | null>(null);
   const pulled = useRef(0);
@@ -235,6 +237,25 @@ function NoCalendars({ failing, paused, loadFailed }: { failing?: number; paused
   );
 }
 
+/**
+ * "Kids with you today", "Kids with you through Sun" or "Kids with you Fri–Sun", from calendars
+ * marked "counts as kids' days", for the date card. Nothing when no kids' days are coming up.
+ */
+export function KidsNote() {
+  const v = useContext(Ctx);
+  const { data } = useDay();
+  if (!v?.agenda) return null;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(data.day, i));
+  const set = kidsDays(v.agenda.events, days);
+  const first = days.findIndex((d) => set.has(d));
+  if (first === -1) return null;
+  let last = first;
+  while (last + 1 < 7 && set.has(days[last + 1])) last++;
+  const name = (d: string) => new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+  const text = first === 0 ? (last === 0 ? "Kids with you today." : `Kids with you through ${name(days[last])}.`) : `Kids with you ${name(days[first])}${last > first ? `–${name(days[last])}` : ""}.`;
+  return <span className="text-accent font-semibold">{text}</span>;
+}
+
 export function PlanCard() {
   const a = useAgenda();
   const [editing, setEditing] = useState<string | null>(null); // "new", or the ID of one of your own events
@@ -361,8 +382,21 @@ function nextHour(): [string, string] {
  * Adding or changing one of your own events, opened in place in Today's plan. Saves to the Life
  * calendar in Google first; a note says if it overlaps something else.
  */
-function EventEditor({ day, event, onDone, replace }: { day: string; event?: AgendaEvent; onDone: (note: string | null) => void; replace: (a: Agenda) => void }) {
-  const [start0, end0] = nextHour();
+export function EventEditor({
+  day,
+  event,
+  onDone,
+  replace,
+  preset,
+}: {
+  day: string;
+  event?: AgendaEvent;
+  onDone: (note: string | null) => void;
+  replace: (a: Agenda) => void;
+  /** A start and end for a new event (tapping an empty time on Week). */
+  preset?: { start: string; end: string };
+}) {
+  const [start0, end0] = preset ? [preset.start, preset.end] : nextHour();
   // An event keeps its own day; one spanning days (a trip, an overnight) can be renamed here, not re-timed.
   const spans = Boolean(event && event.startDay !== event.endDay);
   const [original] = useState<EventInput>(() => ({

@@ -9,6 +9,12 @@
 - **Architecture, Security:** the secret key's uses gain a sixth: writing feed events (the Security section also still says the service key is used "only in scheduled jobs"). Sprint 2.2 adds a seventh: reading and writing the Life calendar copy and the Google connection. And Calendar sync step 2 says "change tokens"; the build reads the kept window instead (DECISIONS, Sprint 2.2). For Seth's approval at the Milestone 2 gate. (The refresh timing was settled by Seth on December 19: on demand.)
 
 
+## Scheduled later
+
+- **Week: fill in a habit for an earlier day** from the week grid (in the spec). Not in Sprint 2.3; planned for Milestone 3 with habit goals.
+
+- **Colour tokens:** Week and a few other screens write the orange and kids' tint as fixed values; move them into tokens so all three themes can tune them (review 2.3 note).
+
 ## Ideas
 
 - Privacy page: update before Milestone 4, when the in-app Claude can read calendar events and logs (say what's sent to Anthropic and why).

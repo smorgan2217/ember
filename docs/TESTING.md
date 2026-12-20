@@ -11,6 +11,7 @@
 - **Calendar feeds (unit):** `src/lib/calendar/*.test.ts` read sample feeds (all-day, several days, weekly with a skipped date, an evening event in UTC, cancelled and untitled events) and check the fetch guard refuses private addresses. Run them under other server time zones too: `TZ=UTC npx vitest run src/lib/calendar`.
 - **Life calendar (unit):** `src/lib/google/map.test.ts` checks Google events onto Mountain Time days (timed, all-day, cancelled), what's typed into Google's format, Mountain Time in winter and summer, clashes, and that the sealed Google token can't be read without its key. Database checks 49 to 52 cover the connection table and the Life replace step.
 - **Layout (browser):** build and start with `EMBER_PREVIEW=1` on port 3123, then `CHROME_PATH=/path/to/chrome npm run test:layout`. Checks Today fills the window with no scrolling at 1440 by 780, 1440 by 900, 1280 by 720 and 1920 by 1080, no sideways scrolling at any size including the phone, in all three themes, and that the edge menu and its Water panel open. On the phone, on both sides: the tab opens the bar on a tap, all five panels open and reach past both ends of the bar while staying on screen, and tapping outside closes the menu without tapping the card underneath.
+- **Week (browser):** part of `test:layout`. Both layouts fit the window at 1440 by 780 and 1920 by 1080, nothing scrolls sideways on the phone, and dragging an event in the preview moves it a day and an hour. Preview: `/preview/week` (add `?layout=lanes`).
 - **Outbox (browser):** with the same server running, `CHROME_PATH=/path/to/chrome npm run test:outbox`. Blocks saving, taps water, and checks the count is right and stays right, undo, the waiting note, and the count after a reload.
 - **Not automated yet:** signed-in flows (sign-in, logging, undo, offline taps) need a test Supabase project; they are covered by the use checklist until one exists (backlog).
 
@@ -107,3 +108,13 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] The invite link asks for a first name, then emails a sign-in link; the second account sees no Invites section
 - [ ] Opening the same invite link again says it was already used
 - [ ] Sign out on one device leaves the other signed in
+
+### Week (Sprint 2.3)
+
+- [ ] Open Week from the edge menu on the laptop: seven days, your calendars and Life events, kids' days shaded, habit dots under each day
+- [ ] Switch to day lanes and back; reload: your pick is kept
+- [ ] Drag one of your events to another day and time; open Google Calendar: it moved there too
+- [ ] Try to drag a calendar-feed event: it doesn't move; tapping it shows its details
+- [ ] Click an empty time: the add form opens with that time filled in
+- [ ] On the phone: tap a day in the strip to move the three days; press and hold an event, then drag it; switch to the list
+- [ ] Open the Home Screen app in Airplane Mode: the last Today shows. Sign out and back in: works as normal

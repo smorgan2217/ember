@@ -8,7 +8,7 @@ type Tab = { href: string; label: string; ready: boolean; where: "both" | "deskt
 // The phone's bottom bar: Today, Week, Claude, 2027 (from the spec). Desktop and tablet use the edge menu.
 const TABS: Tab[] = [
   { href: "/", label: "Today", ready: true, where: "both" },
-  { href: "/week", label: "Week", ready: false, where: "both" },
+  { href: "/week", label: "Week", ready: true, where: "both" },
   { href: "/claude", label: "Claude", ready: false, where: "phone" },
   { href: "/year", label: "2027", ready: false, where: "both" },
 ];
@@ -30,7 +30,7 @@ export function MainNav() {
             </span>
           );
         }
-        const active = tab.href === "/" ? pathname === "/" || pathname.startsWith("/preview") : pathname.startsWith(tab.href);
+        const active = tab.href === "/" ? pathname === "/" || pathname === "/preview/today" : pathname.startsWith(tab.href) || pathname === `/preview${tab.href}`;
         return (
           <Link
             key={tab.href}

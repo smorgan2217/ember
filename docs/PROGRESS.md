@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.3 Week view built (0.2.9)
+
+- **Seth:** "I like A. But it would be nice to be able to switch between A and B. As I really like both of them. A would be default/primary for sure."
+- **Built:** a Week screen (the Week tab and the edge menu's Week button now open it). A time grid by default, with a switch to day lanes, remembered on each device. On the phone: three days at a time with a week strip on top (kids' days dotted), or a list of the seven days. Kids' days shaded and named in the header ("Kids Fri–Sun"); Today's greeting card names them too. Each habit's week as dots under the days (lanes: at the right of each day). Previous and next week, and "This week". Tap one of your events to change or remove it in place at the top of the week; tap an empty time to add an event there. Drag your own events to another time or day (on a phone, press and hold, then drag); it saves to Google and goes back if saving fails. Calendar-feed events stay locked (tap to see them). Week goals and the weekly review are shown as samples on wide screens.
+- **Local copy:** a service worker keeps Ember's app files on the device, and the last copy of Today, Week and Settings. Pages are always asked from the server first; the saved copy shows only if the server hasn't answered in 4 seconds or the phone is offline. Signing out deletes the copies.
+- **Independent review** (`docs/reviews/2026-12-19-sprint-2.3-week-view.md`): server paths, row rules and locked feed events held up. One must-fix: saved page copies weren't tied to a person, so after an expired session or a sign-out from the authenticator page the next person could see the last one's Today when offline. Now the copies belong to the signed-in person and are deleted when someone else signs in, when the server sends a page to sign-in, when the sign-in pages open, and on Sign out. Should-fixes, all fixed: each version installs a new service worker that removes the old copies (so a page from before a deploy can't break saving); a drag to a day out of range or to an impossible date says so instead of saving the old day; a failed drag puts back only that event, and refreshes wait until moves finish; adding or changing an event on Today keeps the kids' note looking a week ahead; Week's editor scrolls into view, and in the phone list opens inside the day you tapped. Also: week links limited to five years either side; your own all-day events open rather than drag.
+- **Checks:** unit tests (drop target, lanes, all-day rows, kids' days, in UTC and Denver), type check, lint, build, layout (Week fits 1440 by 780 and 1920 by 1080 in both layouts, nothing sideways on the phone, dragging an event moves it a day and an hour), outbox. Press-and-hold drag checked on a phone-sized touch screen.
+- **Next:** Seth tests Week on the laptop and the Home Screen app. Then the Milestone 2 gate.
+
 ## 2026-12-19 — Sprint 2.3 started: Week view design options
 
 - **Seth:** "Go ahead with designs for 2.3." Vercel's function region is Washington, D.C. (matches Supabase).

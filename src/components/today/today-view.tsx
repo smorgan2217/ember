@@ -4,7 +4,7 @@ import { Card, CardHead, Ring } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
-import { AgendaProvider, NextUpCard, PlanCard } from "./agenda";
+import { AgendaProvider, KidsNote, NextUpCard, PlanCard } from "./agenda";
 import type { Agenda } from "@/lib/calendar/types";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 import { headerDate } from "@/lib/day";
@@ -96,7 +96,7 @@ function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, hin
           {month} <span className="text-accent" style={{ textShadow: "0 0 36px var(--glow-lg)" }}>{day}</span>
         </h1>
         <p className="mt-1.5 text-sm text-sub">
-          {greeting} {hint && <span className="opacity-80">{hint}</span>}
+          {greeting} {hint && <span className="opacity-80">{hint}</span>} <KidsNote />
         </p>
       </div>
       <Ring pct={pct} size={compact ? 64 : 108} stroke={compact ? 6 : 9}>

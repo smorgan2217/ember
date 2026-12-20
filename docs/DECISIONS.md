@@ -190,3 +190,11 @@ Seth, after testing 0.1.1: "6 digit code I think is preferred. And maybe even an
 - **Nudges:** Claude Duet and iPhone push; no Telegram.
 - **Design:** the Ember direction, with orange glow behind cards, varied colour, aligned columns, desktop fitting one screen, and an integrated Claude chat. Use it every day.
 - **New repo**, separate from Ops Console.
+
+## 2026-12-19 — Week view (Sprint 2.3)
+
+- **Layout:** A (time grid) is the default, with a switch to B (day lanes). Seth: "I like A. But it would be nice to be able to switch between A and B. As I really like both of them. A would be default/primary for sure." The choice is kept per device (a cookie), like the edge-menu side.
+- **Phone:** A becomes three days at a time with a week strip; B becomes a list of the seven days.
+- **Dragging:** only your own Life events, and only ones inside one day; snaps to 15 minutes. Several-day and overnight events open instead (change them in Google Calendar). On touch screens a drag starts after holding for about a third of a second, so ordinary scrolling still works.
+- **Local copy:** a service worker. App files kept on the device; pages always asked from the server first, with the saved copy only as a 4-second or offline fallback; copies tied to the signed-in person and deleted when someone else signs in, when a page is sent to sign-in, on the sign-in pages and on Sign out; each version installs fresh and removes old copies. Only Today, Week and Settings are kept; nothing from sign-in, saving or the server's data calls.
+- **Not built yet:** filling in a habit for an earlier day from the week grid (in the spec). Moved to the backlog, for Milestone 3 when habits get their own goals.

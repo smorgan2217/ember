@@ -5,6 +5,7 @@ describe("paths", () => {
   it("lets only sign-in, invite and auth pages through without a session", () => {
     expect(isPublicPath("/sign-in")).toBe(true);
     expect(isPublicPath("/privacy")).toBe(true);
+    expect(isPublicPath("/sw.js")).toBe(true);
     expect(isPublicPath("/invite/abc")).toBe(true);
     expect(isPublicPath("/auth/callback")).toBe(true);
     expect(isPublicPath("/")).toBe(false);

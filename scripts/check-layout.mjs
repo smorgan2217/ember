@@ -97,6 +97,43 @@ try {
     if ((await count()) !== w0) fail(`phone ${side}: tapping outside also tapped the card underneath`);
     if (failed === before) console.log(`  ok phone edge menu on the ${side}: opens on a tap, all five panels join the bar, closes cleanly`);
   }
+  // Week: both layouts fit the window on desktop, nothing scrolls sideways on the phone,
+  // and dragging one of your own events moves it to another day and time.
+  for (const layout of ["grid", "lanes"]) {
+    for (const s of [sizes[0], sizes[3], sizes[5]]) {
+      await page.setViewport({ width: s.w, height: s.h });
+      await page.goto(`${base}/preview/week?layout=${layout}`, { waitUntil: "networkidle0" });
+      const [sh, sw] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth]);
+      const label = `week ${layout} ${s.w}x${s.h}`;
+      const before = failed;
+      if (sw > s.w) fail(`${label}: page is ${sw}px wide (sideways scrolling)`);
+      if (s.fill && sh > s.h) fail(`${label}: page is ${sh}px tall (should fit the window)`);
+      if (failed === before) console.log(`  ok ${label}: ${sh}px tall`);
+    }
+  }
+  const week = await browser.newPage(); // a fresh page, so no earlier hover or menu is in the way
+  week.on("pageerror", (e) => errors.push(e.message));
+  await week.setViewport({ width: 1440, height: 780 });
+  await week.goto(`${base}/preview/week`, { waitUntil: "networkidle0" });
+  const gym = await week.$('[aria-label^="Gym,"]');
+  if (!gym) fail("week: Gym event not found");
+  else {
+    const box = await gym.boundingBox();
+    const x = box.x + 20;
+    const y = box.y + 8;
+    const col = await week.evaluate(() => {
+      const cols = [...document.querySelectorAll('[aria-label="Week, time grid"] .border-l.absolute')].map((c) => c.getBoundingClientRect().x);
+      return cols[1] - cols[0];
+    });
+    await week.mouse.move(x, y);
+    await week.mouse.down();
+    for (let i = 1; i <= 10; i++) await week.mouse.move(x + (col * i) / 10, y + (60 * i) / 10);
+    await week.mouse.up();
+    await new Promise((r) => setTimeout(r, 400));
+    const after = await (await week.$('[aria-label^="Gym,"]'))?.boundingBox();
+    if (!after || Math.abs(after.x - box.x - col) > 12 || after.y <= box.y + 20) fail(`week: dragging Gym did not move it (from ${Math.round(box.x)},${Math.round(box.y)} to ${after && `${Math.round(after.x)},${Math.round(after.y)}`})`);
+    else console.log("  ok week: dragging an event moves it a day and an hour later");
+  }
   if (errors.length) fail(`page errors: ${errors.join(" | ")}`);
 } finally {
   await browser.close();

@@ -17,6 +17,17 @@ import { addDays } from "@/lib/day-data/build";
  * (row rules apply); reading a feed and storing its events is done by the server.
  */
 
+/** Reads the calendars, then returns one week's events (Monday to Sunday), for the Week view. */
+export async function refreshWeek(monday: string, force = false): Promise<Agenda> {
+  const user = await requireUser();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(monday)) throw new Error("Not a week");
+  await Promise.all([
+    refreshFeeds(user.id, { force: force === true }).catch((e) => console.error("Calendar refresh failed", e)),
+    refreshLife(user.id, { force: force === true }).catch(() => undefined),
+  ]);
+  return loadEvents(await createClient(), monday, addDays(monday, 6), "week");
+}
+
 /** Reads the calendars, then returns today's events. Called when Today opens, on coming back to it, and on pull to refresh (`force`). */
 export async function refreshCalendar(force = false): Promise<Agenda> {
   const user = await requireUser();
@@ -25,7 +36,7 @@ export async function refreshCalendar(force = false): Promise<Agenda> {
     refreshLife(user.id, { force: force === true }).catch(() => undefined), // a failure shows on Settings
   ]);
   const today = dayKey();
-  return loadEvents(await createClient(), today, today);
+  return loadEvents(await createClient(), today, addDays(today, 6)); // the week ahead too, for "kids with you" on Today
 }
 
 type Saved = { ok: true } | { ok: false; error: string };
@@ -136,10 +147,10 @@ const lifeProblem = (e: unknown) =>
 async function afterChange(input: EventInput, skipUid?: string): Promise<EventSaved> {
   const supabase = await createClient();
   const today = dayKey();
-  const agenda = await loadEvents(supabase, today, today);
+  const agenda = await loadEvents(supabase, today, addDays(today, 6)); // Today looks a week ahead for the kids' days
   let clash: string | null = null;
   if (!input.allDay) {
-    const all = input.day === today ? agenda : await loadEvents(supabase, input.day, input.day);
+    const all = input.day >= today && input.day <= addDays(today, 6) ? agenda : await loadEvents(supabase, input.day, input.day);
     // Clashes are with calendar-feed events (the kids' schedule, school), as the spec describes.
     const others = all.events.filter((e) => e.source === "feed" && e.uid !== skipUid && e.startDay <= input.day && e.endDay >= input.day);
     const hit = clashes(others, denverToUtc(input.day, input.start!).toISOString(), denverToUtc(input.day, input.end!).toISOString());
@@ -177,6 +188,16 @@ async function lifeUid(id: string): Promise<string | null> {
   return (await lifeEvent(id))?.uid ?? null;
 }
 
+/** A YYYY-MM-DD date that exists (not February 31). */
+function realDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  try {
+    return addDays(day, 0) === day;
+  } catch {
+    return false; // month 13 and the like
+  }
+}
+
 /**
  * Changes one of your own events. With `timesChanged` false only the name changes, and the event
  * keeps its own days and times in Google. An event spanning several days keeps its dates (they're
@@ -189,7 +210,9 @@ export async function changeEvent(id: string, raw: EventInput, timesChanged = fa
   if (!ev) return { ok: false, error: "That event can't be changed here." };
   if (timesChanged === true) {
     if (ev.startDay !== ev.endDay) return { ok: false, error: "This event runs over more than one day. Change its dates in Google Calendar." };
-    input.day = ev.startDay; // stays on its own day
+    // A new day only when the event is dragged to one (the Week view); otherwise it stays on its own day.
+    if (!realDay(input.day)) return { ok: false, error: "That isn't a real date." };
+    if (input.day < addDays(dayKey(), -60) || input.day > addDays(dayKey(), 365)) return { ok: false, error: "Pick a day from two months ago to a year ahead." };
     const problem = checkInput(input);
     if (problem) return { ok: false, error: problem };
   } else if (!input.title.trim()) {
@@ -214,7 +237,7 @@ export async function removeEvent(id: string): Promise<EventSaved> {
     await removeLife(user.id, uid);
     revalidatePath("/", "layout");
     const today = dayKey();
-    return { ok: true, agenda: await loadEvents(await createClient(), today, today), clash: null };
+    return { ok: true, agenda: await loadEvents(await createClient(), today, addDays(today, 6)), clash: null };
   } catch (e) {
     return { ok: false, error: lifeProblem(e) };
   }

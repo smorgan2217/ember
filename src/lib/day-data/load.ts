@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { addDays, buildDay, daysFrom, summarizeDay } from "./build";
+import { addDays, buildDay, daysFrom, summarizeDay, weekGrid } from "./build";
 import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, StreakKey, SummaryRow, TargetRow } from "./types";
 import { STREAK_KEYS } from "./types";
 
@@ -54,6 +54,14 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       streakKeys: chosen,
     },
   );
+}
+
+/** The habit grid for a week that isn't this one (from day summaries; row rules limit it to the person). */
+export async function loadWeekGrid(supabase: SupabaseClient, monday: string, today: string): Promise<DayData["week"]> {
+  const rows = await readAll<SummaryRow>((from, to) =>
+    supabase.from("day_summaries").select("day, key, value, target, met").gte("day", monday).lte("day", addDays(monday, 6)).order("day").order("key").range(from, to),
+  );
+  return weekGrid(monday, today, rows.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })));
 }
 
 /**

@@ -163,6 +163,17 @@ export function buildDay(
 }
 
 /**
+ * The habit grid for any week (Monday first), from day summaries, for the Week view. Today's
+ * squares come from today's live rows when the week includes today; future days are empty.
+ */
+export function weekGrid(monday: string, today: string, summaries: SummaryRow[], todayRows: SummaryRow[] = []): DayData["week"] {
+  const groups: StreakKey[] = ["water", "supplements", "gratitude", "checkin", "top3"];
+  return groups
+    .map((key) => ({ key, days: Array.from({ length: 7 }, (_, i) => weekCell(key, addDays(monday, i), today, todayRows, summaries)) }))
+    .filter((r) => r.days.some((d) => d !== null));
+}
+
+/**
  * One square of the week: met, partly done, missed, or nothing (a future day, or the habit wasn't
  * set up). A day with no check-in counts as missed once check-ins have started.
  */

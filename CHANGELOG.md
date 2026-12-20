@@ -2,6 +2,15 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.9 — 2026-12-19
+
+- A Week screen: seven days of your events and calendars, kids' days shaded, and each habit's week as dots.
+- Two layouts: a time grid (the default) or day lanes. Switch with the buttons at the top; Ember remembers your pick on each device.
+- Drag your own events to another time or day. On the phone, press and hold first. Calendar-feed events stay locked.
+- Tap an empty time to add an event there; tap an event to change it.
+- Today's greeting says which days the kids are with you.
+- The Home Screen app keeps a copy of Ember on your phone, so it opens faster and still shows your last screen when you're offline. Signing out removes it.
+
 ## 0.2.8 — 2026-12-19
 
 - Ember's server is now pinned to run next to its database (both in Virginia), so pages don't wait on cross-country trips.

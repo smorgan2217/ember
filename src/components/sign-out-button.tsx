@@ -32,6 +32,16 @@ function clearTaps() {
   }
 }
 
+/** Deletes the pages and files the Home Screen app kept on this device. */
+function clearPageCopies() {
+  try {
+    navigator.serviceWorker?.controller?.postMessage("clear");
+    void caches?.keys().then((keys) => keys.filter((k) => k.startsWith("ember-")).forEach((k) => void caches.delete(k)));
+  } catch {
+    /* no service worker */
+  }
+}
+
 /**
  * Sign out. Waiting taps can hold personal text (gratitude, notes), so they are cleared from this
  * browser on sign-out; if any haven't been sent yet, it asks first, in place.
@@ -50,6 +60,7 @@ export function SignOutButton({ className = "btn-quiet" }: { className?: string 
           return;
         }
         clearTaps();
+        clearPageCopies();
       }}
       className="flex flex-col gap-2"
     >

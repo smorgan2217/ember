@@ -336,13 +336,14 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
                   active: pathname === "/",
                 })}
                 {item("week", "Week", <Icon name="week" />, {
-                  later: "Milestone 2",
+                  href: "/week",
+                  active: pathname.startsWith("/week"),
                 })}
                 {item("year", "2027", <Icon name="year" />, {
-                  later: "Milestone 2",
+                  later: "Milestone 3",
                 })}
                 {item("notes", "Notes", <Icon name="notes" />, {
-                  later: "Milestone 2",
+                  later: "Milestone 3",
                 })}
                 <Divider />
               </>

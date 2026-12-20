@@ -1,3 +1,4 @@
+import { ClearOfflineCopy } from "@/components/app-shell/offline-copy";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { needsSecondFactor } from "@/lib/mfa";
@@ -13,6 +14,7 @@ export default async function AuthenticatorPage() {
 
   return (
     <main className="min-h-dvh flex items-center justify-center p-6">
+      <ClearOfflineCopy />
       <div className="card w-full max-w-sm p-7 flex flex-col gap-6">
         <div className="flex items-center gap-3">
           <EmberMark />

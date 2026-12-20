@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EdgeMenu } from "@/components/edge-menu/edge-menu";
+import { OfflineCopy } from "@/components/app-shell/offline-copy";
 import { EmberMark } from "@/components/ember-mark";
 import { Icon } from "@/components/icons";
 import { MainNav } from "@/components/main-nav";
@@ -51,6 +52,7 @@ export function AppShell({
       </div>
       <MainNav />
       <SaveError />
+      <OfflineCopy userId={userId} />
       <EdgeMenu theme={theme} side={side} isAdmin={isAdmin} version={process.env.NEXT_PUBLIC_APP_VERSION ?? ""} />
     </DayProvider>
   );
