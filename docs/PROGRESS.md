@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.3 checked
+
+- **Seth:** "That looks great!" after 0.2.12 (day-long bars placed by time, full dates on long events). Sprint 2.3 is checked.
+- **Next:** the Milestone 2 gate, waiting on Seth's go-ahead.
+
 ## 2026-12-19 — Day-long bars placed by time; full dates on long events (0.2.12)
 
 - **Seth:** migration 0008 applied; "The Kids day looks much better now!" He found that a stretch ending at 4 pm and the next starting at 4 pm were stacked on two lines, and that tapping the long one said "3:30 pm to 4:00 pm" when it runs Dec 18 to Dec 24: "lacking detail and is misleading."
