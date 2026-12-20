@@ -70,3 +70,22 @@ describe("the Week view's layout", () => {
     expect(dropTarget("2026-12-21", 30, 90, -1, -120)).toEqual({ day: "2026-12-20", start: "00:00", end: "01:00" });
   });
 });
+
+describe("day-long events", () => {
+  it("puts a 5 pm to 5 pm event along the top, not in the grid", async () => {
+    const { isBanner, bannerLabel } = await import("./types");
+    const { allDayBars, placeDay, weekDays } = await import("./week");
+    const e = {
+      id: "k", uid: "k", title: "Kids", location: "", allDay: false,
+      startsAt: "2026-12-15T00:00:00.000Z", endsAt: "2026-12-16T00:00:00.000Z", // 5 pm Mon to 5 pm Tue, Denver
+      startDay: "2026-12-14", endDay: "2026-12-15", source: "feed" as const, feedName: "Coparent", color: "orange" as const, kidsDays: true,
+    };
+    expect(isBanner(e)).toBe(true);
+    expect(placeDay([e], "2026-12-14")).toEqual([]);
+    const bars = allDayBars([e], weekDays("2026-12-14"));
+    expect(bars.map((b) => [b.from, b.to])).toEqual([[0, 1]]);
+    expect(bannerLabel(e, "2026-12-14")).toBe("from 5pm");
+    expect(bannerLabel(e, "2026-12-15")).toBe("until 5pm");
+    expect(isBanner({ ...e, endsAt: "2026-12-15T02:00:00.000Z" })).toBe(false);
+  });
+});

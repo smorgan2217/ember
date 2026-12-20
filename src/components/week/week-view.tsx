@@ -9,7 +9,7 @@ import { LockIcon, SampleTag } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
 import { STREAK_LABEL, type DayData, type StreakKey } from "@/lib/day-data/types";
 import { denverToUtc } from "@/lib/google/map";
-import { FEED_COLORS, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { FEED_COLORS, bannerLabel, isBanner, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn, weekDays } from "@/lib/calendar/week";
 
 /**
@@ -417,7 +417,9 @@ function EventBlock({
   onOpen,
   onDrop,
   vertical,
+  note,
 }: {
+  note?: string;
   e: AgendaEvent;
   style: CSSProperties;
   compact?: boolean;
@@ -428,14 +430,14 @@ function EventBlock({
   vertical: boolean;
 }) {
   const own = e.source === "life";
-  const { offset, handlers } = useDrag(own && !e.allDay, onOpen, onDrop);
-  const over = !e.allDay && Date.parse(e.endsAt) <= now;
+  const { offset, handlers } = useDrag(own && !isBanner(e), onOpen, onDrop);
+  const over = Date.parse(e.endsAt) <= now;
   return (
     <div
       {...handlers}
       role="button"
       tabIndex={0}
-      aria-label={`${e.title}, ${e.allDay ? "all day" : timeLabelFull(e.startsAt)}${!own ? ", read-only" : e.allDay ? "" : ", drag to move"}`}
+      aria-label={`${e.title}, ${e.allDay ? "all day" : timeLabelFull(e.startsAt)}${!own ? ", read-only" : isBanner(e) ? "" : ", drag to move"}`}
       onKeyDown={(k) => (k.key === "Enter" || k.key === " ") && onOpen()}
       className={`absolute rounded-lg overflow-hidden select-none flex gap-1 ${vertical ? "flex-col px-1.5 py-1" : "flex-col justify-center px-2"} ${own ? "cursor-grab bg-inset border border-line" : "cursor-pointer bg-card border border-line"} ${offset ? "z-30 shadow-[0_12px_30px_rgba(0,0,0,.5)] scale-[1.03] cursor-grabbing" : ""} ${editing ? "ring-2 ring-[var(--accent)]" : ""} ${over && !offset ? "opacity-55" : ""}`}
       style={{
@@ -447,7 +449,10 @@ function EventBlock({
       }}
     >
       <div className="flex items-start gap-1 min-w-0">
-        <span className={`font-semibold truncate ${compact ? "text-[11px]" : "text-xs"}`}>{e.title}</span>
+        <span className={`font-semibold truncate ${compact ? "text-[11px]" : "text-xs"}`}>
+          {e.title}
+          {note && <span className="font-normal text-sub">, {note}</span>}
+        </span>
         {!own && <span className="ml-auto shrink-0 opacity-60 scale-75 -mt-0.5">{<LockIcon label="" />}</span>}
       </div>
       {!compact && !e.allDay && <span className="text-[10.5px] text-sub truncate">{timeLabelFull(e.startsAt)}</span>}
@@ -540,6 +545,7 @@ function GridWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmpt
             now={now}
             onOpen={() => onOpen(b.e)}
             onDrop={() => onOpen(b.e)}
+            note={b.e.allDay ? undefined : bannerLabel(b.e, days[b.from])}
             style={{ left: b.from * col + 3, width: (b.to - b.from + 1) * col - 6, top: 3 + b.row * 26, height: 22 }}
           />
         ))}
@@ -655,7 +661,7 @@ function LanesWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
       <div ref={listRef} className="flex-1 min-h-0 flex flex-col gap-1.5">
         {days.map((d, i) => {
           const placed = placeDay(agenda.events, d);
-          const allDay = agenda.events.filter((e) => e.allDay && e.startDay <= d && e.endDay >= d);
+          const allDay = agenda.events.filter((e) => isBanner(e) && e.startDay <= d && e.endDay >= d);
           return (
             <div
               key={d}
@@ -695,6 +701,7 @@ function LanesWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
                         style={{ borderColor: e.source === "feed" ? FEED_COLORS[e.color].hex : "var(--line)" }}
                       >
                         {e.title}
+                        {!e.allDay && <span className="normal-case font-normal">, {bannerLabel(e, d)}</span>}
                       </button>
                     ))}
                   </div>
@@ -744,7 +751,7 @@ function PhoneGrid({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
   const LABEL = 30;
   const [ref, size] = useSize<HTMLDivElement>();
   const col = (size.w - LABEL) / 3 || 100;
-  const allDay = agenda.events.filter((e) => e.allDay && e.endDay >= shown[0] && e.startDay <= shown[2]);
+  const allDay = agenda.events.filter((e) => isBanner(e) && e.endDay >= shown[0] && e.startDay <= shown[2]);
   return (
     <>
       <div className="flex gap-1" role="tablist" aria-label="Days">
@@ -782,6 +789,7 @@ function PhoneGrid({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
                 style={e.source === "feed" ? { borderLeft: `3px solid ${FEED_COLORS[e.color].hex}` } : undefined}
               >
                 {e.title}
+                {!e.allDay && <span className="font-normal text-sub">, {e.startDay >= shown[0] ? bannerLabel(e, e.startDay) : bannerLabel(e, e.endDay)}</span>}
               </button>
             ))}
           </div>
@@ -863,7 +871,7 @@ function PhoneList({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
       {days.map((d, i) => {
         const list = agenda.events
           .filter((e) => e.startDay <= d && e.endDay >= d)
-          .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.startsAt.localeCompare(b.startsAt));
+          .sort((a, b) => Number(isBanner(b)) - Number(isBanner(a)) || a.startsAt.localeCompare(b.startsAt));
         return (
           <section
             key={d}
@@ -893,10 +901,10 @@ function PhoneList({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
                 key={e.id}
                 type="button"
                 onClick={() => onOpen(e)}
-                className={`flex items-center gap-2.5 text-left min-h-11 rounded-xl px-2.5 border border-line ${e.source === "life" ? "bg-inset" : ""} ${e.id === editingId ? "ring-2 ring-[var(--accent)]" : ""} ${!e.allDay && Date.parse(e.endsAt) <= now ? "opacity-55" : ""}`}
+                className={`flex items-center gap-2.5 text-left min-h-11 rounded-xl px-2.5 border border-line ${e.source === "life" ? "bg-inset" : ""} ${e.id === editingId ? "ring-2 ring-[var(--accent)]" : ""} ${Date.parse(e.endsAt) <= now ? "opacity-55" : ""}`}
                 style={e.source === "feed" ? { borderLeft: `3px solid ${FEED_COLORS[e.color].hex}` } : undefined}
               >
-                <span className="num w-12 text-xs text-sub shrink-0">{e.allDay ? "All day" : timeLabelFull(e.startsAt).replace(" ", "")}</span>
+                <span className="num w-14 text-xs text-sub shrink-0 leading-tight">{isBanner(e) ? bannerLabel(e, d) : timeLabelFull(e.startsAt).replace(" ", "")}</span>
                 <span className="flex-1 text-sm font-semibold truncate">{e.title}</span>
                 {e.source === "feed" && <LockIcon label="Read-only calendar event" />}
               </button>

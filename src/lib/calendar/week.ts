@@ -1,5 +1,5 @@
 import { addDays, weekOf } from "@/lib/day-data/build";
-import type { AgendaEvent } from "./types";
+import { isBanner, type AgendaEvent } from "./types";
 
 /** The seven days (Monday first) of the week a day is in. */
 export function weekDays(day: string): string[] {
@@ -22,7 +22,7 @@ export function hourRange(events: AgendaEvent[], days: string[]): { from: number
   let from = 7;
   let to = 21;
   for (const e of events) {
-    if (e.allDay) continue;
+    if (isBanner(e)) continue;
     for (const d of days) {
       const piece = pieceOn(e, d);
       if (!piece) continue;
@@ -33,9 +33,12 @@ export function hourRange(events: AgendaEvent[], days: string[]): { from: number
   return { from: Math.max(0, from), to: Math.min(24, Math.max(to, from + 4)) };
 }
 
-/** The part of a timed event that falls on a given day, in minutes since that day's midnight (an overnight event is split). */
+/**
+ * The part of a timed event that falls on a given day, in minutes since that day's midnight (an
+ * overnight event is split). Day-long events go along the top instead (`allDayBars`).
+ */
 export function pieceOn(e: AgendaEvent, day: string): { start: number; end: number } | null {
-  if (e.allDay || e.startDay > day || e.endDay < day) return null;
+  if (isBanner(e) || e.startDay > day || e.endDay < day) return null;
   const start = e.startDay === day ? denverMinutes(e.startsAt) : 0;
   const end = e.endDay === day ? denverMinutes(e.endsAt) || 24 * 60 : 24 * 60;
   return { start, end: Math.max(end, start + 15) };
@@ -73,10 +76,10 @@ export function placeDay(events: AgendaEvent[], day: string): Placed[] {
   return out;
 }
 
-/** All-day events touching the week, with the first and last column (0 to 6) they cover. */
+/** All-day and day-long events touching the week, with the first and last column (0 to 6) they cover. */
 export function allDayBars(events: AgendaEvent[], days: string[]): { e: AgendaEvent; from: number; to: number; row: number }[] {
   const bars = events
-    .filter((e) => e.allDay && e.endDay >= days[0] && e.startDay <= days[6])
+    .filter((e) => isBanner(e) && e.endDay >= days[0] && e.startDay <= days[6])
     .map((e) => ({ e, from: Math.max(0, days.indexOf(e.startDay) === -1 ? 0 : days.indexOf(e.startDay)), to: days.indexOf(e.endDay) === -1 ? 6 : days.indexOf(e.endDay), row: 0 }))
     .sort((a, b) => a.from - b.from || b.to - b.from - (a.to - a.from));
   const rows: number[] = []; // last column used in each row

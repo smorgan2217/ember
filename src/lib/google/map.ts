@@ -120,5 +120,6 @@ export function checkInput(i: EventInput): string | null {
 export function clashes<T extends { allDay: boolean; startsAt: string; endsAt: string; id?: string }>(events: T[], startsAt: string, endsAt: string, skipId?: string): T[] {
   const s = Date.parse(startsAt);
   const e = Date.parse(endsAt);
-  return events.filter((x) => !x.allDay && x.id !== skipId && Date.parse(x.startsAt) < e && Date.parse(x.endsAt) > s);
+  const dayLong = 24 * 60 * 60 * 1000; // a day-long stretch (like the kids' time) isn't a clash
+  return events.filter((x) => !x.allDay && Date.parse(x.endsAt) - Date.parse(x.startsAt) < dayLong && x.id !== skipId && Date.parse(x.startsAt) < e && Date.parse(x.endsAt) > s);
 }

@@ -6,7 +6,7 @@ import { addEvent, changeEvent, refreshCalendar, removeEvent } from "@/app/(app)
 import { clashes, type EventInput } from "@/lib/google/map";
 import { kidsDays } from "@/lib/calendar/week";
 import { addDays } from "@/lib/day-data/build";
-import { eventsOn, FEED_COLORS, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { bannerLabel, eventsOn, FEED_COLORS, isBanner, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
@@ -214,7 +214,7 @@ function overlapsFeed(all: AgendaEvent[], e: AgendaEvent): string | null {
 }
 
 const isOver = (e: AgendaEvent, now: number) => !e.allDay && Date.parse(e.endsAt) <= now;
-const isNow = (e: AgendaEvent, now: number) => !e.allDay && Date.parse(e.startsAt) <= now && Date.parse(e.endsAt) > now;
+const isNow = (e: AgendaEvent, now: number) => !isBanner(e) && Date.parse(e.startsAt) <= now && Date.parse(e.endsAt) > now;
 
 function Meta({ e }: { e: AgendaEvent }) {
   return (
@@ -322,7 +322,7 @@ export function PlanCard() {
             ) : (
               <li key={e.id} className={`flex gap-2.5 items-stretch min-h-[44px] max-h-[72px] flex-1 shrink-0 ${isOver(e, a.now) ? "opacity-55" : ""}`}>
                 <div className="num w-10 shrink-0 text-[13px] text-sub self-center leading-tight">
-                  {e.allDay ? <span className="text-[11px]">All day</span> : timeLabel(e.startsAt)}
+                  {isBanner(e) ? <span className="text-[11px]">{bannerLabel(e, a.day)}</span> : timeLabel(e.startsAt)}
                 </div>
                 {e.source === "life" ? (
                   <button
@@ -485,7 +485,7 @@ export function EventEditor({
 export function NextUpCard() {
   const a = useAgenda();
   if (!a) return <SampleNextUp />;
-  const coming = a.events.filter((e) => !e.allDay && Date.parse(e.endsAt) > a.now).slice(0, 2);
+  const coming = a.events.filter((e) => (isBanner(e) ? Date.parse(e.startsAt) > a.now : Date.parse(e.endsAt) > a.now) && !e.allDay).slice(0, 2);
   return (
     <Card label="Next up">
       <CardHead title="Next up" sample={false} />

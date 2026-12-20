@@ -62,6 +62,8 @@ function previewWeek(monday: string): Agenda {
       allDay("a1", 0, 4, "Winter break", feed("blue", "School")),
       allDay("a2", 4, 6, "Kids with you", feed("orange", "Coparent", true)),
       allDay("a3", 4, 4, "Christmas", feed("violet", "US holidays")),
+      { ...ev("k1", 0, "17:00", "17:00", "Kids with Sam", feed("orange", "Coparent", true)), endsAt: denverToUtc(d(1), "17:00").toISOString(), endDay: d(1) },
+      { ...ev("k2", 2, "17:00", "17:00", "Kids with Pat", feed("orange", "Coparent", true)), endsAt: denverToUtc(d(4), "15:30").toISOString(), endDay: d(4) },
       ev("e1", 0, "06:30", "07:30", "Gym"),
       ev("e2", 0, "15:00", "15:30", "School pickup", feed("orange", "Coparent")),
       ev("e3", 0, "18:00", "19:30", "Dinner with Mom"),

@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Day-long events along the top (0.2.10)
+
+- **Seth:** "For events that are 5pm to 5pm the next day should be shown as all day events." Coparent's parenting-time events are timed (5 pm to 5 pm, or Wed 5 pm to Fri 3:30 pm), so Week drew them as tall blocks and squeezed other events beside them; Google shows them along the top.
+- **Built (fix now):** a timed event lasting 24 hours or more goes in the all-day row (Week grid, lanes, phone grid and list, and Today's plan), labelled "from 5pm" on its first day and "until 3:30pm" on its last. It isn't counted as an overlap, isn't "now" or "next up" while it runs, and can't be dragged. Unit test added.
+- **Asked of Seth:** every day shows "Kids" because the Coparent calendar is marked "counts as kids' days" and it holds both parents' time. Waiting on how he wants Ember to tell them apart.
+
 ## 2026-12-19 — Sprint 2.3 Week view built (0.2.9)
 
 - **Seth:** "I like A. But it would be nice to be able to switch between A and B. As I really like both of them. A would be default/primary for sure."

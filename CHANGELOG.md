@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.10 — 2026-12-19
+
+- Events that last a whole day or more (like 5 pm to 5 pm the next day) now sit along the top of Week with the all-day events, as in Google Calendar, marked "from 5pm" and "until 5pm". Today's plan shows them the same way.
+- Those long events no longer count as an overlap with your own events.
+
 ## 0.2.9 — 2026-12-19
 
 - A Week screen: seven days of your events and calendars, kids' days shaded, and each habit's week as dots.

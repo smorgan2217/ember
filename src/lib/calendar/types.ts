@@ -75,11 +75,29 @@ export function linkHint(url: string): string {
   }
 }
 
-/** Events on a given day, all-day ones first, then by start time. */
+/**
+ * Shown along the top with the all-day events, as Google Calendar does: all-day events, and timed
+ * ones lasting a whole day or more (a kids' stretch from 5 pm Monday to 5 pm Tuesday).
+ */
+export function isBanner(e: Pick<AgendaEvent, "allDay" | "startsAt" | "endsAt">): boolean {
+  return e.allDay || Date.parse(e.endsAt) - Date.parse(e.startsAt) >= 24 * 60 * 60 * 1000;
+}
+
+const shortTime = (iso: string) => timeLabelFull(iso).replace(":00", "").replace(" ", "");
+
+/** For a banner on one of its days: "All day", "from 5pm" on its first day, "until 3:30pm" on its last. */
+export function bannerLabel(e: AgendaEvent, day: string): string {
+  if (e.allDay) return "All day";
+  if (e.startDay === day) return `from ${shortTime(e.startsAt)}`;
+  if (e.endDay === day) return `until ${shortTime(e.endsAt)}`;
+  return "All day";
+}
+
+/** Events on a given day, all-day ones (and day-long ones) first, then by start time. */
 export function eventsOn(events: AgendaEvent[], day: string): AgendaEvent[] {
   return events
     .filter((e) => e.startDay <= day && e.endDay >= day)
-    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.startsAt.localeCompare(b.startsAt) || a.title.localeCompare(b.title));
+    .sort((a, b) => Number(isBanner(b)) - Number(isBanner(a)) || a.startsAt.localeCompare(b.startsAt) || a.title.localeCompare(b.title));
 }
 
 /** "3:00", "11:30" style, Mountain Time. */
