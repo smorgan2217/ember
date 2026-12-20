@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-19 — Milestone 2 gate: review and fixes (0.2.13)
+
+- **Seth:** "Continue." On calendar sync: "I guess that's fine.... as long as it isn't an issue." On the secret key, after the explanation: "I'll approve as built for now, and we will see what the reviewer says as well." Both recorded as approved changes in ARCHITECTURE.
+- **Checks:** 71 unit tests (also under UTC), 54 database checks, type check, lint, build, layout, outbox.
+- **Independent gate review** (`docs/reviews/2026-12-19-milestone-2-gate.md`): ready after fixes; both new secret-key uses checked line by line and sound. Fixed: adding and dragging limited to the kept window (a week back to 90 days ahead), with a note on weeks outside it; Today's kids note counts kids' calendars set to Week only; PLAN status, TESTING checklists for 2.1 and 2.2, DECISIONS order, the approved-change note's place, a name in a migration comment, and the invite exception in the secret-key wording. Parked in BACKLOG: the overlap note on Week's event panel, a short floor on repeated refreshes.
+- **Next:** a few days of real use on phone and laptop, then Seth's approval to close Milestone 2.
+
 ## 2026-12-19 — Sprint 2.3 checked
 
 - **Seth:** "That looks great!" after 0.2.12 (day-long bars placed by time, full dates on long events). Sprint 2.3 is checked.

@@ -9,7 +9,7 @@
 - **Layout preview:** `npm run dev`, then open `/preview/today` (add `?theme=light` or `?theme=dark`). Development only.
 - **Build:** `npm run build` (needs the variables in `.env.example`; dummy values are fine for a build check)
 - **Calendar feeds (unit):** `src/lib/calendar/*.test.ts` read sample feeds (all-day, several days, weekly with a skipped date, an evening event in UTC, cancelled and untitled events) and check the fetch guard refuses private addresses. Run them under other server time zones too: `TZ=UTC npx vitest run src/lib/calendar`.
-- **Life calendar (unit):** `src/lib/google/map.test.ts` checks Google events onto Mountain Time days (timed, all-day, cancelled), what's typed into Google's format, Mountain Time in winter and summer, clashes, and that the sealed Google token can't be read without its key. Database checks 49 to 52 cover the connection table and the Life replace step.
+- **Life calendar (unit):** `src/lib/google/map.test.ts` checks Google events onto Mountain Time days (timed, all-day, cancelled), what's typed into Google's format, Mountain Time in winter and summer, clashes, and that the sealed Google token can't be read without its key. Database checks 49 to 53 cover the connection table and the Life replace step.
 - **Layout (browser):** build and start with `EMBER_PREVIEW=1` on port 3123, then `CHROME_PATH=/path/to/chrome npm run test:layout`. Checks Today fills the window with no scrolling at 1440 by 780, 1440 by 900, 1280 by 720 and 1920 by 1080, no sideways scrolling at any size including the phone, in all three themes, and that the edge menu and its Water panel open. On the phone, on both sides: the tab opens the bar on a tap, all five panels open and reach past both ends of the bar while staying on screen, and tapping outside closes the menu without tapping the card underneath.
 - **Week (browser):** part of `test:layout`. Both layouts fit the window at 1440 by 780 and 1920 by 1080, nothing scrolls sideways on the phone, and dragging an event in the preview moves it a day and an hour. Preview: `/preview/week` (add `?layout=lanes`).
 - **Outbox (browser):** with the same server running, `CHROME_PATH=/path/to/chrome npm run test:outbox`. Blocks saving, taps water, and checks the count is right and stays right, undo, the waiting note, and the count after a reload.
@@ -119,3 +119,20 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] On the phone: tap a day in the strip to move the three days; press and hold an event, then drag it; switch to the list
 - [ ] Open the Home Screen app in Airplane Mode: the last Today shows. Sign out and back in: works as normal
 - [ ] Settings > Calendars > your co-parenting calendar: with "Counts as kids' days" on, type the words that mark your time in "Only events whose name includes". Week shades only those days, and Today's greeting names them
+
+### Calendar feeds (Sprint 2.1)
+
+- [ ] Settings > Calendars > Add: paste a feed link (Coparent, school). Within a minute its events show on Today and Week
+- [ ] Reload: they're still there. Pull down on Today (or tap Refresh): an event added at the source shows up
+- [ ] Tap a feed event: it shows its details with a lock; it can't be changed or dragged
+- [ ] Break a feed's link (Change, paste a bad link): after three failed reads its row shows a warning with Try again
+
+### Life calendar (Sprint 2.2)
+
+- [ ] Settings > Calendars > Connect Google: sign in with the Ember Google account; the row says connected and a "Life" calendar appears in Google
+- [ ] On Today, tap + and add an event: it shows in Google Calendar under Life
+- [ ] Add an event in Google under Life, then pull down on Today: it shows in Ember
+- [ ] Rename an event that runs over several days: its dates stay the same in Google
+- [ ] Add an event that overlaps a feed event: a note says so, and stays on the event
+- [ ] Disconnect: your Life events leave Ember; the Life calendar stays in Google
+- [ ] Try to add an event four months out: Ember says it keeps calendars to three months ahead

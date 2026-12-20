@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dayKey } from "@/lib/day";
 import { clearFeedEvents, loadEvents, refreshFeeds } from "@/lib/calendar/sync";
 import { FeedError, fetchFeedText, normalizeFeedUrl } from "@/lib/calendar/safe-fetch";
-import { cleanKidsMatch, FEED_COLOR_IDS, type Agenda, type FeedColor } from "@/lib/calendar/types";
+import { cleanKidsMatch, FEED_COLOR_IDS, WINDOW_AFTER, WINDOW_BEFORE, type Agenda, type FeedColor } from "@/lib/calendar/types";
 import { addLife, changeLife, disconnectGoogle as disconnect, refreshLife, removeLife } from "@/lib/google/life";
 import { GoogleAuthError } from "@/lib/google/client";
 import { checkInput, clashes, denverToUtc, type EventInput } from "@/lib/google/map";
@@ -177,7 +177,7 @@ export async function addEvent(raw: EventInput): Promise<EventSaved> {
   const input = cleanInput(raw);
   const problem = checkInput(input);
   if (problem) return { ok: false, error: problem };
-  if (input.day < addDays(dayKey(), -7) || input.day > addDays(dayKey(), 365)) return { ok: false, error: "Pick a day within the coming year." };
+  if (!inWindow(input.day)) return { ok: false, error: WINDOW_NOTE };
   try {
     const uid = await addLife(user.id, input);
     revalidatePath("/", "layout");
@@ -195,6 +195,10 @@ async function lifeEvent(id: string): Promise<{ uid: string; startDay: string; e
 async function lifeUid(id: string): Promise<string | null> {
   return (await lifeEvent(id))?.uid ?? null;
 }
+
+/** Ember keeps calendars from a week back to three months ahead, so events outside that would vanish from it. */
+const WINDOW_NOTE = "Ember keeps calendars from a week ago to three months ahead. Add events further out in Google Calendar.";
+const inWindow = (day: string) => day >= addDays(dayKey(), -WINDOW_BEFORE) && day <= addDays(dayKey(), WINDOW_AFTER);
 
 /** A YYYY-MM-DD date that exists (not February 31). */
 function realDay(day: string): boolean {
@@ -220,7 +224,7 @@ export async function changeEvent(id: string, raw: EventInput, timesChanged = fa
     if (ev.startDay !== ev.endDay) return { ok: false, error: "This event runs over more than one day. Change its dates in Google Calendar." };
     // A new day only when the event is dragged to one (the Week view); otherwise it stays on its own day.
     if (!realDay(input.day)) return { ok: false, error: "That isn't a real date." };
-    if (input.day < addDays(dayKey(), -60) || input.day > addDays(dayKey(), 365)) return { ok: false, error: "Pick a day from two months ago to a year ahead." };
+    if (!inWindow(input.day)) return { ok: false, error: WINDOW_NOTE };
     const problem = checkInput(input);
     if (problem) return { ok: false, error: problem };
   } else if (!input.title.trim()) {

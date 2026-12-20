@@ -131,8 +131,12 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
   if (ev.error || feeds.error) return { day: fromDay, events: [], feedCount: 0, failing: 0, loadFailed: true };
   const byId = new Map((feeds.data ?? []).map((f) => [f.id as string, f]));
   const events: AgendaEvent[] = [];
+  const kids = new Set<string>(); // from every active kids' calendar, including ones shown on Week only
   for (const e of ev.data ?? []) {
     const f = e.feed_id ? byId.get(e.feed_id) : undefined;
+    if (e.source === "feed" && f && !f.paused && countsAsKids(e.title, Boolean(f.kids_days), f.kids_match)) {
+      for (let d = e.start_day < fromDay ? fromDay : e.start_day; d <= e.end_day && d <= toDay; d = addDays(d, 1)) kids.add(d);
+    }
     if (e.source === "feed" && (!f || f.paused || (place === "today" && f.shows_on === "week"))) continue;
     events.push({
       id: e.id,
@@ -154,6 +158,7 @@ export async function loadEvents(supabase: SupabaseClient, fromDay: string, toDa
   return {
     day: fromDay,
     events,
+    kidsDays: [...kids].sort(),
     feedCount: live.length,
     pausedCount: (feeds.data ?? []).length - live.length,
     failing: live.filter((f) => f.fail_count >= FAILS_BEFORE_WARNING).length,

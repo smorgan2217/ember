@@ -9,7 +9,7 @@ import { LockIcon, SampleTag } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
 import { STREAK_LABEL, type DayData, type StreakKey } from "@/lib/day-data/types";
 import { denverToUtc } from "@/lib/google/map";
-import { FEED_COLORS, bannerLabel, isBanner, rangeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { FEED_COLORS, WINDOW_AFTER, WINDOW_BEFORE, bannerLabel, isBanner, rangeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn, weekDays } from "@/lib/calendar/week";
 
 /**
@@ -42,7 +42,8 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
   const days = useMemo(() => weekDays(monday), [monday]);
   const isThisWeek = days.includes(today);
   const habits = isThisWeek ? data.week : (grid ?? []);
-  const kids = useMemo(() => kidsDays(agenda.events, days), [agenda.events, days]);
+  const kids = useMemo(() => (agenda.kidsDays ? new Set(agenda.kidsDays) : kidsDays(agenda.events, days)), [agenda.events, agenda.kidsDays, days]);
+  const outside = days[0] < addDays(today, -WINDOW_BEFORE) || days[6] > addDays(today, WINDOW_AFTER);
   const busy = useRef(false);
   const moving = useRef(0); // moves still saving; a refresh then would put events back where they were
 
@@ -165,6 +166,11 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
         </div>
       </header>
 
+      {outside && (
+        <p role="note" className="text-sm text-sub">
+          Ember keeps calendars from a week ago to three months ahead, so this week may be missing events. Google Calendar has them all.
+        </p>
+      )}
       <div className={layout === "lanes" ? "hidden sm:block" : undefined}>
         <InView open={Boolean(editing)}>{panel}</InView>
       </div>

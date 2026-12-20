@@ -88,7 +88,7 @@ Each milestone ends with something usable every day, so the dashboard is in real
 | --- | --- | --- | --- |
 | 0 · Plan | none | Read and approve the architecture, the spec and this plan. No feature code. | Approved December 18, 2026 |
 | 1 · Daily core | 0.1 | Sign in on phone and desktop, invite others, and log water, supplements, top three, mood and gratitude, with streaks, in the Ember design. | Approved by Seth December 19, 2026 |
-| 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | In progress (Sprint 2.1) |
+| 2 · Calendar | 0.2 | See subscribed feeds (locked) and Life events in Today’s plan and a Week view, and add his own events. | In its gate (2.4), started December 19, 2026 |
 | 3 · Experiments and goals | 0.3 | Run workout experiments, set goals with a stated want, track eating out, meal prep and reach-outs, and do a weekly review. | Not started |
 | 4 · Claude | 0.4 | Talk to Claude in the app and in the Claude app through the connector, with Memory and Activity, and keep a shopping list Claude adds to and sorts by store and grocery aisle, flags similar items, and fills from a recipe with a "check you have" list for staples (added December 19, 2026). | Not started |
 | 5 · Nudges | 0.5 | Get iPhone push reminders and Claude Duet briefs and check-ins. | Not started |
@@ -131,7 +131,7 @@ Planned December 19, 2026, when Milestone 2 began. The feeds are general, so the
 | 2.1 Calendar feeds | Subscribe to any calendar feed in Settings; feed events on Today's plan and Next up | A feed added in Settings shows its events within a minute, survives a reload, is read again whenever Ember opens or is pulled down to refresh (approved change December 19), and none of its events can be edited; repeating and all-day events show on the right days in Mountain Time; a feed failing three times in a row shows a warning on its row. | Done (0.2.1 to 0.2.5), checked by Seth 2026-12-19 |
 | 2.2 Life calendar | Connect the new Google account; add, move and remove his own events in place on Today; Claude-ready event tools later | An event added in Ember appears in Google Calendar and one added in Google appears in Ember when Ember opens or is pulled to refresh; edits expand in place; a clash with a feed event shows a note. Seth sets up the Google account and its sign-in credentials first (numbered steps). | Done (0.2.6 to 0.2.8), checked by Seth 2026-12-19 |
 | 2.3 Week view | Design options on the canvas first, then the Week screen on desktop and phone (including dragging events, as in the inspiration video); also the Home Screen app keeps a local copy of Today so it opens instantly | Seth picks a design; Week shows seven days of Life and feed events with kids' days shaded and each habit's week; the date card names the kids' days. | Built (0.2.9): A time grid (default) with a switch to B day lanes; on the phone a 3-day grid with a week strip, or a list of days. Drag your own events; feed events locked. Local copy via a service worker. Checked by Seth December 19, 2026 (0.2.12) |
-| 2.4 Gate | Full tests, independent review, use, approval | As for every milestone gate. | Not started |
+| 2.4 Gate | Full tests, independent review, use, approval | As for every milestone gate. | Started December 19, 2026: all checks pass; review `docs/reviews/2026-12-19-milestone-2-gate.md` (ready after fixes, all made in 0.2.13); secret key and sync approved by Seth; days of use next |
 
 ## How the project runs
 

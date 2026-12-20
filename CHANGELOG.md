@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.13 — 2026-12-19
+
+- Adding or dragging an event now stays within what Ember keeps (a week ago to three months ahead), so an event never saves to Google and then disappears from Ember. Weeks outside that range say so.
+- Today's "Kids with you" note now also counts a kids' calendar that's set to show on Week only.
+
 ## 0.2.12 — 2026-12-19
 
 - Week: day-long events along the top now start and end at their real time within the day, so one ending at 4 pm and the next starting at 4 pm sit end to end on one line.

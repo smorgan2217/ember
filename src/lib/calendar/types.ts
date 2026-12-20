@@ -58,6 +58,8 @@ export type AgendaEvent = {
 export type Agenda = {
   day: string;
   events: AgendaEvent[];
+  /** Days the kids are with you, from every active kids' calendar (even ones shown on Week only). */
+  kidsDays?: string[];
   feedCount: number;
   pausedCount?: number;
   failing: number;

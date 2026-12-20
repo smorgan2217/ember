@@ -2,6 +2,23 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+
+## 2026-12-19 — Milestone 2 gate started
+
+- **Calendar sync** reads the kept window rather than Google's change tokens. Seth: "I guess that's fine.... as long as it isn't an issue. The calendar sync has seemed to be fast enough for me, so no real concerns there." Approved change noted in ARCHITECTURE.
+- **Secret key's two new uses** (writing feed events; the Google connection and Life copy): Seth asked for more detail before approving ("I can't really approve with the amount of information you've given me here"). Explained (the two keys, why each use needs the secret key, the risk, the guards, the database-function alternative); recommended approving as built. Seth: "Thank you for the detail. I'll approve as built for now, and we will see what the reviewer says as well." Approved change noted in ARCHITECTURE; the gate review found both uses sound.
+- Seth: "Continue." The gate's independent review starts.
+
+## 2026-12-19 — Week view (Sprint 2.3)
+
+- **Layout:** A (time grid) is the default, with a switch to B (day lanes). Seth: "I like A. But it would be nice to be able to switch between A and B. As I really like both of them. A would be default/primary for sure." The choice is kept per device (a cookie), like the edge-menu side.
+- **Phone:** A becomes three days at a time with a week strip; B becomes a list of the seven days.
+- **Dragging:** only your own Life events, and only ones inside one day; snaps to 15 minutes. Several-day and overnight events open instead (change them in Google Calendar). On touch screens a drag starts after holding for about a third of a second, so ordinary scrolling still works.
+- **Local copy:** a service worker. App files kept on the device; pages always asked from the server first, with the saved copy only as a 4-second or offline fallback; copies tied to the signed-in person and deleted when someone else signs in, when a page is sent to sign-in, on the sign-in pages and on Sign out; each version installs fresh and removes old copies. Only Today, Week and Settings are kept; nothing from sign-in, saving or the server's data calls.
+- **Day-long events** (Seth, December 19): "For events that are 5pm to 5pm the next day should be shown as all day events." Rule, as Google uses: a timed event of 24 hours or more is shown along the top.
+- **Kids' days on a shared calendar** (Seth, December 19): chose "Match a word" over turning the label off. A calendar marked as kids' days can name words an event must include; empty counts every event. Kept per calendar in the database, never in code.
+- **Not built yet:** filling in a habit for an earlier day from the week grid (in the spec). Moved to the backlog, for Milestone 3 when habits get their own goals.
+
 ## 2026-12-19: Server next to the database
 
 Supabase is in us-east-1 (North Virginia), so Ember's Vercel functions are pinned to `iad1` (Washington, D.C.) in `vercel.json`. Moving Supabase would mean a new project and copying data, with little gain from Wyoming, so it stays.
@@ -190,13 +207,3 @@ Seth, after testing 0.1.1: "6 digit code I think is preferred. And maybe even an
 - **Nudges:** Claude Duet and iPhone push; no Telegram.
 - **Design:** the Ember direction, with orange glow behind cards, varied colour, aligned columns, desktop fitting one screen, and an integrated Claude chat. Use it every day.
 - **New repo**, separate from Ops Console.
-
-## 2026-12-19 — Week view (Sprint 2.3)
-
-- **Layout:** A (time grid) is the default, with a switch to B (day lanes). Seth: "I like A. But it would be nice to be able to switch between A and B. As I really like both of them. A would be default/primary for sure." The choice is kept per device (a cookie), like the edge-menu side.
-- **Phone:** A becomes three days at a time with a week strip; B becomes a list of the seven days.
-- **Dragging:** only your own Life events, and only ones inside one day; snaps to 15 minutes. Several-day and overnight events open instead (change them in Google Calendar). On touch screens a drag starts after holding for about a third of a second, so ordinary scrolling still works.
-- **Local copy:** a service worker. App files kept on the device; pages always asked from the server first, with the saved copy only as a 4-second or offline fallback; copies tied to the signed-in person and deleted when someone else signs in, when a page is sent to sign-in, on the sign-in pages and on Sign out; each version installs fresh and removes old copies. Only Today, Week and Settings are kept; nothing from sign-in, saving or the server's data calls.
-- **Day-long events** (Seth, December 19): "For events that are 5pm to 5pm the next day should be shown as all day events." Rule, as Google uses: a timed event of 24 hours or more is shown along the top.
-- **Kids' days on a shared calendar** (Seth, December 19): chose "Match a word" over turning the label off. A calendar marked as kids' days can name words an event must include; empty counts every event. Kept per calendar in the database, never in code.
-- **Not built yet:** filling in a habit for an earlier day from the week grid (in the spec). Moved to the backlog, for Milestone 3 when habits get their own goals.

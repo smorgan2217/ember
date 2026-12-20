@@ -246,7 +246,7 @@ export function KidsNote() {
   const { data } = useDay();
   if (!v?.agenda) return null;
   const days = Array.from({ length: 7 }, (_, i) => addDays(data.day, i));
-  const set = kidsDays(v.agenda.events, days);
+  const set = v.agenda.kidsDays ? new Set(v.agenda.kidsDays) : kidsDays(v.agenda.events, days);
   const first = days.findIndex((d) => set.has(d));
   if (first === -1) return null;
   let last = first;
