@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-19 — Day-long bars placed by time; full dates on long events (0.2.12)
+
+- **Seth:** migration 0008 applied; "The Kids day looks much better now!" He found that a stretch ending at 4 pm and the next starting at 4 pm were stacked on two lines, and that tapping the long one said "3:30 pm to 4:00 pm" when it runs Dec 18 to Dec 24: "lacking detail and is misleading."
+- **Built (fix now):** bars along the top of Week start and end at their time within the day (morning toward the left of the day, evening toward the right), and bars that touch share a line. An event's card shows its full range when it runs over more than one day (Week, and your own events on Today). The grid's columns and bars are sized as fractions of the width, so they're right on first draw. Unit test added.
+
 ## 2026-12-19 — Kids' days from a shared calendar (0.2.11)
 
 - **Seth:** "every single day says 'Kids' at the top?" The Coparent calendar has both parents' time and is marked "counts as kids' days", so every day was shaded. Seth chose the word match over turning the label off.

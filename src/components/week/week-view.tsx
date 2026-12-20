@@ -9,7 +9,7 @@ import { LockIcon, SampleTag } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
 import { STREAK_LABEL, type DayData, type StreakKey } from "@/lib/day-data/types";
 import { denverToUtc } from "@/lib/google/map";
-import { FEED_COLORS, bannerLabel, isBanner, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { FEED_COLORS, bannerLabel, isBanner, rangeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn, weekDays } from "@/lib/calendar/week";
 
 /**
@@ -292,7 +292,7 @@ function DetailPanel({
         <div className="min-w-0 flex-1">
           <div className="font-semibold truncate">{selected.title}</div>
           <div className="text-xs text-sub truncate">
-            {selected.allDay ? "All day" : `${timeLabelFull(selected.startsAt)} to ${timeLabelFull(selected.endsAt)}`} · {selected.feedName}
+            {rangeLabel(selected)} · {selected.feedName}
             {selected.location ? ` · ${selected.location}` : ""} · read-only
           </div>
         </div>
@@ -545,8 +545,8 @@ function GridWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmpt
             now={now}
             onOpen={() => onOpen(b.e)}
             onDrop={() => onOpen(b.e)}
-            note={b.e.allDay ? undefined : bannerLabel(b.e, days[b.from])}
-            style={{ left: b.from * col + 3, width: (b.to - b.from + 1) * col - 6, top: 3 + b.row * 26, height: 22 }}
+            note={b.e.allDay ? undefined : b.e.startDay >= days[0] ? bannerLabel(b.e, b.e.startDay) : b.e.endDay <= days[6] ? bannerLabel(b.e, b.e.endDay) : undefined}
+            style={{ left: `calc(${(b.x0 / 7) * 100}% + 2px)`, width: `max(24px, calc(${((b.x1 - b.x0) / 7) * 100}% - 4px))`, top: 3 + b.row * 26, height: 22 }}
           />
         ))}
       </div>
@@ -566,7 +566,7 @@ function GridWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmpt
             <div
               key={d}
               className="absolute top-0 bottom-0 border-l border-line"
-              style={{ left: LABEL + i * col, width: col, ...(kids.has(d) ? { background: "rgba(255,106,61,.07)" } : {}) }}
+              style={{ left: `calc(${LABEL}px + (100% - ${LABEL}px) * ${i / 7})`, width: `calc((100% - ${LABEL}px) / 7)`, ...(kids.has(d) ? { background: "rgba(255,106,61,.07)" } : {}) }}
               onClick={(ev) => {
                 if (ev.target !== ev.currentTarget) return;
                 const y = ev.clientY - (ev.currentTarget as HTMLElement).getBoundingClientRect().top;
@@ -809,7 +809,7 @@ function PhoneGrid({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
             <div
               key={d}
               className="absolute top-0 bottom-0 border-l border-line"
-              style={{ left: LABEL + i * col, width: col, ...(kids.has(d) ? { background: "rgba(255,106,61,.07)" } : {}) }}
+              style={{ left: `calc(${LABEL}px + (100% - ${LABEL}px) * ${i / 3})`, width: `calc((100% - ${LABEL}px) / 3)`, ...(kids.has(d) ? { background: "rgba(255,106,61,.07)" } : {}) }}
               onClick={(ev) => {
                 if (ev.target !== ev.currentTarget) return;
                 const y = ev.clientY - (ev.currentTarget as HTMLElement).getBoundingClientRect().top;

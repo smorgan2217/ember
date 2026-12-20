@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.12 — 2026-12-19
+
+- Week: day-long events along the top now start and end at their real time within the day, so one ending at 4 pm and the next starting at 4 pm sit end to end on one line.
+- Tapping a long event shows its full dates and times ("Fri, Dec 18, 3:30 pm to Thu, Dec 24, 4:00 pm"), not just the hours.
+- Week draws at the right size straight away, without a moment of squeezed columns while it loads.
+
 ## 0.2.11 — 2026-12-19
 
 - Settings > Calendars: a calendar that "Counts as kids' days" can now count only events whose name includes some words you choose, for a calendar that has both parents' time. Needs database update 0008.

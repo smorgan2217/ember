@@ -101,3 +101,20 @@ describe("kids' days on a shared calendar", () => {
     expect(cleanKidsMatch("   ")).toBe(null);
   });
 });
+
+describe("day-long bars meet end to end", () => {
+  it("puts a stretch ending at 4 pm and one starting at 4 pm on one row, placed by time", async () => {
+    const { allDayBars, weekDays } = await import("./week");
+    const { rangeLabel } = await import("./types");
+    const base = { location: "", allDay: false, source: "feed" as const, feedName: "Coparent", color: "orange" as const, kidsDays: true };
+    const a = { ...base, id: "a", uid: "a", title: "With Dad", startsAt: "2026-12-18T22:30:00.000Z", endsAt: "2026-12-24T23:00:00.000Z", startDay: "2026-12-18", endDay: "2026-12-24" }; // Fri 3:30 pm to Thu 4 pm
+    const b = { ...base, id: "b", uid: "b", title: "With Mom", startsAt: "2026-12-24T23:00:00.000Z", endsAt: "2026-12-31T23:00:00.000Z", startDay: "2026-12-24", endDay: "2026-12-31" }; // Thu 4 pm on
+    const bars = allDayBars([a, b], weekDays("2026-12-21"));
+    expect(bars.map((x) => x.row)).toEqual([0, 0]);
+    expect(bars[0].x0).toBe(0); // started last week
+    expect(bars[0].x1).toBeCloseTo(3 + 16 / 24); // Thursday, 4 pm
+    expect(bars[1].x0).toBeCloseTo(3 + 16 / 24);
+    expect(bars[1].x1).toBe(7);
+    expect(rangeLabel(a)).toBe("Fri, Dec 18, 3:30 pm to Thu, Dec 24, 4:00 pm");
+  });
+});

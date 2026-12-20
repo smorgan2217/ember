@@ -6,7 +6,7 @@ import { addEvent, changeEvent, refreshCalendar, removeEvent } from "@/app/(app)
 import { clashes, type EventInput } from "@/lib/google/map";
 import { kidsDays } from "@/lib/calendar/week";
 import { addDays } from "@/lib/day-data/build";
-import { bannerLabel, eventsOn, FEED_COLORS, isBanner, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
+import { bannerLabel, eventsOn, FEED_COLORS, isBanner, rangeLabel, timeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
@@ -338,7 +338,7 @@ export function PlanCard() {
                       <div className="text-sm font-semibold truncate">{e.title}</div>
                       <div className="text-xs text-sub truncate">
                         {isNow(e, a.now) ? "Now · " : ""}
-                        {e.allDay ? "Life" : `${timeLabelFull(e.startsAt)} to ${timeLabelFull(e.endsAt)}`}
+                        {e.allDay ? "Life" : rangeLabel(e)}
                         {e.location ? ` · ${e.location}` : ""}
                       </div>
                       {!e.allDay && overlapsFeed(a.events, e) && <div className="text-xs text-[var(--amber)] truncate">Overlaps {overlapsFeed(a.events, e)}</div>}

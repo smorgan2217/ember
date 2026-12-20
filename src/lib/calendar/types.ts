@@ -100,6 +100,15 @@ export function isBanner(e: Pick<AgendaEvent, "allDay" | "startsAt" | "endsAt">)
 
 const shortTime = (iso: string) => timeLabelFull(iso).replace(":00", "").replace(" ", "");
 
+const dayName = (d: string) => new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+
+/** When an event runs, in full: "3:00 pm to 4:00 pm", "All day", "Fri, Dec 18, 3:30 pm to Thu, Dec 24, 4:00 pm". */
+export function rangeLabel(e: AgendaEvent): string {
+  if (e.allDay) return e.startDay === e.endDay ? "All day" : `${dayName(e.startDay)} to ${dayName(e.endDay)}, all day`;
+  if (e.startDay === e.endDay) return `${timeLabelFull(e.startsAt)} to ${timeLabelFull(e.endsAt)}`;
+  return `${dayName(e.startDay)}, ${timeLabelFull(e.startsAt)} to ${dayName(e.endDay)}, ${timeLabelFull(e.endsAt)}`;
+}
+
 /** For a banner on one of its days: "All day", "from 5pm" on its first day, "until 3:30pm" on its last. */
 export function bannerLabel(e: AgendaEvent, day: string): string {
   if (e.allDay) return "All day";

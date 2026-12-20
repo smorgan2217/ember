@@ -76,20 +76,36 @@ export function placeDay(events: AgendaEvent[], day: string): Placed[] {
   return out;
 }
 
-/** All-day and day-long events touching the week, with the first and last column (0 to 6) they cover. */
-export function allDayBars(events: AgendaEvent[], days: string[]): { e: AgendaEvent; from: number; to: number; row: number }[] {
+/**
+ * All-day and day-long events touching the week, for the row along the top. `x0` and `x1` are
+ * where the bar starts and ends in columns (0 to 7): an all-day event fills whole days; a timed one
+ * starts and ends at its time within the day (5 pm is about two thirds across), so one stretch
+ * ending at 4 pm and the next starting at 4 pm meet end to end on the same row.
+ */
+export function allDayBars(events: AgendaEvent[], days: string[]): { e: AgendaEvent; from: number; to: number; x0: number; x1: number; row: number }[] {
+  const col = (day: string, fallback: number) => (days.indexOf(day) === -1 ? fallback : days.indexOf(day));
   const bars = events
     .filter((e) => isBanner(e) && e.endDay >= days[0] && e.startDay <= days[6])
-    .map((e) => ({ e, from: Math.max(0, days.indexOf(e.startDay) === -1 ? 0 : days.indexOf(e.startDay)), to: days.indexOf(e.endDay) === -1 ? 6 : days.indexOf(e.endDay), row: 0 }))
-    .sort((a, b) => a.from - b.from || b.to - b.from - (a.to - a.from));
-  const rows: number[] = []; // last column used in each row
+    .map((e) => {
+      const from = e.startDay < days[0] ? 0 : col(e.startDay, 0);
+      const to = e.endDay > days[6] ? 6 : col(e.endDay, 6);
+      let x0 = from;
+      let x1 = to + 1;
+      if (!e.allDay) {
+        if (e.startDay >= days[0]) x0 = from + denverMinutes(e.startsAt) / 1440;
+        if (e.endDay <= days[6]) x1 = to + (denverMinutes(e.endsAt) || 1440) / 1440;
+      }
+      return { e, from, to, x0, x1: Math.max(x1, x0 + 0.12), row: 0 };
+    })
+    .sort((a, b) => a.x0 - b.x0 || b.x1 - b.x0 - (a.x1 - a.x0));
+  const rows: number[] = []; // where the last bar in each row ends
   for (const b of bars) {
-    let r = rows.findIndex((last) => last < b.from);
+    let r = rows.findIndex((end) => end <= b.x0 + 0.001); // touching is fine
     if (r === -1) {
       r = rows.length;
-      rows.push(-1);
+      rows.push(0);
     }
-    rows[r] = b.to;
+    rows[r] = b.x1;
     b.row = r;
   }
   return bars;
