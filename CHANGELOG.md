@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.7 — 2026-12-19
+
+- A privacy page at ember.idlefalse.com/privacy (open without signing in). Google asks for one before the app can be published for Google Calendar.
+
 ## 0.2.6 — 2026-12-19
 
 - Connect your Google account in Settings > Calendars. Ember makes a calendar called Life there for your own events, and can't see your other calendars.

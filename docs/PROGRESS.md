@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Privacy page for Google (0.2.7)
+
+- **Seth found:** Google won't publish the app ("In production") without a home page and privacy policy address on its Branding page.
+- **Built:** a public `/privacy` page in plain words: what Ember keeps, exactly what Google access it has (email and calendars Ember creates; one Life calendar), that Google data isn't sold, shared, used for ads or to train AI models, Google's Limited Use statement, disconnecting, cookies, and removing your account. Added to the pages open without signing in (with a test). It doesn't name a data region until Seth confirms where Supabase is. To update when Claude (Milestone 4) starts reading the calendar.
+- **Checks:** unit tests, type check, lint, build, layout and outbox checks pass.
+
 ## 2026-12-19 — Sprint 2.2 Life calendar built (0.2.6)
 
 - **Seth gave the go-ahead** ("Continue.") and has set up the new Google account (with the Coparent calendar syncing into it). He was sent the Google Cloud and Vercel setup steps.
