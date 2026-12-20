@@ -2,6 +2,20 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-20 — Sprint 3.4 choices (workout experiments)
+
+- **The card is option B** (Seth: "Workout card: B"): a normal card with a bar per day of the run, as high as that day's 1–10 rating, the average as a dashed line, Log session and Change plan opening in place. From day 7 the same card is the review: sessions, average, best, notes, then keep, tweak or drop.
+- **One rating a day.** Logging again changes the day's rating; it can be cleared the same day. Sessions are logged on the run's 7 days only. A rating made offline counts toward its own day when it arrives late (within 48 hours, as approved for late taps).
+- **Keep** makes a standing yes/no habit (area Body) on the days chosen, suggested from the days that had a session. Weekly goals don't repeat yet, so keep makes a habit rather than a week goal; a goal can be added for it on Week.
+- **Tweak** names the one change, finishes the run, and starts the next 7 days today with the change added to its plan; the new run points back to the one it tweaks.
+- **Drop** needs one line on what was learned. Dropping is also how an experiment stops early (Change plan > Stop early); keep and tweak wait for day 7.
+- **The days a rating can be on:** the run's 7 days, up to the day it finished if that was sooner. So a rating made on day 7 still counts if Keep was pressed first, and nothing is added after an experiment ends. The same rule holds in the database, the late path and the history.
+- **What I learned** is asked for whatever the outcome, as SPEC says ("adds one line on what he learned").
+- **Tweak is one database step** (`tweak_experiment`), so a dropped connection can't finish a run without starting the next one. One run follows each tweak.
+- **Sessions are their own table** (`experiment_sessions`), with the same rules as other logs (added and undone, never erased), as meals were in 3.2. They don't feed day summaries, streaks or the Week grid yet (BACKLOG).
+- **Which rating wins:** on the day, the one that reaches Ember last, as for the other taps.
+- **Ideas:** up to 15 in the bank, added on Today's card (when nothing runs) or the 2027 screen, edited in place there, started from either. Finished experiments are kept as they were and listed on the 2027 screen with their ratings and lesson.
+
 ## 2026-12-20 — Sprint 3.3 choices (goals, filling in a past day)
 
 - **Goals** are for a week (Monday to Sunday), a month or the year. Year goals are always for 2027 or later, so goals set in December 2026 count for 2027. Each has a title, a why, and a measure: yes/no (tick when done), days a habit was met, or a total of a habit's numbers, at least or at most a target. A goal is tied to a habit by picking it; Ember suggests one from the goal's words (Seth: "I'll go with your recommendation for goals"), and the person can change or clear it.

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { canLog, dayNumber, reviewDue, RUN_DAYS, stats } from "@/lib/experiments";
 import { Spark } from "@/components/icons";
 import { SampleTag } from "@/components/today/parts";
 import { SAMPLE } from "@/components/today/sample";
@@ -82,33 +83,49 @@ export function WaterPanel({ onClose }: { onClose: () => void }) {
 }
 
 export function MovePanel({ onClose }: { onClose: () => void }) {
-  const e = SAMPLE.experiment;
-  const [feel, setFeel] = useState<number | null>(null);
+  const { data, rateSession, sample } = useDay();
+  const r = data.experiment?.running ?? null;
+  const loggable = r ? canLog(r, data.day) : false;
+  const n = r ? dayNumber(r.startDay, data.day) : 0;
+  const todays = r && loggable ? r.sessions[n - 1] : null;
+  const s = r ? stats(r.sessions) : null;
   return (
     <Body>
-      <Head title="Move · this week" color="text-accent" onClose={onClose} />
-      <div className="text-[17px] font-bold leading-snug">
-        Exp {e.number} of 15 · {e.name}
-      </div>
-      <div className="text-[13px] text-sub">3 of 4 workouts done this week. Day {e.day} of 7.</div>
-      <span className="label text-sub">How did today&apos;s feel? (1–10)</span>
-      <div className="grid grid-cols-5 gap-[5px]" role="radiogroup" aria-label="Enjoyment">
-        {[6, 7, 8, 9, 10].map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={feel === n}
-            onClick={() => setFeel(n)}
-            className={`num min-h-10 rounded-[10px] text-[13px] font-bold border ${feel === n ? "bg-[#f0562c] text-[#1a0b06] border-transparent" : "border-white/15"}`}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <button type="button" disabled className="min-h-11 rounded-xl bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] text-sm font-bold opacity-60">
-        Saving arrives in Milestone 3
-      </button>
+      <Head title="Move · workout experiment" color="text-accent" onClose={onClose} sample={sample} />
+      {!data.experiment ? (
+        <div className="text-[13px] text-sub">Workout experiments need Ember&apos;s database update 0011.</div>
+      ) : !r ? (
+        <div className="text-[13px] text-sub">No experiment running. Pick or add one on the Workout card on Today.</div>
+      ) : (
+        <>
+          <div className="text-[17px] font-bold leading-snug">{r.title}</div>
+          <div className="text-[13px] text-sub">
+            Day {Math.min(n, RUN_DAYS)} of {RUN_DAYS}
+            {s && s.count > 0 && ` · ${s.count} ${s.count === 1 ? "session" : "sessions"}, average ${s.average}`}
+            {reviewDue(r, data.day) && " · review on the Workout card"}
+          </div>
+          {loggable && (
+            <>
+              <span className="label text-sub">How much did you enjoy today&apos;s? (1–10)</span>
+              <div className="grid grid-cols-5 gap-[5px]" role="radiogroup" aria-label="Enjoyment">
+                {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={todays?.enjoyment === v}
+                    onClick={() => rateSession(r.id, todays?.enjoyment === v ? null : v, todays?.note ?? "")}
+                    className={`num min-h-10 rounded-[10px] text-[13px] font-bold border ${todays?.enjoyment === v ? "bg-accent text-[#1a0b06] border-transparent" : "border-line"}`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <div className="text-xs text-sub">Tap again to clear. Add a note on the Workout card.</div>
+            </>
+          )}
+        </>
+      )}
     </Body>
   );
 }

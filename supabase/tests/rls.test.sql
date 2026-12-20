@@ -924,4 +924,356 @@ begin
 end $$;
 reset role;
 
-select 'All 68 database checks passed' as result;
+-- Workout experiments (0011). The third person passed the authenticator step above (aal2 from here).
+-- 69. An idea, started today; one running at a time; another person sees none of it.
+set role authenticated;
+do $$
+declare n int; e uuid; i uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.experiments (title, why, status, start_day) values ('Morning rides', 'feel strong', 'idea', '2020-01-01') returning id into e;
+  select count(*) into n from public.experiments where id = e and start_day is null;
+  if n <> 1 then raise exception 'FAIL 69: an idea kept a start day'; end if;
+  update public.experiments set status = 'running' where id = e;
+  select count(*) into n from public.experiments where id = e and start_day = public.app_today();
+  if n <> 1 then raise exception 'FAIL 69b: a started idea didn''t start today'; end if;
+  insert into public.experiments (title) values ('Swim') returning id into i;
+  begin
+    update public.experiments set status = 'running' where id = i;
+    raise exception 'FAIL 69c: two experiments running';
+  exception when unique_violation then null;
+  end;
+  perform set_config('test.exp_id', e::text, false);
+  perform set_config('test.idea_id', i::text, false);
+end $$;
+reset role;
+
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.experiments;
+  if n <> 0 then raise exception 'FAIL 69d: saw another person''s experiments'; end if;
+  update public.experiments set title = 'Mine' where id = current_setting('test.exp_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 69e: changed another person''s experiment'; end if;
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.exp_id')::uuid, public.app_today(), 5);
+    raise exception 'FAIL 69f: rated another person''s experiment';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 70. Sessions: today only, 1 to 10, for the running experiment; only today's can be undone.
+set role authenticated;
+do $$
+declare n int; x uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.experiment_sessions (experiment_id, day, enjoyment, note) values (current_setting('test.exp_id')::uuid, public.app_today(), 8, 'cold but worth it') returning id into x;
+  update public.experiment_sessions set undone_at = now() where id = x;
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.exp_id')::uuid, public.app_today() - 1, 7);
+    raise exception 'FAIL 70: rated a past day';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.exp_id')::uuid, public.app_today(), 11);
+    raise exception 'FAIL 70b: took a rating of 11';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.idea_id')::uuid, public.app_today(), 7);
+    raise exception 'FAIL 70c: rated an idea that isn''t running';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.experiment_sessions set enjoyment = 10 where id = x;
+    raise exception 'FAIL 70d: changed a rating';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 71. Keep or tweak waits for day 7; dropping works any time and keeps the lesson; a finished one stays.
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.experiments set status = 'kept' where id = current_setting('test.exp_id')::uuid;
+    raise exception 'FAIL 71: kept before day 7';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.experiments set status = 'dropped', lesson = 'too cold' where id = current_setting('test.exp_id')::uuid;
+  select count(*) into n from public.experiments where id = current_setting('test.exp_id')::uuid and end_day = public.app_today() and lesson = 'too cold';
+  if n <> 1 then raise exception 'FAIL 71b: dropping didn''t keep the day and lesson'; end if;
+  begin
+    update public.experiments set lesson = 'rewritten' where id = current_setting('test.exp_id')::uuid;
+    raise exception 'FAIL 71c: changed a finished experiment';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.experiments (title, status) values ('Done already', 'kept');
+    raise exception 'FAIL 71d: added a finished experiment';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 72. From day 7 (the server moves the start back 6 days to test it): tweak, and the next run follows it;
+-- keep links a habit that must be the person's own.
+update public.experiments set status = 'running', end_day = null, start_day = public.app_today() - 6, lesson = '' where id = current_setting('test.idea_id')::uuid;
+do $$
+declare other uuid;
+begin
+  select id into other from public.habits where user_id <> current_setting('test.third_id')::uuid limit 1;
+  if other is null then raise exception 'FAIL 72 setup: no other person''s habit to test with'; end if;
+  perform set_config('test.other_habit', other::text, false);
+end $$;
+set role authenticated;
+do $$
+declare n int; nxt uuid; h uuid; other uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  update public.experiments set status = 'tweaked', change = 'with a friend', lesson = 'easy to skip alone' where id = current_setting('test.idea_id')::uuid;
+  insert into public.experiments (title, status, parent_id) values ('Swim', 'running', current_setting('test.idea_id')::uuid) returning id into nxt;
+  select count(*) into n from public.experiments where id = nxt and start_day = public.app_today();
+  if n <> 1 then raise exception 'FAIL 72: the tweaked run didn''t start today'; end if;
+  begin
+    insert into public.experiments (title, status, parent_id) values ('Fake', 'idea', current_setting('test.exp_id')::uuid);
+    raise exception 'FAIL 72b: followed an experiment that wasn''t tweaked';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  select id into h from public.habits where card = 'custom' limit 1;
+  perform set_config('test.next_id', nxt::text, false);
+  perform set_config('test.own_habit', h::text, false);
+end $$;
+reset role;
+update public.experiments set start_day = public.app_today() - 6 where id = current_setting('test.next_id')::uuid;
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.experiments set status = 'kept', kept_habit_id = current_setting('test.other_habit')::uuid where id = current_setting('test.next_id')::uuid;
+    raise exception 'FAIL 72c: kept as someone else''s habit';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.experiments set status = 'kept', kept_habit_id = current_setting('test.own_habit')::uuid where id = current_setting('test.next_id')::uuid;
+  select count(*) into n from public.experiments where id = current_setting('test.next_id')::uuid and status = 'kept' and end_day = public.app_today();
+  if n <> 1 then raise exception 'FAIL 72d: keeping didn''t finish it'; end if;
+end $$;
+reset role;
+
+-- 73. The idea bank holds 15; a removed idea stays removed; only ideas can be removed.
+set role authenticated;
+do $$
+declare n int; first uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  for k in 1..15 loop
+    insert into public.experiments (title) values ('Idea ' || k);
+  end loop;
+  begin
+    insert into public.experiments (title) values ('Sixteen');
+    raise exception 'FAIL 73: took a 16th idea';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  select id into first from public.experiments where title = 'Idea 1';
+  update public.experiments set removed_at = now() where id = first;
+  begin
+    update public.experiments set removed_at = null where id = first;
+    raise exception 'FAIL 73b: a removed idea came back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  insert into public.experiments (title) values ('Sixteen, now fifteen');
+end $$;
+reset role;
+
+-- 74. The authenticator rule covers experiments and sessions (the third person has one from check 68).
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.experiments;
+  if n <> 0 then raise exception 'FAIL 74: experiments readable before the authenticator step'; end if;
+  select count(*) into n from public.experiment_sessions;
+  if n <> 0 then raise exception 'FAIL 74b: sessions readable before the authenticator step'; end if;
+end $$;
+reset role;
+
+-- 75. More experiment rules: start-and-remove in one step, the days a session can be on, day 7 for
+-- tweak, fixed columns, no deleting, status changes, and a new run's own values.
+-- (The third person's authenticator step: back to aal2.)
+set role authenticated;
+do $$
+declare n int; a uuid; b uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  select id into a from public.experiments where status = 'idea' and removed_at is null limit 1;
+  begin
+    update public.experiments set status = 'running', removed_at = now() where id = a;
+    raise exception 'FAIL 75: started and removed an idea at once';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  insert into public.experiments (title, status, start_day, end_day, lesson, kept_habit_id)
+    values ('Fresh run', 'running', '2020-01-01', '2020-01-07', 'made up', null) returning id into b;
+  select count(*) into n from public.experiments where id = b and start_day = public.app_today() and end_day is null and lesson = '';
+  if n <> 1 then raise exception 'FAIL 75b: a new run kept supplied values'; end if;
+  begin
+    update public.experiments set status = 'tweaked', change = 'x' where id = b;
+    raise exception 'FAIL 75c: tweaked before day 7';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.experiments set status = 'idea' where id = b;
+    raise exception 'FAIL 75d: a running experiment went back to an idea';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.experiments set lesson = 'sneaky', change = 'sneaky' where id = b;
+  select count(*) into n from public.experiments where id = b and lesson = '' and change = '';
+  if n <> 1 then raise exception 'FAIL 75e: lesson or change set without finishing'; end if;
+  begin
+    update public.experiments set start_day = public.app_today() - 10 where id = b;
+    raise exception 'FAIL 75f: moved a start day';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.experiments set user_id = current_setting('test.admin_id')::uuid where id = b;
+    raise exception 'FAIL 75g: moved an experiment to someone else';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.experiments where id = b;
+    raise exception 'FAIL 75h: deleted an experiment';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.experiment_sessions;
+    raise exception 'FAIL 75i: deleted sessions';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('test.fresh_id', b::text, false);
+end $$;
+reset role;
+
+-- 76. A session only on the run's days: not past day 7, and not after the day it finished.
+update public.experiments set start_day = public.app_today() - 7 where id = current_setting('test.fresh_id')::uuid;
+set role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.fresh_id')::uuid, public.app_today(), 7);
+    raise exception 'FAIL 76: rated day 8';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+update public.experiments set status = 'dropped', start_day = public.app_today() - 3, end_day = public.app_today() - 1, lesson = 'x' where id = current_setting('test.fresh_id')::uuid;
+set role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    insert into public.experiment_sessions (experiment_id, day, enjoyment) values (current_setting('test.fresh_id')::uuid, public.app_today(), 7);
+    raise exception 'FAIL 76b: rated a day after it finished';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.experiments set status = 'running' where id = current_setting('test.fresh_id')::uuid;
+    raise exception 'FAIL 76c: a dropped experiment ran again';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 77. Tweak in one step (tweak_experiment): the run finishes and the next starts; only one follow-up.
+do $$
+declare x uuid;
+begin
+  insert into public.experiments (user_id, title, plan, status, start_day) values (current_setting('test.third_id')::uuid, 'Rides', 'bike ready', 'running', public.app_today() - 6) returning id into x;
+  perform set_config('test.tweak_id', x::text, false);
+end $$;
+set role authenticated;
+do $$
+declare n int; nxt uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  nxt := public.tweak_experiment(current_setting('test.tweak_id')::uuid, 'mornings work', 'ride with a friend');
+  select count(*) into n from public.experiments where id = current_setting('test.tweak_id')::uuid and status = 'tweaked' and change = 'ride with a friend';
+  if n <> 1 then raise exception 'FAIL 77: the run wasn''t finished as tweaked'; end if;
+  select count(*) into n from public.experiments where id = nxt and status = 'running' and parent_id = current_setting('test.tweak_id')::uuid and plan = 'bike ready Change: ride with a friend';
+  if n <> 1 then raise exception 'FAIL 77b: the next run didn''t start'; end if;
+  update public.experiments set status = 'dropped', lesson = 'x' where id = nxt;
+  begin
+    insert into public.experiments (title, status, parent_id) values ('Again', 'running', current_setting('test.tweak_id')::uuid);
+    raise exception 'FAIL 77c: a second run followed the same tweak';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform public.tweak_experiment(nxt, 'x', 'y');
+    raise exception 'FAIL 77d: tweaked a finished experiment';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 78. Someone else can't tweak your experiment.
+do $$
+declare x uuid;
+begin
+  insert into public.experiments (user_id, title, status, start_day) values (current_setting('test.third_id')::uuid, 'Mine', 'running', public.app_today() - 6) returning id into x;
+  perform set_config('test.mine_id', x::text, false);
+end $$;
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  begin
+    perform public.tweak_experiment(current_setting('test.mine_id')::uuid, 'x', 'y');
+    raise exception 'FAIL 78: tweaked someone else''s experiment';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+select 'All 78 database checks passed' as result;

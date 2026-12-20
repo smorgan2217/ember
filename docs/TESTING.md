@@ -157,3 +157,14 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Go back a week on Week: last week's goals show, read only
 - [ ] Week's habit grid: tap a past dot (within 14 days): the day opens in place; add a glass of water or a meal; Save. The dot's colour and This week follow. Older dots can't be tapped
 
+### Workout experiments (Sprint 3.4)
+
+- [ ] Today's Workout card, nothing running: + Add an idea (name, why, plan); Add to ideas. Then Start one: the card shows Day 1 of 7
+- [ ] Log session: pick 1 to 10, add a note, Save. The day's bar rises; reload: it's kept. Log again: the rating changes. Clear today removes it
+- [ ] Airplane mode: rate a session; turn it off: it saves
+- [ ] Change plan: change the why; Save. Stop early asks for what you learned and finishes it as dropped
+- [ ] At the review, "What I learned" is needed before keep, tweak or drop
+- [ ] Edge menu > Move: tap a number to rate today
+- [ ] Day 7 (wait a week, or ask me to move a test experiment's start back): the card turns into the review. Keep: a new habit appears on the chosen days. Tweak: a new run starts today with the change. Drop: it's kept with the lesson
+- [ ] 2027 tab: the idea bank (tap an idea to change, remove or start it) and finished experiments with their bars and lessons
+

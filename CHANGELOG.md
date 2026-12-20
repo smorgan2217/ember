@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.5 — 2026-12-20
+
+- Workout experiments: try one workout idea for 7 days and rate how much you enjoyed each session, 1 to 10. The Workout card shows a bar per day. On day 7 it turns into the review: keep it (it becomes a habit), tweak it (one change, 7 more days) or drop it (keep the lesson).
+- Keep up to 15 ideas in the idea bank, on Today's card or the 2027 screen, where finished experiments are listed with their ratings.
+- Rate today's session from the edge menu's Move panel too.
+- Needs database update 0011 (until then, everything else works as before).
+
 ## 0.3.4 — 2026-12-20
 
 - Goals: set week, month and 2027 goals with a why, tied to a habit (Ember suggests one) or a simple yes/no. Progress shows on Week's goals card, in the habit's card on Today (can be turned off in Settings), and on the new 2027 screen.

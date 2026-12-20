@@ -70,7 +70,50 @@ export const SAMPLE = {
 };
 
 /** The sample day for the layout preview, in the same shape as a real one. */
-export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
+/** A sample experiment: running (day 5), at its review (day 7), or none running (the idea bank). */
+export function sampleExperiment(day: string, mode: "run" | "review" | "none" = "run"): import("@/lib/experiments").ExperimentToday {
+  const back = (n: number) => {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const ideas = [
+    { id: "00000000-0000-4000-8000-000000000101", title: "Pickup basketball", why: "play, not exercise", plan: "Tue and Thu at the rec center" },
+    { id: "00000000-0000-4000-8000-000000000102", title: "Swim twice a week", why: "easy on the knees", plan: "30 minutes, lap lane" },
+    { id: "00000000-0000-4000-8000-000000000103", title: "Kettlebell at home", why: "no drive to the gym", plan: "15 minutes before work" },
+  ];
+  if (mode === "none") return { running: null, ideas };
+  const rated = mode === "review" ? [7, 6, 9, 8, null, 8, null] : [7, 6, 9, 8, null, null, null];
+  const notes = ["cold but worth it", "", "best with a podcast", "", "", "", ""];
+  return {
+    running: {
+      id: "00000000-0000-4000-8000-000000000100",
+      title: "Morning rides",
+      why: "feel strong for the ski trip",
+      plan: "20 minutes, bike ready the night before",
+      startDay: back(mode === "review" ? 6 : 4),
+      sessions: rated.map((v, i) => (v === null ? null : { enjoyment: v, note: notes[i] })),
+    },
+    ideas,
+  };
+}
+
+/** Sample finished experiments for the 2027 preview. */
+export function sampleHistory(day: string): import("@/lib/experiments").PastExperiment[] {
+  const back = (n: number) => {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const s = (v: (number | null)[]) => v.map((x) => (x === null ? null : { enjoyment: x, note: "" }));
+  return [
+    { id: "s-h1", title: "Lift with a friend", why: "company makes it easy", plan: "", status: "kept", startDay: back(13), endDay: back(7), lesson: "I show up when someone is waiting for me", change: "", tweakOf: "Lift alone at lunch", sessions: s([8, null, 9, 8, null, 9, 8]) },
+    { id: "s-h2", title: "Lift alone at lunch", why: "fit it into the day", plan: "", status: "tweaked", startDay: back(20), endDay: back(14), lesson: "fine, but easy to skip", change: "with a friend", tweakOf: null, sessions: s([6, 5, null, 6, null, null, 5]) },
+    { id: "s-h3", title: "Evening runs", why: "clear my head", plan: "", status: "dropped", startDay: back(27), endDay: back(21), lesson: "too tired after work; mornings suit me better", change: "", tweakOf: null, sessions: s([4, null, 3, null, null, null, null]) },
+  ];
+}
+
+export function sampleDay(day: string, exp: "run" | "review" | "none" = "run"): import("@/lib/day-data/types").DayData {
   const times = { Morning: "morning", Evening: "evening", "Any time": "any" } as const;
   return {
     day,
@@ -101,6 +144,7 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
     ],
     mealPrep: { habitId: "sample-prep", name: "Meal prep", days: 64, dueToday: false, done: false },
     goalsOnToday: true,
+    experiment: sampleExperiment(day, exp),
     goals: [
       { id: "sg1", title: "8 glasses, 6 days", why: "more energy in the afternoon", period: "week", periodStart: day, periodEnd: day, measure: "days", habitKey: "water", direction: "at_least", target: 6, done: false, value: 4, pct: 4 / 6, over: false, closed: false },
       { id: "sg2", title: "Read 40 pages", why: "think more, scroll less", period: "week", periodStart: day, periodEnd: day, measure: "total", habitKey: "h:sample-read", direction: "at_least", target: 40, done: false, value: 22, pct: 22 / 40, over: false, closed: false },

@@ -6,6 +6,7 @@ import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
 import { AgendaProvider, KidsNote, NextUpCard, PlanCard } from "./agenda";
 import { Fuel, HabitsCard } from "./habit-cards";
+import { ExperimentCard } from "./experiment-card";
 import type { Agenda } from "@/lib/calendar/types";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 import { headerDate } from "@/lib/day";
@@ -46,7 +47,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
         <ClaudeNote reply />
         <PlanCard />
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
-          <Experiment />
+          <ExperimentCard />
           <Water />
           <Supplements grow />
         </div>
@@ -71,7 +72,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
         <Water />
         <Supplements />
         <HabitsCard />
-        <Experiment />
+        <ExperimentCard />
         <Fuel />
         <CheckIn />
         <Gratitude />
@@ -125,29 +126,6 @@ function ClaudeNote({ reply }: { reply?: boolean }) {
           </button>
         </div>
       )}
-    </Card>
-  );
-}
-
-function Experiment() {
-  const e = SAMPLE.experiment;
-  return (
-    <Card tone="solid" label="Workout experiment">
-      <CardHead title={`Move · Exp ${e.number} of 15`} color="text-[#1a0b06]" right={<span className="font-semibold text-[#1a0b06]">Day {e.day} of 7</span>} />
-      <div className="text-xl font-bold leading-tight">{e.name}</div>
-      <div className="text-[13px] leading-snug">Why I want this: {e.why}</div>
-      <div className="flex gap-1.5" role="img" aria-label={`Enjoyment ratings so far: ${e.ratings.join(", ")}`}>
-        {Array.from({ length: 7 }, (_, i) => {
-          const v = e.ratings[i];
-          const isToday = i === e.ratings.length;
-          return (
-            <div key={i} className={`num flex-1 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${v ? "bg-[#1a0b06] text-[#ffd9c7]" : isToday ? "bg-[#1a0b06]/30" : "bg-[#1a0b06]/12"}`}>
-              {v ?? (isToday ? <span className="text-[10px] uppercase tracking-wide">next</span> : "·")}
-            </div>
-          );
-        })}
-      </div>
-      <div className="text-xs min-[1100px]:hidden">Rate enjoyment 1–10 after each session. Day 7: keep, tweak or drop.</div>
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { summarizeDay } from "./build";
+import { addDays, summarizeDay } from "./build";
 import { cleanText, type Tap } from "./taps";
 import type { CheckinRow, ItemRow, LogRow, TargetRow } from "./types";
 import { allHabits, allMeals } from "./load";
@@ -238,6 +238,45 @@ export async function saveLateTap(userId: string, tap: Tap): Promise<string | vo
       if (tap.state) {
         const { error } = await db.from("meal_logs").insert({ user_id: userId, day, meal: tap.meal, state: tap.state, client_id: tap.id, logged_at: at });
         if (error && !isDuplicate(error)) throw error;
+      }
+      return;
+    }
+    case "session": {
+      const { data: exp, error: expErr } = await db.from("experiments").select("id, status, start_day, end_day").eq("user_id", userId).eq("id", tap.experimentId).maybeSingle();
+      if (expErr && ["42P01", "PGRST205", "42703"].includes(expErr.code ?? "")) return "Workout experiments need Ember's database update 0011.";
+      if (expErr) throw expErr;
+      // Only on the experiment's 7 days, up to the day it finished if that was sooner (the database's rule for today).
+      if (!exp?.start_day || day < exp.start_day || day > addDays(exp.start_day, 6) || (exp.end_day && day > exp.end_day)) return "A workout rating from an earlier day couldn't be added: the experiment wasn't running that day.";
+      const { data: already, error: firstErr } = await db.from("experiment_sessions").select("id").eq("user_id", userId).eq("client_id", tap.id).maybeSingle();
+      if (firstErr) throw firstErr;
+      if (already) return;
+      const at = new Date(tap.at!).toISOString();
+      // Ratings made after this tap (on another device) stay; older ones give way to it.
+      const { data: older, error: listErr } = await db
+        .from("experiment_sessions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("experiment_id", exp.id)
+        .eq("day", day)
+        .is("undone_at", null)
+        .lt("logged_at", at);
+      if (listErr) throw listErr;
+      if (tap.enjoyment !== null) {
+        const { error } = await db
+          .from("experiment_sessions")
+          .insert({ user_id: userId, experiment_id: exp.id, day, enjoyment: tap.enjoyment, note: cleanText(tap.note, 200), client_id: tap.id, logged_at: at });
+        if (error && !isDuplicate(error)) throw error;
+      }
+      if (older?.length) {
+        const { error } = await db
+          .from("experiment_sessions")
+          .update({ undone_at: new Date().toISOString() })
+          .eq("user_id", userId)
+          .in(
+            "id",
+            older.map((o) => o.id),
+          );
+        if (error) throw error;
       }
       return;
     }

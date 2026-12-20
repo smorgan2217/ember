@@ -546,6 +546,33 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
           if (error && !isDuplicate(error)) throw error;
         }
       });
+    case "session":
+      return withDay(async (sb, day) => {
+        const { data: already, error: firstErr } = await sb.from("experiment_sessions").select("id").eq("client_id", tap.id).maybeSingle();
+        if (firstErr && missingColumn(firstErr)) return NEEDS_0011; // not retried: it can't save until the update
+        if (firstErr) throw firstErr;
+        if (already) return;
+        const { data: active, error: listErr } = await sb.from("experiment_sessions").select("id").eq("experiment_id", tap.experimentId).eq("day", day).is("undone_at", null);
+        if (listErr) throw listErr;
+        if (tap.enjoyment !== null) {
+          const { error } = await sb.from("experiment_sessions").insert({ experiment_id: tap.experimentId, day, enjoyment: tap.enjoyment, note: cleanText(tap.note, 200), client_id: tap.id });
+          if (error && !isDuplicate(error)) {
+            if (/logged on the experiment/.test(error.message ?? "")) return "That session couldn't be added: the experiment wasn't running today.";
+            throw error;
+          }
+        }
+        // The new rating replaces the day's earlier ones (or clears them).
+        if (active?.length) {
+          const { error } = await sb
+            .from("experiment_sessions")
+            .update({ undone_at: new Date().toISOString() })
+            .in(
+              "id",
+              active.map((a) => a.id),
+            );
+          if (error) throw error;
+        }
+      });
     default: {
       const r = await withDay(async () => {});
       return { ok: false, error: "A saved tap couldn't be read, so it wasn't added.", day: r.day };
@@ -567,6 +594,7 @@ type HabitInput = {
   timeOfDay: TimeOfDay;
 };
 const NEEDS_0009 = "Ember's database needs update 0009 for this. Apply it in Supabase, then try again.";
+const NEEDS_0011 = "Ember's database needs update 0011 for workout experiments. Apply it in Supabase, then try again.";
 const missingColumn = (e: unknown) => ["42703", "PGRST204", "42P01", "PGRST205"].includes((e as { code?: string } | null)?.code ?? "");
 
 /** Adds one of your own habits from today on. */

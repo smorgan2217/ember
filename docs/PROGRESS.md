@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 2026-12-20 — Sprint 3.4 built: workout experiments (0.3.5)
+
+- **Seth:** "Continue." (after applying update 0010)
+- **Built:**
+  - Database update `0011_experiments.sql`: experiments (ideas up to 15, one running at a time, finished ones kept as they were) and sessions (one 1–10 rating a day, today only for the signed-in client).
+  - Today: the Workout card, option B (a bar per day, average line, Log session and Change plan in place; from day 7, the review with keep, tweak or drop in place). With nothing running, it offers the next ideas to start. On the desktop it scrolls inside itself when opened, so Today still fits.
+  - Ratings go through the device's outbox and count toward their own day when they arrive late, like other taps.
+  - The 2027 screen: the idea bank (add, change, remove, start) and finished experiments with their ratings, the change for a tweak, and the lesson.
+  - The edge menu's Move panel rates today's session.
+- **Independent review** (`docs/reviews/2026-12-20-sprint-3.4-workout-experiments.md`): nothing that crosses people's data and no must-fix; six should-fixes, all fixed (start-and-remove at once refused, one rule for a rating's days, tweak in one database step, row checks on keep and drop, the Move panel's Sample tag, database checks 72c and 75 to 78); notes fixed or parked in BACKLOG.
+- **Checks:** 102 unit tests (also under UTC and UTC+14), 78 database checks, type check, lint, build, layout, outbox; screenshots of each state at 1440 by 780 and 1280 by 720, and the phone.
+- **Next:** Seth applies database update 0011, then tests with the checklist in TESTING; then Sprint 3.5 on his "continue".
+
 ## 2026-12-20 — Sprint 3.3 built: goals, filling in a past day (0.3.4)
 
 - **Built:**

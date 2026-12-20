@@ -52,6 +52,8 @@ type DayState = {
   toggleHabit: (habitId: string) => void;
   /** Sets a meal to home, out or skipped; the same choice again clears it. */
   setMeal: (meal: Meal, state: MealState) => void;
+  /** Rates today's workout session 1 to 10 with an optional note, or clears it (null). */
+  rateSession: (experimentId: string, enjoyment: number | null, note: string) => void;
   /** Saves straight to the server (goals, settings) and settles on the day it returns. */
   save: (fn: () => Promise<{ ok: boolean; error?: string; day?: DayData }>) => Promise<boolean>;
   done: number;
@@ -397,6 +399,7 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     },
     save: async (fn) => (sample ? true : direct(fn as () => Promise<Result>)),
     setMeal: (meal, state) => tap({ kind: "meal", meal, state: data.meals[meal] === state ? null : state }),
+    rateSession: (experimentId, enjoyment, note) => tap({ kind: "session", experimentId, enjoyment, note: cleanText(note, 200) }),
     done,
     total,
     resync: refresh,

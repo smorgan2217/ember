@@ -41,3 +41,10 @@
 - The past-day panel opens at the top of Week's grid card rather than beside the tapped dot. Ask Seth if it should open next to the dot.
 - In the goal editor, ticking a yes/no goal done drops unsaved changes to its name or why.
 
+## From the Sprint 3.4 review (2026-12-20)
+
+- Workout sessions don't feed day summaries, streaks, This week or the Week grid, nor SPEC's "workouts a week" target. Decide where they should show.
+- A rating that arrives late can bring back one that was cleared later on another device ("Clear today" leaves no dated trace). The same holds for meals.
+- Two ideas added at the very same moment can pass the limit of 15 (no lock on the count).
+- In the day 7 review with Keep's fields open, Supplements below shrinks to its heading on a 1280 by 720 window until the review is done.
+

@@ -58,6 +58,8 @@ export type DayData = {
   goals?: import("../goals").Goal[];
   /** Show a habit's goal inside that habit's card on Today (a setting, on unless turned off). */
   goalsOnToday?: boolean;
+  /** The running workout experiment and the idea bank (none before database update 0011). */
+  experiment?: import("../experiments").ExperimentToday;
   /** Database update 0009 isn't applied yet: your own habits, meals and meal prep wait for it. */
   needsUpdate?: boolean;
 };

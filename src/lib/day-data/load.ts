@@ -4,11 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, buildDay, daysFrom, summarizeDay, weekGrid, weekOf } from "./build";
 import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, MealRow, StreakKey, SummaryRow, TargetRow } from "./types";
 import { goalProgress, type GoalRow } from "../goals";
+import { buildExperimentToday, buildHistory, type ExperimentRow, type ExperimentToday, type PastExperiment, type SessionRow } from "../experiments";
 import { STREAK_KEYS } from "./types";
 
 const BASE_COLS = "id, card, kind, name, time_of_day, sort, active_from, retired_on";
 const HABIT_COLS = `${BASE_COLS}, direction, unit, area, days`;
 const MEAL_COLS = "meal, state, logged_at, undone_at";
+export const EXP_COLS = "id, title, why, plan, status, start_day, end_day, lesson, change, parent_id, created_at";
+const SESSION_COLS = "experiment_id, day, enjoyment, note, logged_at, undone_at";
 export const GOAL_COLS = "id, title, why, period, period_start, period_end, measure, habit_key, direction, target, sort, done_at";
 
 type Q<T> = PromiseLike<{ data: T[] | null; error: { message: string; code?: string } | null }>;
@@ -46,7 +49,7 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
   const monday = weekOf(day).monday;
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting] = await Promise.all([
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting, experiment] = await Promise.all([
     habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
@@ -62,6 +65,7 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     // Running periods; year goals show from setup on, before their year starts.
     supabase.from("goals").select(GOAL_COLS).is("removed_at", null).gte("period_end", day).or(`period_start.lte.${day},period.eq.year`).order("sort").order("created_at"),
     supabase.from("settings").select("value").eq("key", "habit_goals_on_today").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
+    loadExperimentToday(supabase),
   ]);
   const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error ?? weekMeals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
@@ -101,8 +105,51 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     ...built,
     goals: goalRows.map((g) => goalProgress(g, day, closedRows, todayRows)),
     goalsOnToday: goalsSetting.error ? true : goalsSetting.data?.value !== false,
+    ...(experiment ? { experiment } : {}),
   };
   return needsUpdate ? { ...withGoals, needsUpdate } : withGoals;
+}
+
+/** The running experiment (with its ratings) and the idea bank. Undefined before database update 0011. */
+export async function loadExperimentToday(supabase: SupabaseClient): Promise<ExperimentToday | undefined> {
+  const { data, error } = await supabase.from("experiments").select(EXP_COLS).in("status", ["idea", "running"]).is("removed_at", null).order("created_at");
+  if (error) {
+    if (notYet(error)) return undefined;
+    throw new Error(`Could not load experiments: ${error.message}`);
+  }
+  const rows = (data ?? []) as ExperimentRow[];
+  const run = rows.find((r) => r.status === "running");
+  if (!run?.start_day) return buildExperimentToday(rows, []);
+  const [sessions, parent] = await Promise.all([
+    supabase.from("experiment_sessions").select(SESSION_COLS).eq("experiment_id", run.id).gte("day", run.start_day).lte("day", addDays(run.start_day, 6)),
+    run.parent_id ? supabase.from("experiments").select(EXP_COLS).eq("id", run.parent_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (sessions.error) throw new Error(`Could not load sessions: ${sessions.error.message}`);
+  return buildExperimentToday(rows, (sessions.data ?? []) as SessionRow[], parent.data ? [parent.data as ExperimentRow] : []);
+}
+
+/** Finished experiments with their ratings, for the 2027 screen. Empty before database update 0011. */
+export async function loadExperimentHistory(supabase: SupabaseClient): Promise<PastExperiment[]> {
+  const { data, error } = await supabase.from("experiments").select(EXP_COLS).in("status", ["kept", "tweaked", "dropped"]).order("end_day", { ascending: false }).limit(200);
+  if (error) {
+    if (notYet(error)) return [];
+    throw new Error(`Could not load experiments: ${error.message}`);
+  }
+  const rows = (data ?? []) as ExperimentRow[];
+  if (!rows.length) return [];
+  const sessions = await readAll<SessionRow>((from, to) =>
+    supabase
+      .from("experiment_sessions")
+      .select(SESSION_COLS)
+      .in(
+        "experiment_id",
+        rows.map((r) => r.id),
+      )
+      .is("undone_at", null)
+      .order("day")
+      .range(from, to),
+  );
+  return buildHistory(rows, sessions);
 }
 
 /** The habit grid for a week that isn't this one (from day summaries; row rules limit it to the person). */
