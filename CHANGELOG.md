@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.14 — 2026-12-19
+
+- Ember now keeps your calendars from three months ago to a year ahead (it was a week back to three months ahead), so past and future weeks show their events.
+
 ## 0.2.13 — 2026-12-19
 
 - Adding or dragging an event now stays within what Ember keeps (a week ago to three months ahead), so an event never saves to Google and then disappears from Ember. Weeks outside that range say so.

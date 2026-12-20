@@ -168,7 +168,7 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
 
       {outside && (
         <p role="note" className="text-sm text-sub">
-          Ember keeps calendars from a week ago to three months ahead, so this week may be missing events. Google Calendar has them all.
+          Ember keeps calendars from three months ago to a year ahead, so this week may be missing events. Google Calendar has them all.
         </p>
       )}
       <div className={layout === "lanes" ? "hidden sm:block" : undefined}>

@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Milestone 2 approved; range widened (0.2.14); Milestone 3 plan
+
+- **Seth:** "M2 approved, move forward to M3." And: "Can we expand that to 3 months before and 12 months ahead?"
+- **Built:** the kept range is now 92 days back and 366 ahead, for feeds, the Life calendar, adding and dragging, and Week's note. The wider range fills in on the next open or pull to refresh.
+- **Milestone 3:** sprint plan drafted in PLAN for Seth's approval.
+
 ## 2026-12-19 — Milestone 2 gate: review and fixes (0.2.13)
 
 - **Seth:** "Continue." On calendar sync: "I guess that's fine.... as long as it isn't an issue." On the secret key, after the explanation: "I'll approve as built for now, and we will see what the reviewer says as well." Both recorded as approved changes in ARCHITECTURE.

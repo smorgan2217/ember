@@ -3,6 +3,13 @@
 Newest first. Seth's calls are recorded close to how he said them.
 
 
+
+## 2026-12-19 — Milestone 2 approved; calendar range widened; Milestone 3 begins
+
+- Seth: "M2 approved, move forward to M3."
+- **Calendar range.** Seth: "Why does ember only keep a short range on the calendar? Can we expand that to 3 months before and 12 months ahead?" Now 92 days back and 366 ahead (0.2.14). Each refresh reads and stores that whole range, so a refresh does a little more work; at a few calendars it stays quick.
+- **Milestone 3 plan** drafted (PLAN) for Seth's approval: designs first, then more habits, goals, workout experiments, reach-outs and the weekly review, then the gate.
+
 ## 2026-12-19 — Milestone 2 gate started
 
 - **Calendar sync** reads the kept window rather than Google's change tokens. Seth: "I guess that's fine.... as long as it isn't an issue. The calendar sync has seemed to be fast enough for me, so no real concerns there." Approved change noted in ARCHITECTURE.

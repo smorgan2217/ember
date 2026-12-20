@@ -196,8 +196,8 @@ async function lifeUid(id: string): Promise<string | null> {
   return (await lifeEvent(id))?.uid ?? null;
 }
 
-/** Ember keeps calendars from a week back to three months ahead, so events outside that would vanish from it. */
-const WINDOW_NOTE = "Ember keeps calendars from a week ago to three months ahead. Add events further out in Google Calendar.";
+/** Ember keeps calendars from three months back to a year ahead, so events outside that would vanish from it. */
+const WINDOW_NOTE = "Ember keeps calendars from three months ago to a year ahead. Add events further out in Google Calendar.";
 const inWindow = (day: string) => day >= addDays(dayKey(), -WINDOW_BEFORE) && day <= addDays(dayKey(), WINDOW_AFTER);
 
 /** A YYYY-MM-DD date that exists (not February 31). */

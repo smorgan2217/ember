@@ -135,4 +135,4 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Rename an event that runs over several days: its dates stay the same in Google
 - [ ] Add an event that overlaps a feed event: a note says so, and stays on the event
 - [ ] Disconnect: your Life events leave Ember; the Life calendar stays in Google
-- [ ] Try to add an event four months out: Ember says it keeps calendars to three months ahead
+- [ ] Open Week two months back and six months ahead: events show. Try to add an event 13 months out: Ember says it keeps calendars to a year ahead

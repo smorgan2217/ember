@@ -34,9 +34,12 @@ export const FAILS_BEFORE_WARNING = 3;
  * on demand, no scheduled job), skipping any read in the last minute; pull to refresh always reads.
  */
 export const MIN_REFRESH_MS = 60_000;
-/** Days kept before and after today. */
-export const WINDOW_BEFORE = 7;
-export const WINDOW_AFTER = 90;
+/**
+ * Days kept before and after today: about three months back and a year ahead (Seth, December 19,
+ * 2026: "Can we expand that to 3 months before and 12 months ahead?").
+ */
+export const WINDOW_BEFORE = 92;
+export const WINDOW_AFTER = 366;
 
 export type AgendaEvent = {
   id: string;
