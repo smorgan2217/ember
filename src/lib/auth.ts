@@ -31,11 +31,14 @@ const getSessionUserUnchecked = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
+/** Whether the authenticator step is still owed, checked once per request (the frame and the page share it). */
+const secondFactorOwed = cache(async (): Promise<boolean> => needsSecondFactor(await createClient()));
+
 /** The signed-in user, having passed the authenticator step if they turned one on. */
 export async function requireUser(): Promise<CurrentUser> {
-  const user = await getSessionUserUnchecked();
+  const [user, owed] = await Promise.all([getSessionUserUnchecked(), secondFactorOwed()]);
   if (!user) redirect("/sign-in");
-  if (await needsSecondFactor(await createClient())) redirect("/sign-in/authenticator");
+  if (owed) redirect("/sign-in/authenticator");
   return user;
 }
 

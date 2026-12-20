@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.1 checked; faster page changes (0.2.5)
+
+- **Seth:** calendar items appear (Sprint 2.1 checked). He found moving between pages slow and asked whether the Home Screen app can keep local copies of pages. "Continue."
+- **Built (fix now):** the sign-in check (session and authenticator step) runs once per request and its two parts together, instead of twice in a row for the frame and the page; Settings reads its four parts at once; Today and Settings have loading outlines, which Next.js fetches ahead of time with the links, so a tap answers immediately.
+- **Asked of Seth:** which region his Supabase project is in, so Vercel's functions can run in the same place (each database round trip across the country adds time, many times per page).
+- **Backlog, scheduled:** keeping local copies of pages in the Home Screen app (a service worker showing the last Today instantly, then updating) moves from backlog into Sprint 2.3, alongside the Week view.
+- **Checks:** unit tests, type check, lint, build, layout and outbox checks pass.
+- **Next:** Sprint 2.2 (Life calendar), starting with Seth's Google Cloud setup.
+
 ## 2026-12-19 — Settings back button, calendar note (0.2.4)
 
 - **Seth found:** the Calendars note in Settings still said "refreshed every 15 minutes while Ember is open" (missed in 0.2.2), and on the computer there was no way out of Settings.

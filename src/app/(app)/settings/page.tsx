@@ -38,20 +38,21 @@ export default async function SettingsPage() {
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   const side = parseMenuSide((await cookies()).get(MENU_SIDE_COOKIE)?.value);
   const supabase = await createClient();
-  const factor = await verifiedTotpFactor(supabase);
-  const habits = await loadHabitSettings(supabase);
-  const feeds = await loadFeeds(supabase);
-
-  let invites: { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null }[] = [];
-  if (user.isAdmin) {
-    const admin = createAdminClient();
-    const { data } = await admin
-      .from("invites")
-      .select("id, email, created_at, expires_at, accepted_at, revoked_at, accepted_user_id")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    invites = data ?? [];
-  }
+  type Invite = { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null };
+  // All of Settings' reads at once, rather than one after another.
+  const [factor, habits, feeds, invites] = await Promise.all([
+    verifiedTotpFactor(supabase),
+    loadHabitSettings(supabase),
+    loadFeeds(supabase),
+    user.isAdmin
+      ? createAdminClient()
+          .from("invites")
+          .select("id, email, created_at, expires_at, accepted_at, revoked_at, accepted_user_id")
+          .order("created_at", { ascending: false })
+          .limit(50)
+          .then(({ data }) => (data ?? []) as Invite[])
+      : Promise.resolve([] as Invite[]),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-2xl flex flex-col gap-4">

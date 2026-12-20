@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.5 — 2026-12-19
+
+- Moving between Today and Settings feels faster: the page you tap shows its outline at once while it loads, your sign-in is checked once per page instead of twice, and Settings loads all its parts together instead of one after another.
+
 ## 0.2.4 — 2026-12-19
 
 - Settings has a "‹ Today" button at the top, so there's always a way back (on the computer there was none).
