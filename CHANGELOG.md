@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.8 — 2026-12-19
+
+- Ember's server is now pinned to run next to its database (both in Virginia), so pages don't wait on cross-country trips.
+- The privacy page says where your data is kept.
+
 ## 0.2.7 — 2026-12-19
 
 - A privacy page at ember.idlefalse.com/privacy (open without signing in). Google asks for one before the app can be published for Google Calendar.

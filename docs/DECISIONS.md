@@ -2,6 +2,10 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-19: Server next to the database
+
+Supabase is in us-east-1 (North Virginia), so Ember's Vercel functions are pinned to `iad1` (Washington, D.C.) in `vercel.json`. Moving Supabase would mean a new project and copying data, with little gain from Wyoming, so it stays.
+
 ## 2026-12-19: Sprint 2.2 choices (Life calendar)
 
 - **Narrowest Google access:** Ember asks only for "calendars this app created" (plus the account's email, to show which account is connected). It makes one calendar called Life in the account and can't see any other calendar there, including Coparent's. If the Life calendar is deleted in Google, Ember makes a new one.

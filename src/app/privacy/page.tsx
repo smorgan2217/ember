@@ -42,7 +42,7 @@ export default function Privacy() {
 
       <h2 className="text-lg font-bold">Where it&apos;s kept</h2>
       <p>
-        Ember runs on Vercel and keeps its data in Supabase. Sign-in emails are sent by Resend. Ember uses no tracking or advertising cookies; it uses cookies
+        Ember runs on Vercel and keeps its data in Supabase, both in the eastern United States (Virginia). Sign-in emails are sent by Resend. Ember uses no tracking or advertising cookies; it uses cookies
         only to keep you signed in and remember your theme.
       </p>
 

@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.2 checked; server region pinned (0.2.8)
+
+- **Seth:** "Google set up." He connected Google; an event added in Ember shows in Google Calendar under Life (Sprint 2.2 checked). Google didn't show the unverified-app warning to him (it may skip it for the account that owns the project). Supabase is in us-east-1 (North Virginia).
+- **Built:** `vercel.json` pins Ember's server functions to `iad1` (Washington, D.C.), next to Supabase; Vercel's default is the same, so this keeps it from drifting. The privacy page now names where data is kept.
+- **Next:** Sprint 2.3 (Week view: design options on the canvas first; dragging events; a local copy of Today for instant opening), waiting on Seth's go-ahead.
+
 ## 2026-12-19 — Privacy page for Google (0.2.7)
 
 - **Seth found:** Google won't publish the app ("In production") without a home page and privacy policy address on its Branding page.
