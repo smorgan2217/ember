@@ -5,6 +5,14 @@ Newest first. Seth's calls are recorded close to how he said them.
 
 
 
+
+## 2026-12-19 — Milestone 3 design picks (Sprint 3.1, round 1)
+
+- Seth: "Workout card: B", "Connection card: A.", "2027 screen: Definitely A."
+- **Fuel:** "A. But I need to be able to log breakfast, lunch, and dinner. And it needs to be ranked based on number of times eaten out per day, as well as per week. Green is only for days I ate in all 3 meals. (I also only eat 2 meals most days, so no meal for breakfast doesn't count for or against, and should be accounted for somehow)." Round 2 on the canvas: each meal is home, out or didn't eat; a day is green with no meals out (a skipped meal doesn't count), amber with one, orange with two or more; the week counts meals out against a limit and green days against a goal.
+- **Meal prep help:** "I'd also like help with meal prep planning and execution. Help in finding recipes that are easy to prep in bulk, etc. Some sort of a widget or integration w/ claude to assist would be great." Planned: Milestone 3 builds the meal-prep plan in the Fuel card (prep day, recipes, what they cover, a prep-day checklist); Milestone 4 adds Claude finding bulk-prep recipes and putting their ingredients on the shopping list (with "Check you have"). Approved change noted in SPEC.
+- **Goals:** Seth leans to A (Week's goals card) and sees value in C (inside each habit's card), maybe as a setting. Recommendation sent; waiting on his answer.
+
 ## 2026-12-19 — Milestone 3 plan approved
 
 - Seth: "Yes, go ahead." The six-sprint plan in PLAN stands: designs, more habits, goals, workout experiments, reach-outs and the weekly review, gate.
