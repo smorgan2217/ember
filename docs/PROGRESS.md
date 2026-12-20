@@ -12,7 +12,8 @@ Newest first.
   - Week's habit grid: tap a dot from the last 14 days to fill in that day in place. The server saves it and re-scores the day, as with late taps.
 - **Checks:** 94 unit tests, 68 database checks, type check, lint, build, layout, outbox.
 - **Independent review** (`docs/reviews/2026-12-20-sprint-3.3-goals-late-entries.md`): one must-fix (the first build opened the database's past-day guard, against the locked architecture), rebuilt to go through the server instead; five should-fixes fixed (dated goal changes, goal dates and numbers checked, honest message if the re-score fails, full input checks); notes fixed or parked in BACKLOG.
-- **Next:** Seth applies database update 0010, then tests with the checklist in TESTING; then Sprint 3.4 on his "continue".
+- **Database update 0010** applied by Seth on December 20, 2026 ("Migration done.").
+- **Next:** Seth tests with the checklist in TESTING; then Sprint 3.4 on his "continue".
 
 ## 2026-12-20 — Fuel's week matches the design (0.3.3)
 
