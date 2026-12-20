@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 3.1 started: Milestone 3 design options
+
+- **Seth:** "Yes, go ahead." (Milestone 3 plan approved as drafted.)
+- **On the canvas** (new page "Milestone 3 options", all three themes, tap to try): Workout experiment card (A the approved orange card made real with logging and the day 7 review in place, B enjoyment chart, C compact ring; a switch shows day 5 or day 7); Fuel (A approved day blocks, tap today to cycle; B counter; C today-only buttons); Connection (A approved list with Done; B due groups; C one at a time); Goals (A Week's goals card with edit in place; B rings in Today's greeting; C inside each habit's card); the 2027 screen (A one dashboard, B tabs), computer and phone. Sample data, generic names.
+- **Next:** Seth picks a direction for each; then Sprint 3.2.
+
 ## 2026-12-19 — Milestone 2 approved; range widened (0.2.14); Milestone 3 plan
 
 - **Seth:** "M2 approved, move forward to M3." And: "Can we expand that to 3 months before and 12 months ahead?"

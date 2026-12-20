@@ -4,6 +4,11 @@ Newest first. Seth's calls are recorded close to how he said them.
 
 
 
+
+## 2026-12-19 — Milestone 3 plan approved
+
+- Seth: "Yes, go ahead." The six-sprint plan in PLAN stands: designs, more habits, goals, workout experiments, reach-outs and the weekly review, gate.
+
 ## 2026-12-19 — Milestone 2 approved; calendar range widened; Milestone 3 begins
 
 - Seth: "M2 approved, move forward to M3."
