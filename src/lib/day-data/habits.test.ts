@@ -134,3 +134,23 @@ describe("week colours for a limit", () => {
     expect(isValidTap({ id: "66666666-6666-4666-8666-666666666666", day: "2027-01-05", kind: "habit", habitId: "nope", delta: 1 })).toBe(false);
   });
 });
+
+describe("the Fuel card's week of meals", () => {
+  it("holds each day's three meals, today live, days ahead empty, and counts meals out from them", () => {
+    const week = [
+      { ...meal("lunch", "out", "2027-01-04T19:00:00Z"), day: "2027-01-04" },
+      { ...meal("dinner", "home", "2027-01-05T01:00:00Z"), day: "2027-01-04" },
+    ];
+    let d = buildDay("2027-01-05", raw({ weekMeals: week, meals: [meal("breakfast", "skip", "2027-01-05T15:00:00Z")] }));
+    expect(d.mealsDays[0]).toEqual({ breakfast: null, lunch: "out", dinner: "home" });
+    expect(d.mealsDays[1]).toEqual({ breakfast: "skip", lunch: null, dinner: null });
+    expect(d.mealsDays[2]).toBeNull();
+    expect(d.mealsWeek.out).toBe(1);
+    d = applyTap(d, { kind: "meal", meal: "lunch", state: "out" });
+    expect(d.mealsDays[1]?.lunch).toBe("out");
+    expect(d.mealsWeek.out).toBe(2);
+    const next = rollDay(d, "2027-01-06");
+    expect(next.mealsDays[1]?.lunch).toBe("out");
+    expect(next.mealsDays[2]).toEqual({ breakfast: null, lunch: null, dinner: null });
+  });
+});

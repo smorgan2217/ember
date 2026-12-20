@@ -200,7 +200,16 @@ export function buildDay(
     .sort((a, b) => TIME_ORDER.indexOf(a.timeOfDay ?? "any") - TIME_ORDER.indexOf(b.timeOfDay ?? "any"));
   const mealsHabit = active.find((h) => h.card === "meals");
   const mealsToday = mealsOn(raw.meals ?? []);
-  const outEarlier = summaries.filter((s) => s.key === "meals" && s.day >= monday && s.day < day).reduce((n, s) => n + Number(s.value), 0);
+  const mealsDays = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(monday, i);
+    if (d > day) return null;
+    if (d === day) return mealsToday;
+    return mealsOn((raw.weekMeals ?? []).filter((m) => m.day === d));
+  });
+  // Meals out earlier this week: from the week's meals when loaded, else from the day summaries.
+  const outEarlier = raw.weekMeals
+    ? mealsDays.slice(0, index).reduce((n, m) => n + (m ? mealsResult(m).out : 0), 0)
+    : summaries.filter((s) => s.key === "meals" && s.day >= monday && s.day < day).reduce((n, s) => n + Number(s.value), 0);
   const prep = active.find((h) => h.card === "mealprep");
 
   const todayTexts = new Set(top.map((t) => t.text.trim().toLowerCase()).filter(Boolean));
@@ -224,6 +233,7 @@ export function buildDay(
     habits: ownHabits,
     meals: mealsToday,
     mealsWeek: { out: outEarlier + mealsResult(mealsToday).out, limit: mealsHabit ? targetOn(raw.targets, mealsHabit.id, day) : null },
+    mealsDays,
     mealPrep: prep ? { habitId: prep.id, name: prep.name, days: prep.days ?? 64, dueToday: appliesOn(prep, day), done: total(prep.id) > 0 } : null,
     checkins: [...raw.checkins].sort((a, b) => ["morning", "afternoon", "evening"].indexOf(a.part) - ["morning", "afternoon", "evening"].indexOf(b.part)),
     carryOver: (extra.yesterdayTop ?? []).filter((t) => t.text.trim() && !t.done && !todayTexts.has(t.text.trim().toLowerCase())).map((t) => t.text),
@@ -329,6 +339,7 @@ export function emptyDay(day: string, loadFailed = false): DayData {
     habits: [],
     meals: { breakfast: null, lunch: null, dinner: null },
     mealsWeek: { out: 0, limit: null },
+    mealsDays: Array.from({ length: 7 }, () => null),
     mealPrep: null,
     carryOver: [],
     streaks: DEFAULT_STREAKS.map((key) => ({ key, current: 0, best: 0 })),
@@ -381,6 +392,9 @@ export function rollDay(d: DayData, next: string): DayData {
     habits: d.habits.map((h) => ({ ...h, count: 0 })), // weekday-only habits settle when the server's day arrives
     meals: { breakfast: null, lunch: null, dinner: null },
     mealsWeek: { ...d.mealsWeek, out: sameWeek ? d.mealsWeek.out : 0 },
+    mealsDays: sameWeek
+      ? d.mealsDays.map((m, i) => (i === index ? { breakfast: null, lunch: null, dinner: null } : m))
+      : d.mealsDays.map((_, i) => (i === index ? { breakfast: null, lunch: null, dinner: null } : null)),
     mealPrep: d.mealPrep ? { ...d.mealPrep, dueToday: appliesOn({ days: d.mealPrep.days }, next), done: false } : null,
     carryOver: gap === 1 ? d.top3.filter((t) => t.text.trim() && !t.done).map((t) => t.text) : [],
     streaks: d.streaks.map((s) => {

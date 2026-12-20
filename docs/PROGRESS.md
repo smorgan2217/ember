@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-20 — Fuel's week matches the design (0.3.3)
+
+- **Seth:** "The fuel card does not look like it did in canvas. The day summary with the 3 colored lines is not showing up. Only one colored line for the day once all 3 meals are selected. Fix that, and then continue."
+- **Fixed:** each day of the week is a stack of three bars (breakfast, lunch, dinner: green home, orange out, grey skipped, dashed not logged) in a frame coloured by the day (green, amber, orange). Today loads the whole week's meals for it, and meals out this week are counted from them. Unit test added (87).
+
 ## 2026-12-20 — Sprint 3.2 built: your own habits, meals, meal prep (0.3.2)
 
 - **Built:**

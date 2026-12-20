@@ -2,6 +2,10 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.3 — 2026-12-20
+
+- Fuel's week now shows each day's breakfast, lunch and dinner as three small bars, inside a frame that turns green, amber or orange, as in the design.
+
 ## 0.3.2 — 2026-12-20
 
 - Add your own habits in Settings: a number (at least, or at most) or yes/no, on the days you choose, with a time of day and an area. They show in Today's plan (on the phone, a Habits card) with − and + or a tick.

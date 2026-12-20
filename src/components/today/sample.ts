@@ -90,6 +90,15 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
     ],
     meals: { breakfast: "skip", lunch: "home", dinner: null },
     mealsWeek: { out: 3, limit: 4 },
+    mealsDays: [
+      { breakfast: "skip", lunch: "home", dinner: "home" },
+      { breakfast: "skip", lunch: "out", dinner: "home" },
+      { breakfast: "home", lunch: "home", dinner: "home" },
+      { breakfast: "skip", lunch: "out", dinner: "out" },
+      { breakfast: "skip", lunch: "home", dinner: null },
+      null,
+      null,
+    ],
     mealPrep: { habitId: "sample-prep", name: "Meal prep", days: 64, dueToday: false, done: false },
     carryOver: ["Book the dentist"],
     streaks: [

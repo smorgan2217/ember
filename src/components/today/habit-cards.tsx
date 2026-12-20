@@ -106,12 +106,8 @@ function prepDays(mask: number): string {
 export function Fuel() {
   const { data, setMeal, toggleHabit, sample } = useDay();
   if (data.loadFailed) return null;
-  const today = mealsResult(data.meals);
-  const row = data.week.find((r) => r.key === "meals");
   const limit = data.mealsWeek.limit;
   const over = limit !== null && data.mealsWeek.out > limit;
-  const todayColor = today.out >= 2 ? "var(--accent)" : today.out === 1 ? "var(--amber)" : today.met ? "var(--green)" : null;
-  const colorOf = (s: "met" | "part" | "missed" | null) => (s === "met" ? "var(--green)" : s === "part" ? "var(--amber)" : s === "missed" ? "var(--accent)" : null);
   return (
     <Card label="Fuel">
       <CardHead
@@ -142,16 +138,29 @@ export function Fuel() {
           </div>
         ))}
       </div>
-      <div className="flex gap-1.5" role="img" aria-label="This week's meals: green with none out, amber with one, orange with two or more">
+      <div className="flex gap-1.5" role="img" aria-label="This week's meals: each day's frame is green with none out, amber with one, orange with two or more">
         {DAY_LETTER.map((l, i) => {
-          const color = i === data.weekToday ? todayColor : colorOf(row?.days[i] ?? null);
+          const m = data.mealsDays[i];
+          const r = m ? mealsResult(m) : null;
+          const frame = !r || r.logged === 0 ? "1px dashed var(--line)" : r.out >= 2 ? "1.5px solid var(--accent)" : r.out === 1 ? "1.5px solid var(--amber)" : r.met ? "1.5px solid var(--green)" : "1px dashed var(--line)";
+          const fill = !r ? "transparent" : r.out >= 2 ? "color-mix(in srgb, var(--accent) 14%, transparent)" : r.out === 1 ? "color-mix(in srgb, var(--amber) 14%, transparent)" : r.met ? "color-mix(in srgb, var(--green) 14%, transparent)" : "transparent";
           return (
-            <span key={i} className="flex-1 flex flex-col items-center gap-0.5">
-              <span
-                className={`w-full h-2.5 rounded ${i === data.weekToday ? "ring-1 ring-accent-line" : ""}`}
-                style={color ? { background: color } : { border: "1px dashed var(--line)" }}
-              />
-              <span className={`text-[10px] ${i === data.weekToday ? "text-accent font-bold" : "text-sub"}`}>{l}</span>
+            <span key={i} className="flex-1 flex flex-col items-center gap-0.5 min-w-0">
+              <span className="w-full rounded-md p-[3px] flex flex-col gap-[2px]" style={{ border: frame, background: fill }}>
+                {MEALS.map((k) => {
+                  const st = m?.[k] ?? null;
+                  return (
+                    <span
+                      key={k}
+                      className="block w-full h-[5px] rounded-sm"
+                      style={
+                        st === "home" ? { background: "var(--green)" } : st === "out" ? { background: "var(--accent)" } : st === "skip" ? { background: "var(--track)" } : { border: "1px dashed var(--line)", height: 5 }
+                      }
+                    />
+                  );
+                })}
+              </span>
+              <span className={`text-[10px] leading-none ${i === data.weekToday ? "text-accent font-bold" : "text-sub"}`}>{l}</span>
             </span>
           );
         })}

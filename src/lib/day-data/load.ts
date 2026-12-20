@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { addDays, buildDay, daysFrom, summarizeDay, weekGrid } from "./build";
+import { addDays, buildDay, daysFrom, summarizeDay, weekGrid, weekOf } from "./build";
 import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, MealRow, StreakKey, SummaryRow, TargetRow } from "./types";
 import { STREAK_KEYS } from "./types";
 
@@ -43,7 +43,8 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 /** Loads one person's day. Row rules limit every query to the signed-in person. */
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals] = await Promise.all([
+  const monday = weekOf(day).monday;
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals] = await Promise.all([
     habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
@@ -55,8 +56,9 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     supabase.from("daily_items").select("text, done_at").eq("day", yesterday).eq("list", "top3"),
     supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
     mealRows(supabase.from("meal_logs").select(MEAL_COLS).eq("day", day) as unknown as Q<MealRow>),
+    mealRows(supabase.from("meal_logs").select(`${MEAL_COLS}, day`).gte("day", monday).lt("day", day).is("undone_at", null).limit(500) as unknown as Q<MealRow>),
   ]);
-  const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error;
+  const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error ?? weekMeals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
 
   const needsUpdate = Boolean(habits.missing || meals.missing);
@@ -70,6 +72,7 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       items: (items.data ?? []) as ItemRow[],
       checkins: (checkins.data ?? []) as CheckinRow[],
       meals: meals.data ?? [],
+      weekMeals: weekMeals.data ?? [],
     },
     {
       summaries: summaries.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })),

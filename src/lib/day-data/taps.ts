@@ -140,7 +140,13 @@ export function applyTap(d: DayData, t: TapBody): DayData {
     case "meal": {
       const was = d.meals[t.meal] === "out" ? 1 : 0;
       const now = t.state === "out" ? 1 : 0;
-      return { ...d, meals: { ...d.meals, [t.meal]: t.state }, mealsWeek: { ...d.mealsWeek, out: Math.max(0, d.mealsWeek.out - was + now) } };
+      const meals = { ...d.meals, [t.meal]: t.state };
+      return {
+        ...d,
+        meals,
+        mealsWeek: { ...d.mealsWeek, out: Math.max(0, d.mealsWeek.out - was + now) },
+        mealsDays: d.mealsDays.map((m, i) => (i === d.weekToday ? meals : m)),
+      };
     }
     case "gratEdit": {
       const text = cleanText(t.text);

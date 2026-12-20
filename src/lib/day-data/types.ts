@@ -40,6 +40,8 @@ export type DayData = {
   meals: Record<Meal, MealState | null>;
   /** Meals out this week so far (Monday on), and the weekly limit if one is set. */
   mealsWeek: { out: number; limit: number | null };
+  /** Each day of this week (Monday first): its three meals, or null for days still ahead. */
+  mealsDays: (Record<Meal, MealState | null> | null)[];
   /** Meal prep: the prep weekdays (bitmask) and whether today's prep is done. */
   mealPrep: { habitId: string; name: string; days: number; dueToday: boolean; done: boolean } | null;
   /** Unfinished top-three items from yesterday that aren't on today's list. */
@@ -103,6 +105,8 @@ export type DayRaw = {
   items: ItemRow[]; // top3 and gratitude
   checkins: CheckinRow[];
   meals?: MealRow[];
+  /** This week's meals before today (with their day), for the Fuel card's week. */
+  weekMeals?: MealRow[];
 };
 
 const OWN_COLORS = ["#A98BFF", "#FF7AA8", "#2EC4B6", "#4C8DFF", "#C9A0FF", "#7AD3FF"];
