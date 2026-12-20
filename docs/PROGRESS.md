@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Sprint 2.3 started: Week view design options
+
+- **Seth:** "Go ahead with designs for 2.3." Vercel's function region is Washington, D.C. (matches Supabase).
+- **On the canvas** (page "Week options", computer and phone for each, all three themes, tap an event to see it): A time grid (hours down the side, events as blocks, habit dots under each day); B day lanes (each day a row from morning to night, habit dots at the right); C day cards (each day a card like Today's). All show kids' days shaded, locked calendar events, a Claude suggestion, and week goals and the Sunday review as samples for later milestones.
+- **Next:** Seth picks a direction (or a mix); then the build.
+
 ## 2026-12-19 — Sprint 2.2 checked; server region pinned (0.2.8)
 
 - **Seth:** "Google set up." He connected Google; an event added in Ember shows in Google Calendar under Life (Sprint 2.2 checked). Google didn't show the unverified-app warning to him (it may skip it for the account that owns the project). Supabase is in us-east-1 (North Virginia).
