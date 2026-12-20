@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteStatus, type InviteStatus } from "@/lib/invites";
@@ -54,6 +55,16 @@ export default async function SettingsPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl flex flex-col gap-4">
+      {/* iOS-style back button: the way home on every screen size. */}
+      <Link
+        href="/"
+        className="self-start -ml-2 -mb-2 flex items-center gap-0.5 min-h-11 px-2 rounded-xl text-accent font-semibold text-[17px] hover:bg-accent-soft"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+        Today
+      </Link>
       <h1 className="text-2xl font-bold">Settings</h1>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="account">
@@ -77,11 +88,11 @@ export default async function SettingsPage() {
       </section>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="calendars">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-1">
           <h2 id="calendars" className="label text-sub">
             Calendars
           </h2>
-          <span className="text-xs text-sub">Read-only; refreshed every 15 minutes while Ember is open</span>
+          <span className="text-xs text-sub">Read-only. Refreshed when you open Ember, or pull down on Today.</span>
         </div>
         {feeds ? <CalendarSettings feeds={feeds} /> : <p className="text-sm text-sub">Calendars didn&apos;t load. Reload the page to try again.</p>}
       </section>

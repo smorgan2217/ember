@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-19 — Settings back button, calendar note (0.2.4)
+
+- **Seth found:** the Calendars note in Settings still said "refreshed every 15 minutes while Ember is open" (missed in 0.2.2), and on the computer there was no way out of Settings.
+- **Fixed:** the note now reads "Read-only. Refreshed when you open Ember, or pull down on Today." (and sits under the heading, so it doesn't squeeze it on the phone); Settings has an iOS-style "‹ Today" back button at the top on every screen size. Settings is the only page besides Today.
+- **Checks:** unit tests, type check, lint, build, layout and outbox checks pass. The signed-in Settings page itself can't be opened here (no live sign-in); checked by build and code only.
+
 ## 2026-12-19 — Claude icon, and a fix (0.2.3)
 
 - **Seth asked** for a Claude button icon of three scattered four-point stars, all black, visually centred (he shared an example). Drawn as our own shape (one large, one medium above right, one small below right, with the example's spacing), centred by its visual weight, slightly larger in the button (22) and Claude's panel header (18).

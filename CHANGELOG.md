@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.2.4 — 2026-12-19
+
+- Settings has a "‹ Today" button at the top, so there's always a way back (on the computer there was none).
+- The Calendars note in Settings now says calendars refresh when you open Ember or pull down on Today (it still said every 15 minutes).
+
 ## 0.2.3 — 2026-12-19
 
 - Claude's button in the edge menu has a new icon: three four-point stars, centred in the button.
