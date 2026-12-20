@@ -5,6 +5,7 @@ import { Card, CardHead } from "./parts";
 import { useDay } from "./day-state";
 import { MEAL_LABEL, MEALS, TIME_LABEL, WEEKDAY_SHORT, type CustomHabit, type MealState } from "@/lib/day-data/types";
 import { mealsResult } from "@/lib/day-data/build";
+import { GoalStrip } from "@/components/goals/goals";
 
 /**
  * Sprint 3.2: your own habits (shown in Today's plan, as in the approved design) and the Fuel card
@@ -13,13 +14,14 @@ import { mealsResult } from "@/lib/day-data/build";
 
 /** Your habits for today, as rows. Used inside Today's plan on the computer and as a card on the phone. */
 export function HabitRows({ compact }: { compact?: boolean }) {
-  const { data, bumpHabit, toggleHabit } = useDay();
+  const { data, bumpHabit, toggleHabit, save } = useDay();
   if (!data.habits.length) return null;
   return (
     <ul className="flex flex-col gap-1.5" aria-label="Your habits today">
       {data.habits.map((h) => (
-        <li key={h.habitId}>
+        <li key={h.habitId} className="flex flex-col gap-1">
           <HabitRow h={h} compact={compact} onBump={(d) => bumpHabit(h.habitId, d)} onToggle={() => toggleHabit(h.habitId)} />
+          <GoalStrip habitKey={`h:${h.habitId}`} d={data} save={save} />
         </li>
       ))}
     </ul>
@@ -104,7 +106,7 @@ function prepDays(mask: number): string {
  * more. The week counts meals out against your limit, if you set one in Settings.
  */
 export function Fuel() {
-  const { data, setMeal, toggleHabit, sample } = useDay();
+  const { data, setMeal, toggleHabit, sample, save } = useDay();
   if (data.loadFailed) return null;
   const limit = data.mealsWeek.limit;
   const over = limit !== null && data.mealsWeek.out > limit;
@@ -165,6 +167,7 @@ export function Fuel() {
           );
         })}
       </div>
+      <GoalStrip habitKey="meals" d={data} save={save} />
       {data.mealPrep ? (
         <div className="flex items-center gap-2 pt-1.5 border-t border-line">
           <span className="text-[13px] flex-1 min-w-0 truncate">{data.mealPrep.dueToday ? "Meal prep today" : `Meal prep · ${prepDays(data.mealPrep.days)}`}</span>

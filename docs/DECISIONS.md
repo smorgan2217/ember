@@ -2,6 +2,16 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-20 — Sprint 3.3 choices (goals, filling in a past day)
+
+- **Goals** are for a week (Monday to Sunday), a month or the year. Year goals are always for 2027 or later, so goals set in December 2026 count for 2027. Each has a title, a why, and a measure: yes/no (tick when done), days a habit was met, or a total of a habit's numbers, at least or at most a target. A goal is tied to a habit by picking it; Ember suggests one from the goal's words (Seth: "I'll go with your recommendation for goals"), and the person can change or clear it.
+- **History:** a goal can only be added or changed while its period runs; after that it is kept as it was. How a goal is measured can't change; to change it, remove the goal and add a new one. At most 12 goals per period.
+- **Goals on Today** (Seth's option C, as a setting, on by default): a habit's week and month goals show as a small strip in that habit's card.
+- **Filling in a past day:** from Week's habit grid, the dots of the last 14 days can be tapped to open that day in place and add a forgotten entry, marked "added late". Past days stay closed to the signed-in client, as the architecture says; the server writes the entry with the secret key after `requireUser()` and its own checks (the habit was tracked that day, a meal logged on the day stays, only added-late entries can be taken back), then re-scores the day. This is the same path approved for late taps on December 19, so no approved document changes. (First built by opening the database guard for added-late entries; the independent review flagged that as a change to the locked architecture, so it was rebuilt this way before the push.)
+- **Goal changes are dated:** each change to a goal's name, why, number, done or removed keeps the earlier values with the time (`goal_changes`), as the architecture's goals row asks.
+- **Goal numbers:** an "at least" goal needs 1 or more; a "days met" goal can't ask for more days than its period has; a goal's dates must be a whole week, month or year.
+- **The 2027 screen** starts with real year goals; the habits-through-the-year map, idea bank and experiments are labelled samples until Sprints 3.4 and 3.5.
+
 
 
 

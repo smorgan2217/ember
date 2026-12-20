@@ -146,3 +146,14 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Settings: set "Meals out, at most" a week; Fuel's header shows "x of y out"
 - [ ] Settings: set a meal-prep day; on that day Fuel shows "Mark done"
 - [ ] Airplane mode: log a meal and a habit; turn it off: both save
+
+### Goals and filling in a past day (Sprint 3.3)
+
+- [ ] Week > Week goals > Add a goal: type "Drink 8 glasses 5 days"; Ember picks Water; save. The bar shows this week's days met
+- [ ] Tap a goal: it opens in place; change the number or the why; Save. Remove asks once more ("Remove this goal")
+- [ ] Add a yes/no goal; tick it done
+- [ ] Today: Water's card (and your own habits) show a goal strip. Settings > Habits > "Show a habit's goal inside its card" off: they go away
+- [ ] 2027 tab: add a 2027 goal; it shows there, not on Week
+- [ ] Go back a week on Week: last week's goals show, read only
+- [ ] Week's habit grid: tap a past dot (within 14 days): the day opens in place; add a glass of water or a meal; Save. The dot's colour and This week follow. Older dots can't be tapped
+

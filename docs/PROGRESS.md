@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 2026-12-20 — Sprint 3.3 built: goals, filling in a past day (0.3.4)
+
+- **Built:**
+  - Database update `0010_goals.sql`: a goals table (week, month or year; yes/no, days met or a total; at least or at most) kept as it was once its period ends, with each change dated; an "added late" mark on entries; the "goals in habit cards" setting.
+  - Week: the Week goals card is real (add, change in place, tick, remove; this month's goals below); other weeks show their goals read only. Tablet and phone show it too.
+  - Today: a goal strip in each habit's card (water, supplements, gratitude, check-in, top three, your habits, meals), with a switch in Settings > Habits.
+  - The 2027 screen (2027 tab now on): year goals, with the heat map, idea bank and experiments as labelled samples.
+  - Week's habit grid: tap a dot from the last 14 days to fill in that day in place. The server saves it and re-scores the day, as with late taps.
+- **Checks:** 94 unit tests, 68 database checks, type check, lint, build, layout, outbox.
+- **Independent review** (`docs/reviews/2026-12-20-sprint-3.3-goals-late-entries.md`): one must-fix (the first build opened the database's past-day guard, against the locked architecture), rebuilt to go through the server instead; five should-fixes fixed (dated goal changes, goal dates and numbers checked, honest message if the re-score fails, full input checks); notes fixed or parked in BACKLOG.
+- **Next:** Seth applies database update 0010, then tests with the checklist in TESTING; then Sprint 3.4 on his "continue".
+
 ## 2026-12-20 — Fuel's week matches the design (0.3.3)
 
 - **Seth:** "The fuel card does not look like it did in canvas. The day summary with the 3 colored lines is not showing up. Only one colored line for the day once all 3 meals are selected. Fix that, and then continue."

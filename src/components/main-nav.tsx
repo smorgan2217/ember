@@ -10,7 +10,7 @@ const TABS: Tab[] = [
   { href: "/", label: "Today", ready: true, where: "both" },
   { href: "/week", label: "Week", ready: true, where: "both" },
   { href: "/claude", label: "Claude", ready: false, where: "phone" },
-  { href: "/year", label: "2027", ready: false, where: "both" },
+  { href: "/year", label: "2027", ready: true, where: "both" },
 ];
 
 export function MainNav() {

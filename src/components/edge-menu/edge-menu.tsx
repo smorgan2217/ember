@@ -340,7 +340,8 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
                   active: pathname.startsWith("/week"),
                 })}
                 {item("year", "2027", <Icon name="year" />, {
-                  later: "Milestone 3",
+                  href: "/year",
+                  active: pathname.startsWith("/year"),
                 })}
                 {item("notes", "Notes", <Icon name="notes" />, {
                   later: "Milestone 3",

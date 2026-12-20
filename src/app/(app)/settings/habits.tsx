@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { addSupplement, moveSupplement, renameHabit, retireSupplement, setGratitudeGoal, setStreaks, setSupplementTime, setWaterGoal } from "../day-actions";
 import { OwnHabits, type OwnHabit } from "./own-habits";
+import { setGoalsOnToday } from "../goal-actions";
 import { DEFAULT_STREAKS, STREAK_KEYS, STREAK_LABEL, TIME_LABEL, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 
 export type HabitSettingsData = {
@@ -15,6 +16,8 @@ export type HabitSettingsData = {
   own: OwnHabit[];
   mealsLimit: number | null;
   mealPrepDays: number;
+  /** A habit's goal also shows inside its card on Today. */
+  goalsOnToday: boolean;
 };
 
 const fmt = (day: string) =>
@@ -49,6 +52,7 @@ export function HabitSettings({ data, preview = false }: { data: HabitSettingsDa
       <GratitudeGoal current={data.gratitudeTarget} act={act} />
       <OwnHabits data={data} act={act} />
       <StreakChoice current={data.streaks} act={act} />
+      <GoalsOnToday on={data.goalsOnToday} act={act} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -318,5 +322,32 @@ function StreakChoice({ current, act }: { current: StreakKey[]; act: Act }) {
         })}
       </div>
     </div>
+  );
+}
+
+function GoalsOnToday({ on, act }: { on: boolean; act: Act }) {
+  const [value, setValue] = useState(on);
+  return (
+    <label className="border-t border-line pt-4 flex items-center justify-between gap-3 min-h-11 cursor-pointer">
+      <span>
+        <span className="block text-sm text-sub">Goals on Today</span>
+        <span className="block text-[15px] font-semibold">Show a habit&apos;s goal inside its card</span>
+        <span className="block text-xs text-sub">Goals always show on Week and 2027.</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="w-5 h-5 accent-[var(--accent)]"
+        checked={value}
+        onChange={(e) => {
+          setValue(e.target.checked);
+          const next = e.target.checked;
+          act(async () => {
+            const r = await setGoalsOnToday(next);
+            return r.ok ? { ok: true } : { ok: false, error: r.error };
+          });
+        }}
+      />
+    </label>
   );
 }

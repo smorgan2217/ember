@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardHead, SampleTag } from "./parts";
 import { useDay } from "./day-state";
 import { WaterGlass } from "./water-glass";
-import { MOODS, STREAK_LABEL, TIME_LABEL, weekColor, weekLabel, type DayPart, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
+import { GoalStrip } from "@/components/goals/goals";
+import { MOODS, STREAK_LABEL, TIME_LABEL, weekColor, weekLabel, type WeekKey, type DayPart, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 import { dayPart } from "@/lib/day";
 
 /** Cards with real, saved data (Sprint 1.3): Top 3, Water and Supplements. Edits open in place. */
@@ -78,6 +79,7 @@ export function TopThree() {
           ))}
         </div>
       )}
+      <GoalStripFor habitKey="top3" />
     </Card>
   );
 }
@@ -249,6 +251,7 @@ function WaterSetup({ onSave, sample }: { onSave: (target: number) => Promise<bo
           </button>
         </div>
       )}
+      <GoalStripFor habitKey="water" />
     </Card>
   );
 }
@@ -306,6 +309,7 @@ export function Supplements({ grow }: { grow?: boolean }) {
           ))}
         </div>
       )}
+      <GoalStripFor habitKey="supplements" />
     </Card>
   );
 }
@@ -421,6 +425,7 @@ export function CheckIn() {
           {earlier.map((c) => `${PART_LABEL[c.part]}: ${MOODS[c.mood - 1]}`).join(" · ")}
         </div>
       )}
+      <GoalStripFor habitKey="checkin" />
     </Card>
   );
 }
@@ -488,6 +493,7 @@ export function Gratitude({ grow }: { grow?: boolean }) {
         placeholder={g.entries.length === 0 ? "Something you're grateful for… (Return)" : "Add another… (Return)"}
         className="field text-[13px]! min-h-10! shrink-0"
       />
+      <GoalStripFor habitKey="gratitude" />
     </Card>
   );
 }
@@ -619,4 +625,10 @@ export function ThisWeek() {
       )}
     </Card>
   );
+}
+
+/** A habit's goal, shown inside its card (Settings can turn this off). */
+function GoalStripFor({ habitKey }: { habitKey: WeekKey }) {
+  const { data, save } = useDay();
+  return <GoalStrip habitKey={habitKey} d={data} save={save} />;
 }

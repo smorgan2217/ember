@@ -100,6 +100,13 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
       null,
     ],
     mealPrep: { habitId: "sample-prep", name: "Meal prep", days: 64, dueToday: false, done: false },
+    goalsOnToday: true,
+    goals: [
+      { id: "sg1", title: "8 glasses, 6 days", why: "more energy in the afternoon", period: "week", periodStart: day, periodEnd: day, measure: "days", habitKey: "water", direction: "at_least", target: 6, done: false, value: 4, pct: 4 / 6, over: false, closed: false },
+      { id: "sg2", title: "Read 40 pages", why: "think more, scroll less", period: "week", periodStart: day, periodEnd: day, measure: "total", habitKey: "h:sample-read", direction: "at_least", target: 40, done: false, value: 22, pct: 22 / 40, over: false, closed: false },
+      { id: "sg3", title: "Book the race", why: "something to train for", period: "month", periodStart: day, periodEnd: day, measure: "yesno", habitKey: null, direction: "at_least", target: 1, done: false, value: 0, pct: 0, over: false, closed: false },
+      { id: "sg4", title: "Run a 10K", why: "feel strong at 40", period: "year", periodStart: day, periodEnd: day, measure: "yesno", habitKey: null, direction: "at_least", target: 1, done: false, value: 0, pct: 0, over: false, closed: false },
+    ],
     carryOver: ["Book the dentist"],
     streaks: [
       { key: "water", current: 12, best: 15 },

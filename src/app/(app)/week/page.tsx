@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { dayKey } from "@/lib/day";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, weekOf } from "@/lib/day-data/build";
-import { loadWeekGrid } from "@/lib/day-data/load";
+import { loadWeekGoals, loadWeekGrid } from "@/lib/day-data/load";
 import { loadEvents } from "@/lib/calendar/sync";
 import { WEEK_LAYOUT_COOKIE, WeekView } from "@/components/week/week-view";
 
@@ -17,10 +17,11 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
   const monday = weekOf(asked).monday;
   const thisWeek = monday === weekOf(today).monday;
   const supabase = await createClient();
-  const [agenda, grid] = await Promise.all([
+  const [agenda, grid, goals] = await Promise.all([
     loadEvents(supabase, monday, addDays(monday, 6), "week"),
     thisWeek ? Promise.resolve(null) : loadWeekGrid(supabase, monday, today).catch(() => []), // this week comes live from the day
+    thisWeek ? Promise.resolve(null) : loadWeekGoals(supabase, monday, today),
   ]);
   const layout = (await cookies()).get(WEEK_LAYOUT_COOKIE)?.value === "lanes" ? "lanes" : "grid";
-  return <WeekView key={monday} monday={monday} today={today} initial={agenda} grid={grid} layout={layout} />;
+  return <WeekView key={monday} monday={monday} today={today} initial={agenda} grid={grid} goals={goals} layout={layout} />;
 }

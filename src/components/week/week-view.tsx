@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { addLateEntry, getPastDay, type LateBody } from "@/app/(app)/day-actions";
+import { LATE_ENTRY_DAYS, MEAL_LABEL, MEALS, type MealState } from "@/lib/day-data/types";
 import { changeEvent, refreshWeek } from "@/app/(app)/calendar-actions";
 import { EventEditor, PullToRefresh } from "@/components/today/agenda";
 import { useDay } from "@/components/today/day-state";
 import { LockIcon, SampleTag } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
 import { weekColor, weekLabel, type DayData } from "@/lib/day-data/types";
+import { GoalList, habitOptions } from "@/components/goals/goals";
+import type { Goal } from "@/lib/goals";
+
+type SaveFn = ReturnType<typeof useDay>["save"];
 import { denverToUtc } from "@/lib/google/map";
 import { FEED_COLORS, WINDOW_AFTER, WINDOW_BEFORE, bannerLabel, isBanner, rangeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn, weekDays } from "@/lib/calendar/week";
@@ -24,21 +31,32 @@ import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn,
 export type WeekLayout = "grid" | "lanes";
 export const WEEK_LAYOUT_COOKIE = "ember-week-layout";
 
-type Props = { monday: string; today: string; initial: Agenda; grid: DayData["week"] | null; layout: WeekLayout };
+type Props = { monday: string; today: string; initial: Agenda; grid: DayData["week"] | null; goals?: Goal[] | null; layout: WeekLayout };
 type Editing = { kind: "event"; id: string } | { kind: "new"; day: string; start: string; end: string } | null;
 
 const DAY_NAME = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dateNum = (d: string) => Number(d.slice(8));
 const monthName = (d: string) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
-export function WeekView({ monday, today, initial, grid, layout: initialLayout }: Props) {
-  const { data, sample } = useDay();
+export function WeekView({ monday, today, initial, grid, goals: otherGoals, layout: initialLayout }: Props) {
+  const { data, sample, save } = useDay();
   const [agenda, setAgenda] = useState(initial);
   const [layout, setLayout] = useState<WeekLayout>(initialLayout);
   const [editing, setEditing] = useState<Editing>(null);
   const [note, setNote] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [lateDay, setLateDay] = useState<string | null>(null);
   const days = useMemo(() => weekDays(monday), [monday]);
+  const picker = useMemo(
+    () => ({
+      can: (d: string) => !sample && d < today && d >= addDays(today, -LATE_ENTRY_DAYS),
+      pick: (d: string) => {
+        setEditing(null);
+        setLateDay((cur) => (cur === d ? null : d));
+      },
+    }),
+    [sample, today],
+  );
   const isThisWeek = days.includes(today);
   const habits = isThisWeek ? data.week : (grid ?? []);
   const kids = useMemo(() => (agenda.kidsDays ? new Set(agenda.kidsDays) : kidsDays(agenda.events, days)), [agenda.events, agenda.kidsDays, days]);
@@ -130,6 +148,7 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
   const next = addDays(monday, 7);
 
   return (
+    <PickDay.Provider value={picker}>
     <main className="flex flex-col gap-3 min-[1100px]:h-[calc(100dvh-40px)]">
       <PullToRefresh enabled={!sample} refreshing={refreshing} onRefresh={() => refresh(true)} />
       <header className="flex items-center gap-2 flex-wrap">
@@ -173,6 +192,11 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
       <div className={layout === "lanes" ? "hidden sm:block" : undefined}>
         <InView open={Boolean(editing)}>{panel}</InView>
       </div>
+      {lateDay && (
+        <InView open>
+          <LateDay key={lateDay} day={lateDay} thisWeek={isThisWeek} onClose={() => setLateDay(null)} />
+        </InView>
+      )}
 
       {/* Computer and tablet */}
       <div className="hidden sm:flex flex-1 min-h-0 gap-3">
@@ -183,7 +207,15 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
             <LanesWeek days={days} today={today} agenda={agenda} kids={kids} habits={habits} editingId={selected?.id} onOpen={open} onEmpty={openNew} onMove={move} />
           )}
         </div>
-        <SideSamples />
+        <aside className="hidden min-[1280px]:flex w-[290px] shrink-0 flex-col gap-3 min-h-0">
+          <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} />
+          <ReviewSample />
+        </aside>
+      </div>
+
+      {/* Tablet and small laptops: goals under the week (wide screens have them at the side). */}
+      <div className="hidden sm:max-[1279px]:block">
+        <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} phone />
       </div>
 
       {/* Phone */}
@@ -193,8 +225,10 @@ export function WeekView({ monday, today, initial, grid, layout: initialLayout }
         ) : (
           <PhoneList days={days} today={today} agenda={agenda} kids={kids} habits={habits} editingId={selected?.id} onOpen={open} onEmpty={openNew} onMove={move} panelDay={editDay} panel={<InView open={Boolean(editing)}>{panel}</InView>} />
         )}
+        <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} phone />
       </div>
     </main>
+    </PickDay.Provider>
   );
 }
 
@@ -487,7 +521,21 @@ function useNow() {
   return now;
 }
 
-function HabitDot({ state, color, size = 12 }: { state: "met" | "part" | "missed" | null; color: string; size?: number }) {
+/** Tapping a past day's dot (within the last two weeks) opens that day's log in place. */
+const PickDay = createContext<{ can: (day: string) => boolean; pick: (day: string) => void } | null>(null);
+
+function HabitDot({ state, color, size = 12, day }: { state: "met" | "part" | "missed" | null; color: string; size?: number; day?: string }) {
+  const picker = useContext(PickDay);
+  const dot = <HabitDotShape state={state} color={color} size={size} />;
+  if (!day || !picker?.can(day)) return dot;
+  return (
+    <button type="button" onClick={() => picker.pick(day)} aria-label={`Add a forgotten entry on ${day}`} className="p-1 -m-1 rounded-full hover:ring-1 hover:ring-accent-line">
+      {dot}
+    </button>
+  );
+}
+
+function HabitDotShape({ state, color, size = 12 }: { state: "met" | "part" | "missed" | null; color: string; size?: number }) {
   const label = state === "met" ? "done" : state === "part" ? "partly done" : state === "missed" ? "missed" : "not yet";
   const style: CSSProperties =
     state === "met"
@@ -625,7 +673,7 @@ function HabitRows({ days, habits, labelWidth }: { days: string[]; habits: DayDa
           </span>
           {days.map((d, i) => (
             <span key={d} className="flex-1 flex justify-center">
-              <HabitDot state={r.days[i]} color={weekColor(r.key)} size={12} />
+              <HabitDot state={r.days[i]} color={weekColor(r.key)} size={12} day={d} />
             </span>
           ))}
         </div>
@@ -734,7 +782,7 @@ function LanesWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
               </div>
               <div className="shrink-0 flex items-center justify-end gap-[7px] pr-1" style={{ width: dots * 19 + 4 }} aria-label={`Habits on ${DAY_NAME[i]}`}>
                 {habits.map((r) => (
-                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={12} />
+                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={12} day={d} />
                 ))}
               </div>
             </div>
@@ -855,7 +903,7 @@ function PhoneGrid({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
             <span className="flex-1 text-sm">{weekLabel(r)}</span>
             <span className="flex gap-1.5">
               {r.days.map((s, i) => (
-                <HabitDot key={i} state={s} color={weekColor(r.key)} size={11} />
+                <HabitDot key={i} state={s} color={weekColor(r.key)} size={11} day={days[i]} />
               ))}
             </span>
           </div>
@@ -892,7 +940,7 @@ function PhoneList({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
               {d === today && <span className="text-[10px] font-semibold uppercase text-sub border border-line rounded-full px-1.5">Today</span>}
               <span className="ml-auto flex gap-1">
                 {habits.map((r) => (
-                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={10} />
+                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={10} day={d} />
                 ))}
               </span>
               <button type="button" aria-label={`Add an event on ${DAY_NAME[i]}`} onClick={() => onEmpty(d, 9 * 60)} className="w-9 h-9 -my-1 rounded-full text-lg text-sub">
@@ -921,44 +969,160 @@ function PhoneList({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
   );
 }
 
-/** Week goals and the Sunday review, shown where they'll go (samples until Milestones 3 and 4). Wide screens only. */
-function SideSamples() {
+/** This week's (and this month's) goals, edited in place; another week's goals read-only. */
+function WeekGoals({ thisWeek, data, other, save, today, phone }: { thisWeek: boolean; data: DayData; other: Goal[]; save: SaveFn; today: string; phone?: boolean }) {
+  const habits = habitOptions(data);
+  const week = thisWeek ? (data.goals ?? []).filter((g) => g.period === "week") : other;
+  const month = thisWeek ? (data.goals ?? []).filter((g) => g.period === "month") : [];
   return (
-    <aside className="hidden min-[1280px]:flex w-[290px] shrink-0 flex-col gap-3">
-      <section className="card flex-1 p-4 flex flex-col gap-3">
-        <h2 className="label text-sub flex items-center gap-2">
-          Week goals <SampleTag />
+    <section className={`card p-4 flex flex-col gap-3 [&>*]:shrink-0 ${phone ? "" : "flex-1 min-h-0 overflow-y-auto"}`} aria-label="Week goals">
+      <h2 className="label text-sub">Week goals</h2>
+      <GoalList goals={week} habits={habits} save={save} today={today} period="week" editable={thisWeek} empty={thisWeek ? "Three to five goals for the week, each with why you want it." : "No goals that week."} />
+      {thisWeek && (
+        <>
+          <h2 className="label text-sub pt-2 border-t border-line">This month</h2>
+          <GoalList goals={month} habits={habits} save={save} today={today} period="month" empty="None for this month." />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The Sunday review, shown where it will go (sample until Sprint 3.5). */
+function ReviewSample() {
+  return (
+    <section className="card p-4 flex flex-col gap-2 border-accent-line!">
+      <h2 className="label text-accent flex items-center gap-2">
+        Weekly review <SampleTag />
+      </h2>
+      <p className="text-sm">
+        <b>Went well:</b> water every day, two good lifts.
+      </p>
+      <p className="text-sm">
+        <b>Hard:</b> Tuesday supplements.
+      </p>
+      <p className="text-xs text-sub">From Sunday 6 pm you write the week&apos;s review here (Sprint 3.5); Claude drafts it for you from Milestone 4.</p>
+    </section>
+  );
+}
+
+/**
+ * A past day's log, opened in place from Week's habit grid, so a forgotten entry can be added
+ * (marked as added late). Only entries added late can be taken back; what was logged on the day stays.
+ */
+function LateDay({ day, thisWeek, onClose }: { day: string; thisWeek: boolean; onClose: () => void }) {
+  const { save } = useDay();
+  const router = useRouter();
+  const [past, setPast] = useState<DayData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getPastDay(day)
+      .then((r) => live && (r.ok ? setPast(r.past) : setError(r.error)))
+      .catch(() => live && setError("That day didn't load. Check your connection and try again."));
+    return () => {
+      live = false;
+    };
+  }, [day]);
+  const add = async (body: LateBody) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    await save(async () => {
+      const r = await addLateEntry(day, body);
+      if (r.past) setPast(r.past);
+      if (!r.ok) setError(r.error);
+      return r.ok ? r : { ok: false, error: r.error, day: r.day };
+    });
+    if (!thisWeek) router.refresh();
+    setBusy(false);
+  };
+  const title = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+  const row = (label: string, right: ReactNode, key: string) => (
+    <div key={key} className="flex items-center gap-2 min-h-10">
+      <span className="flex-1 text-sm min-w-0 truncate">{label}</span>
+      {right}
+    </div>
+  );
+  const stepper = (count: number, onMinus: () => void, onPlus: () => void, label: string) => (
+    <span className="flex items-center gap-1.5">
+      <button type="button" aria-label={`One fewer ${label}`} onClick={onMinus} disabled={busy || count === 0} className="w-9 h-9 rounded-full border border-line disabled:opacity-35">
+        −
+      </button>
+      <span className="num w-8 text-center font-bold">{count}</span>
+      <button type="button" aria-label={`One more ${label}`} onClick={onPlus} disabled={busy} className="w-9 h-9 rounded-full border border-accent-line bg-accent-soft text-accent">
+        +
+      </button>
+    </span>
+  );
+  const tick = (on: boolean, onTap: () => void, label: string) => (
+    <button type="button" aria-pressed={on} aria-label={label} onClick={onTap} disabled={busy} className={`min-h-9 px-3 rounded-[10px] text-xs font-semibold border ${on ? "bg-accent-soft text-accent border-accent-line" : "border-line"}`}>
+      {on ? "Done ✓" : "Add"}
+    </button>
+  );
+  return (
+    <section className="card p-4 flex flex-col gap-2 border-accent-line! max-w-xl" aria-label={`Add to ${title}`}>
+      <div className="flex items-center gap-2">
+        <h2 className="text-sm font-semibold flex-1">
+          {title} <span className="text-sub font-normal">· added late</span>
         </h2>
-        {[
-          ["Lift 3 times", "feel strong for the ski trip", 66],
-          ["Eat out 2 or fewer", "save for the trip", 50],
-          ["Call 2 friends", "stay close", 50],
-        ].map(([n, why, p]) => (
-          <div key={n as string} className="flex flex-col gap-1">
-            <div className="flex justify-between text-sm">
-              <span className="font-semibold">{n}</span>
-              <span className="text-sub">{p}%</span>
-            </div>
-            <span className="text-xs text-sub">Why: {why}</span>
-            <div className="h-1.5 rounded bg-[var(--track)]">
-              <div className="h-1.5 rounded bg-accent" style={{ width: `${p}%` }} />
-            </div>
-          </div>
-        ))}
-        <p className="text-xs text-sub mt-auto">Week goals arrive in Milestone 3.</p>
-      </section>
-      <section className="card p-4 flex flex-col gap-2 border-accent-line!">
-        <h2 className="label text-accent flex items-center gap-2">
-          Weekly review <SampleTag />
-        </h2>
-        <p className="text-sm">
-          <b>Went well:</b> water every day, two good lifts.
+        <button type="button" className="btn-quiet min-h-9! py-0!" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <p className="text-xs text-sub">Add something you forgot. It&apos;s marked as added late; what you logged on the day stays.</p>
+      {error && (
+        <p role="alert" className="text-sm text-[var(--amber)]">
+          {error}
         </p>
-        <p className="text-sm">
-          <b>Hard:</b> Tuesday supplements.
-        </p>
-        <p className="text-xs text-sub">From Sunday 6 pm, Claude drafts this from your week; you edit and save. Milestone 3.</p>
-      </section>
-    </aside>
+      )}
+      {!past && !error && <p className="text-sm text-sub">Loading…</p>}
+      {past && (
+        <div className="flex flex-col divide-y divide-line">
+          {past.water &&
+            row(
+              `${past.water.name} (${past.water.target} a day)`,
+              stepper(past.water.count, () => add({ kind: "water", delta: -1 }), () => add({ kind: "water", delta: 1 }), "glass"),
+              "water",
+            )}
+          {past.supplements.map((x) => row(x.name, tick(x.taken, () => add({ kind: "supplement", habitId: x.habitId, taken: !x.taken }), x.name), x.habitId))}
+          {past.habits.map((h) =>
+            h.kind === "count"
+              ? row(
+                  `${h.name}${h.unit ? ` (${h.unit})` : ""}`,
+                  stepper(h.count, () => add({ kind: "habit", habitId: h.habitId, delta: -1 }), () => add({ kind: "habit", habitId: h.habitId, delta: 1 }), h.name),
+                  h.habitId,
+                )
+              : row(h.name, tick(h.count > 0, () => add({ kind: "habitDone", habitId: h.habitId, done: h.count === 0 }), h.name), h.habitId),
+          )}
+          {past.mealPrep?.dueToday && row("Meal prep", tick(past.mealPrep.done, () => add({ kind: "habitDone", habitId: past.mealPrep!.habitId, done: !past.mealPrep!.done }), "Meal prep"), "prep")}
+          {!past.needsUpdate &&
+            MEALS.map((m) =>
+              row(
+                MEAL_LABEL[m],
+                <span className="flex gap-1">
+                  {(["home", "out", "skip"] as MealState[]).map((st) => {
+                    const on = past.meals[m] === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={busy}
+                        onClick={() => add({ kind: "meal", meal: m, state: on ? null : st })}
+                        className={`min-h-9 px-2.5 rounded-[10px] text-xs font-semibold border ${on ? (st === "home" ? "bg-green text-[#06210f] border-transparent" : st === "out" ? "bg-accent text-[#1a0b06] border-transparent" : "bg-track border-transparent") : "border-line"}`}
+                      >
+                        {st === "home" ? "Home" : st === "out" ? "Out" : "Skipped"}
+                      </button>
+                    );
+                  })}
+                </span>,
+                m,
+              ),
+            )}
+        </div>
+      )}
+    </section>
   );
 }

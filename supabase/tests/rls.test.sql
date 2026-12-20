@@ -729,4 +729,199 @@ begin
 end $$;
 reset role;
 
-select 'All 61 database checks passed' as result;
+-- 62. Goals: someone adds their own goal for this week; another person can't see it.
+set role authenticated;
+do $$
+declare n int; g uuid; wk date := date_trunc('week', public.app_today())::date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.goals (title, why, period, period_start, period_end, measure, habit_key, direction, target)
+    values ('Eat out 3 or fewer', 'save', 'week', wk, wk + 6, 'total', 'meals', 'at_most', 3) returning id into g;
+  update public.goals set target = 2, why = 'save for the trip' where id = g;
+  perform set_config('test.goal_id', g::text, false);
+
+  -- 63. A goal can't be added to a period that's over, a yes/no goal has no habit, and a malformed habit key is refused.
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure, habit_key) values ('Old', 'week', wk - 14, wk - 8, 'days', 'water');
+    raise exception 'FAIL 63: added a goal to a period that is over';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure, habit_key) values ('Mixed', 'week', wk, wk + 6, 'yesno', 'water');
+    raise exception 'FAIL 63b: a yes/no goal with a habit';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure, habit_key) values ('Bad', 'week', wk, wk + 6, 'days', 'h:nope');
+    raise exception 'FAIL 63c: took a malformed habit key';
+  exception when check_violation then null;
+  end;
+  -- How a goal is measured can't change afterwards.
+  begin
+    update public.goals set measure = 'days' where id = g;
+    raise exception 'FAIL 63d: changed how a goal is measured';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.goals;
+  if n <> 0 then raise exception 'FAIL 62: saw another person''s goals'; end if;
+end $$;
+reset role;
+
+-- 64. A goal from a period that is over is kept as it was.
+update public.goals set period_start = public.app_today() - 14, period_end = public.app_today() - 8 where id = current_setting('test.goal_id')::uuid;
+set role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.goals set title = 'Rewritten' where id = current_setting('test.goal_id')::uuid;
+    raise exception 'FAIL 64: changed a goal from a period that is over';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 65. Past days stay closed to the signed-in client: no entry for a past day, even marked added late,
+-- and "added late" can't be set by the client (the server fills in past days with the secret key).
+set role authenticated;
+do $$
+declare n int; h uuid; e uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  select id into h from public.habits where card = 'custom' limit 1;
+  begin
+    insert into public.log_entries (habit_id, day, added_late) values (h, public.app_today() - 3, true);
+    raise exception 'FAIL 65: the client logged a past day';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.meal_logs (day, meal, state, added_late) values (public.app_today() - 2, 'lunch', 'home', true);
+    raise exception 'FAIL 65b: the client logged a past meal';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.meal_logs (day, meal, state) values (public.app_today() + 1, 'lunch', 'home');
+    raise exception 'FAIL 65c: the client logged a future meal';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  insert into public.log_entries (habit_id, day, added_late) values (h, public.app_today(), true) returning id into e;
+  select count(*) into n from public.log_entries where id = e and added_late = false;
+  if n <> 1 then raise exception 'FAIL 65d: the client marked an entry added late'; end if;
+  begin
+    update public.log_entries set added_late = true where id = e;
+    raise exception 'FAIL 65e: the client changed added_late';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 66. The server (secret key) can fill in a past day, marked added late.
+do $$
+declare n int; h uuid;
+begin
+  select id into h from public.habits where user_id = current_setting('test.third_id')::uuid and card = 'custom' limit 1;
+  insert into public.log_entries (user_id, habit_id, day, added_late) values (current_setting('test.third_id')::uuid, h, public.app_today() - 3, true);
+  select count(*) into n from public.log_entries where habit_id = h and day = public.app_today() - 3 and added_late;
+  if n <> 1 then raise exception 'FAIL 66: the server could not fill in a past day'; end if;
+end $$;
+
+-- 67. Goals: someone else can't add to or change another person's goals; dates must be a whole period;
+-- "at least" needs 1 or more; days can't exceed the period; a removed goal stays removed; changes are dated.
+set role authenticated;
+do $$
+declare n int; g uuid; wk date := date_trunc('week', public.app_today())::date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  begin
+    insert into public.goals (user_id, title, period, period_start, period_end, measure) values (current_setting('test.third_id')::uuid, 'Theirs', 'week', wk, wk + 6, 'yesno');
+    raise exception 'FAIL 67: added a goal for someone else';
+  exception when insufficient_privilege then null;
+  end;
+  update public.goals set title = 'Mine now' where user_id = current_setting('test.third_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 67b: changed someone else''s goal'; end if;
+
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure) values ('Long week', 'week', wk, '2099-12-31', 'yesno');
+    raise exception 'FAIL 67c: took a week that isn''t a week';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure, habit_key, target) values ('Zero', 'week', wk, wk + 6, 'total', 'water', 0);
+    raise exception 'FAIL 67d: took "at least 0"';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure, habit_key, target) values ('Too many', 'week', wk, wk + 6, 'days', 'water', 8);
+    raise exception 'FAIL 67e: took 8 days in a week';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  insert into public.goals (title, period, period_start, period_end, measure, done_at) values ('Tick', 'week', wk, wk + 6, 'yesno', now()) returning id into g;
+  select count(*) into n from public.goals where id = g and done_at is null;
+  if n <> 1 then raise exception 'FAIL 67f: a new goal started as done'; end if;
+  update public.goals set target = 1, title = 'Tick it' where id = g;
+  select count(*) into n from public.goal_changes where goal_id = g and title = 'Tick';
+  if n <> 1 then raise exception 'FAIL 67g: a goal change wasn''t dated'; end if;
+  update public.goals set removed_at = now() where id = g;
+  begin
+    update public.goals set removed_at = null where id = g;
+    raise exception 'FAIL 67h: a removed goal came back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.goal_changes (user_id, goal_id, title, target) values (current_setting('test.third_id')::uuid, g, 'Fake', 1);
+    raise exception 'FAIL 67i: wrote goal history directly';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 68. The authenticator rule covers goals: once the third person adds an authenticator, a session that
+-- hasn't passed it sees none of their goals or goal history and can't add one.
+insert into auth.mfa_factors (user_id, status) values (current_setting('test.third_id')::uuid, 'verified');
+set role authenticated;
+do $$
+declare n int; wk date := date_trunc('week', public.app_today())::date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  select count(*) into n from public.goals;
+  if n = 0 then raise exception 'FAIL 68: setup, no goals at aal2'; end if;
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.goals;
+  if n <> 0 then raise exception 'FAIL 68: goals readable before the authenticator step'; end if;
+  select count(*) into n from public.goal_changes;
+  if n <> 0 then raise exception 'FAIL 68b: goal history readable before the authenticator step'; end if;
+  begin
+    insert into public.goals (title, period, period_start, period_end, measure) values ('No', 'week', wk, wk + 6, 'yesno');
+    raise exception 'FAIL 68c: added a goal before the authenticator step';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+select 'All 68 database checks passed' as result;

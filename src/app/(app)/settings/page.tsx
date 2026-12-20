@@ -215,9 +215,10 @@ async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClien
   // Before database update 0009 the new columns don't exist; everything else still shows.
   const ready = !full.error;
   const habitsQuery = ready ? full : await supabase.from("habits").select(base).order("sort");
-  const [{ data: targets }, { data: setting }] = await Promise.all([
+  const [{ data: targets }, { data: setting }, goalsSetting] = await Promise.all([
     supabase.from("habit_targets").select("habit_id, target, effective_from").order("effective_from", { ascending: false }),
     supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("settings").select("value").eq("key", "habit_goals_on_today").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
   ]);
   type Row = { id: string; card: string; kind: "count" | "yesno"; name: string; time_of_day: TimeOfDay | null; sort: number; active_from: string; retired_on: string | null; direction?: "at_least" | "at_most"; unit?: string | null; area?: string | null; days?: number };
   const habits = (habitsQuery.data ?? []) as Row[];
@@ -256,5 +257,6 @@ async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClien
       return t ? Number(t.target) : null;
     })(),
     mealPrepDays: active.find((h) => h.card === "mealprep")?.days ?? 0,
+    goalsOnToday: goalsSetting.error ? true : goalsSetting.data?.value !== false,
   };
 }

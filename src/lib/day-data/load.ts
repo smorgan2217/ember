@@ -3,11 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, buildDay, daysFrom, summarizeDay, weekGrid, weekOf } from "./build";
 import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, MealRow, StreakKey, SummaryRow, TargetRow } from "./types";
+import { goalProgress, type GoalRow } from "../goals";
 import { STREAK_KEYS } from "./types";
 
 const BASE_COLS = "id, card, kind, name, time_of_day, sort, active_from, retired_on";
 const HABIT_COLS = `${BASE_COLS}, direction, unit, area, days`;
 const MEAL_COLS = "meal, state, logged_at, undone_at";
+export const GOAL_COLS = "id, title, why, period, period_start, period_end, measure, habit_key, direction, target, sort, done_at";
 
 type Q<T> = PromiseLike<{ data: T[] | null; error: { message: string; code?: string } | null }>;
 /** Missing column or table: migration 0009 isn't applied yet. Ember keeps working without it. */
@@ -44,7 +46,7 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
   const monday = weekOf(day).monday;
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals] = await Promise.all([
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting] = await Promise.all([
     habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
@@ -57,6 +59,9 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
     mealRows(supabase.from("meal_logs").select(MEAL_COLS).eq("day", day) as unknown as Q<MealRow>),
     mealRows(supabase.from("meal_logs").select(`${MEAL_COLS}, day`).gte("day", monday).lt("day", day).is("undone_at", null).limit(500) as unknown as Q<MealRow>),
+    // Running periods; year goals show from setup on, before their year starts.
+    supabase.from("goals").select(GOAL_COLS).is("removed_at", null).gte("period_end", day).or(`period_start.lte.${day},period.eq.year`).order("sort").order("created_at"),
+    supabase.from("settings").select("value").eq("key", "habit_goals_on_today").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error ?? weekMeals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
@@ -80,7 +85,24 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       streakKeys: chosen,
     },
   );
-  return needsUpdate ? { ...built, needsUpdate } : built;
+  // Goals (0010): progress from the summaries and today's live results. Missing before 0010.
+  if (goals.error && !notYet(goals.error)) throw new Error(`Could not load goals: ${goals.error.message}`);
+  const goalRows = goals.error ? [] : ((goals.data ?? []) as GoalRow[]);
+  const todayRows = summarizeDay(day, {
+    habits: (habits.data ?? []) as HabitRow[],
+    targets: (targets.data ?? []) as TargetRow[],
+    logs: (logs.data ?? []) as LogRow[],
+    items: (items.data ?? []) as ItemRow[],
+    checkins: (checkins.data ?? []) as CheckinRow[],
+    meals: meals.data ?? [],
+  });
+  const closedRows = summaries.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) }));
+  const withGoals: DayData = {
+    ...built,
+    goals: goalRows.map((g) => goalProgress(g, day, closedRows, todayRows)),
+    goalsOnToday: goalsSetting.error ? true : goalsSetting.data?.value !== false,
+  };
+  return needsUpdate ? { ...withGoals, needsUpdate } : withGoals;
 }
 
 /** The habit grid for a week that isn't this one (from day summaries; row rules limit it to the person). */
@@ -192,4 +214,15 @@ export async function allMeals(db: Admin, userId: string, from: string, to: stri
     if (/meal_logs|relation|schema cache/i.test(String((e as Error).message))) return [];
     throw e;
   }
+}
+
+/** A past or future week's goals with their progress (row rules limit it to the person). None before 0010. */
+export async function loadWeekGoals(supabase: SupabaseClient, monday: string, today: string): Promise<import("../goals").Goal[]> {
+  const { data, error } = await supabase.from("goals").select(GOAL_COLS).is("removed_at", null).eq("period", "week").eq("period_start", monday).order("sort");
+  if (error) return [];
+  const rows = await readAll<SummaryRow>((from, to) =>
+    supabase.from("day_summaries").select("day, key, value, target, met").gte("day", monday).lte("day", addDays(monday, 6)).order("day").order("key").range(from, to),
+  ).catch(() => []);
+  const closed = rows.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) }));
+  return ((data ?? []) as GoalRow[]).map((g) => goalProgress(g, today, closed, []));
 }

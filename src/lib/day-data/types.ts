@@ -11,6 +11,8 @@ export const MEAL_LABEL: Record<Meal, string> = { breakfast: "Breakfast", lunch:
 export type Area = "body" | "fuel" | "mind" | "people" | "home" | "other";
 export const AREAS: Area[] = ["body", "fuel", "mind", "people", "home", "other"];
 export const AREA_LABEL: Record<Area, string> = { body: "Body", fuel: "Fuel", mind: "Mind", people: "People", home: "Home", other: "Other" };
+/** How far back a forgotten entry can be added from Week (the database allows the same). */
+export const LATE_ENTRY_DAYS = 14;
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** One of your own habits, as Today shows it. */
@@ -52,6 +54,10 @@ export type DayData = {
   week: { key: WeekKey; label?: string; days: ("met" | "part" | "missed" | null)[] }[];
   weekToday: number; // 0 = Monday
   loadFailed?: boolean;
+  /** Goals for this week, this month and the year, with their progress. */
+  goals?: import("../goals").Goal[];
+  /** Show a habit's goal inside that habit's card on Today (a setting, on unless turned off). */
+  goalsOnToday?: boolean;
   /** Database update 0009 isn't applied yet: your own habits, meals and meal prep wait for it. */
   needsUpdate?: boolean;
 };

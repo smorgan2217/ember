@@ -31,6 +31,7 @@ export default function PreviewSettings() {
             ],
             mealsLimit: 4,
             mealPrepDays: 64,
+            goalsOnToday: true,
           }}
         />
       </section>

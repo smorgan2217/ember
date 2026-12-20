@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { dayKey } from "@/lib/day";
 import { closePastDays, loadDay } from "@/lib/day-data/load";
 import type { DayData, DayPart, StreakKey, TimeOfDay } from "@/lib/day-data/types";
-import { STREAK_KEYS } from "@/lib/day-data/types";
+import { LATE_ENTRY_DAYS, STREAK_KEYS } from "@/lib/day-data/types";
 import { checkLate, cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
 import { rescoreDay, saveLateTap } from "@/lib/day-data/late";
 
@@ -729,4 +730,194 @@ export async function setMealPrep(days: number): Promise<Result> {
   });
   revalidatePath("/", "layout");
   return result;
+}
+
+// ---- Sprint 3.3: filling in a forgotten entry on a past day, from Week's habit grid ----
+
+const LATE_DAYS = LATE_ENTRY_DAYS;
+
+export type LateBody =
+  | { kind: "water"; delta: 1 | -1 }
+  | { kind: "supplement"; habitId: string; taken: boolean }
+  | { kind: "habit"; habitId: string; delta: 1 | -1 }
+  | { kind: "habitDone"; habitId: string; done: boolean }
+  | { kind: "meal"; meal: "breakfast" | "lunch" | "dinner"; state: "home" | "out" | "skip" | null };
+
+type PastResult = { ok: true; past: DayData; day: DayData } | { ok: false; error: string; past?: DayData; day?: DayData };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The entry's shape, checked before anything is read or written. */
+function validLateBody(b: LateBody): boolean {
+  if (!b || typeof b !== "object") return false;
+  switch (b.kind) {
+    case "water":
+      return b.delta === 1 || b.delta === -1;
+    case "habit":
+      return UUID.test(String(b.habitId)) && (b.delta === 1 || b.delta === -1);
+    case "supplement":
+      return UUID.test(String(b.habitId)) && typeof b.taken === "boolean";
+    case "habitDone":
+      return UUID.test(String(b.habitId)) && typeof b.done === "boolean";
+    case "meal":
+      return ["breakfast", "lunch", "dinner"].includes(b.meal) && (b.state === null || ["home", "out", "skip"].includes(b.state));
+    default:
+      return false;
+  }
+}
+const validPast = (day: string, today: string) =>
+  typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && addDaysTo(day, 0) === day && day < today && day >= addDaysTo(today, -LATE_DAYS);
+function addDaysTo(day: string, n: number) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+async function rescore(userId: string, day: string, today: string): Promise<boolean> {
+  try {
+    await closePastDays(userId, today);
+    await rescoreDay(userId, day);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A past day's log, to show in place on Week. Opening it also re-scores it, so a missed re-score catches up. */
+export async function getPastDay(day: string): Promise<PastResult> {
+  const user = await requireUser();
+  const sb = await createClient();
+  const today = dayKey();
+  if (!validPast(day, today)) return { ok: false, error: `Entries can be added to the last ${LATE_DAYS} days.` };
+  await rescore(user.id, day, today);
+  try {
+    return { ok: true, past: await loadDay(sb, day), day: await loadDay(sb, today) };
+  } catch {
+    return { ok: false, error: "That day didn't load. Check your connection and try again." };
+  }
+}
+
+/**
+ * Adds (or takes back) a forgotten entry on one of the last 14 days, marked as added late. Only
+ * entries added late can be taken back there; what was logged on the day stays. The day is then
+ * scored again, so streaks and the week include it (the same re-score as late taps).
+ */
+export async function addLateEntry(day: string, body: LateBody): Promise<PastResult> {
+  const user = await requireUser();
+  const sb = await createClient();
+  // Past days are closed to the signed-in client; the server writes them with the secret key, only
+  // for this person, after the checks below (the same path as late taps).
+  const db = createAdminClient();
+  const today = dayKey();
+  if (!validPast(day, today)) return { ok: false, error: `Entries can be added to the last ${LATE_DAYS} days.` };
+  if (!validLateBody(body)) return { ok: false, error: "Unknown entry." };
+
+  const activeHabit = async (filter: { card?: string; cards?: string[]; id?: string }) => {
+    let q = db.from("habits").select("id, kind, days, active_from, retired_on").eq("user_id", user.id).lte("active_from", day);
+    if (filter.card) q = q.eq("card", filter.card);
+    if (filter.cards) q = q.in("card", filter.cards);
+    if (filter.id) q = q.eq("id", filter.id);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []).find((h) => (h.retired_on === null || h.retired_on > day) && ((h.days ?? 127) & (1 << ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7))) !== 0) ?? null;
+  };
+  const undoLatest = async (habitId: string) => {
+    const { data: last, error } = await db.from("log_entries").select("id").eq("user_id", user.id).eq("habit_id", habitId).eq("day", day).eq("added_late", true).is("undone_at", null).order("logged_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    if (!last) return "Only entries added late can be taken back. What was logged on the day stays.";
+    const { error: uErr } = await db.from("log_entries").update({ undone_at: new Date().toISOString() }).eq("id", last.id).eq("user_id", user.id);
+    if (uErr) throw uErr;
+  };
+  const tick = async (habitId: string, on: boolean) => {
+    const { data: active, error } = await db.from("log_entries").select("id, added_late").eq("user_id", user.id).eq("habit_id", habitId).eq("day", day).is("undone_at", null);
+    if (error) throw error;
+    if (on) {
+      if (active?.length) return;
+      const { error: iErr } = await db.from("log_entries").insert({ user_id: user.id, habit_id: habitId, day, added_late: true });
+      if (iErr) throw iErr;
+      return;
+    }
+    if (active?.some((a) => !a.added_late)) return "That was ticked on the day, so it stays.";
+    if (active?.length) {
+      const { error: uErr } = await db
+        .from("log_entries")
+        .update({ undone_at: new Date().toISOString() })
+        .eq("user_id", user.id)
+        .in(
+          "id",
+          active.map((a) => a.id),
+        );
+      if (uErr) throw uErr;
+    }
+  };
+
+  try {
+    let problem: string | void = undefined;
+    switch (body.kind) {
+      case "water": {
+        const h = await activeHabit({ card: "water" });
+        if (!h) return { ok: false, error: "Water wasn't set up on that day." };
+        if (body.delta === 1) {
+          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true });
+          if (error) throw error;
+        } else problem = await undoLatest(h.id);
+        break;
+      }
+      case "supplement":
+      case "habitDone": {
+        const h = await activeHabit({ cards: body.kind === "supplement" ? ["supplements"] : ["custom", "mealprep"], id: body.habitId });
+        if (!h || h.kind !== "yesno") return { ok: false, error: "That wasn't tracked on that day." };
+        problem = await tick(h.id, body.kind === "supplement" ? body.taken : body.done);
+        break;
+      }
+      case "habit": {
+        const h = await activeHabit({ card: "custom", id: body.habitId });
+        if (!h || h.kind !== "count") return { ok: false, error: "That wasn't tracked on that day." };
+        if (body.delta === 1) {
+          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true });
+          if (error) throw error;
+        } else problem = await undoLatest(h.id);
+        break;
+      }
+      case "meal": {
+        if (!["breakfast", "lunch", "dinner"].includes(body.meal)) return { ok: false, error: "Unknown meal." };
+        if (body.state !== null && !["home", "out", "skip"].includes(body.state)) return { ok: false, error: "Unknown meal." };
+        const meals = await activeHabit({ card: "meals" });
+        if (!meals) return { ok: false, error: "Meals weren't being logged on that day." };
+        const { data: active, error } = await db.from("meal_logs").select("id, added_late").eq("user_id", user.id).eq("day", day).eq("meal", body.meal).is("undone_at", null);
+        if (error) throw error;
+        if (active?.some((a) => !a.added_late)) {
+          problem = "That meal was logged on the day, so it stays.";
+          break;
+        }
+        if (active?.length) {
+          const { error: uErr } = await db
+            .from("meal_logs")
+            .update({ undone_at: new Date().toISOString() })
+            .eq("user_id", user.id)
+            .in(
+              "id",
+              active.map((a) => a.id),
+            );
+          if (uErr) throw uErr;
+        }
+        if (body.state) {
+          const { error: iErr } = await db.from("meal_logs").insert({ user_id: user.id, day, meal: body.meal, state: body.state, added_late: true });
+          if (iErr) throw iErr;
+        }
+        break;
+      }
+      default:
+        return { ok: false, error: "Unknown entry." };
+    }
+    // Score the day again so streaks, the week and goals include it. The entry is already saved by
+    // now, so a failure here must not say "didn't save" (a retry would add a second entry).
+    let scored = await rescore(user.id, day, today);
+    if (!scored) scored = await rescore(user.id, day, today);
+    const [past, fresh] = await Promise.all([loadDay(sb, day), loadDay(sb, today)]);
+    if (!scored) return { ok: false, error: "It's saved, but that day's colours didn't update. Check your connection, then open the day again.", past, day: fresh };
+    return problem ? { ok: false, error: problem, past, day: fresh } : { ok: true, past, day: fresh };
+  } catch (e) {
+    if (missingColumn(e)) return { ok: false, error: "Ember's database needs update 0010 for this. Apply it in Supabase, then try again." };
+    return { ok: false, error: "That didn't save. Check your connection and try again." };
+  }
 }

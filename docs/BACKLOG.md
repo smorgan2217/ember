@@ -33,3 +33,11 @@
 ## Known issues
 
 - None yet.
+
+## From the Sprint 3.3 review (2026-12-20)
+
+- The 12-goals-per-period cap is checked before adding, so two very quick adds could pass it; not enforced in the database.
+- A goals load error other than "not yet set up" stops Today and Week loading (same as other tables).
+- The past-day panel opens at the top of Week's grid card rather than beside the tapped dot. Ask Seth if it should open next to the dot.
+- In the goal editor, ticking a yes/no goal done drops unsaved changes to its name or why.
+

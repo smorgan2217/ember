@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.4 — 2026-12-20
+
+- Goals: set week, month and 2027 goals with a why, tied to a habit (Ember suggests one) or a simple yes/no. Progress shows on Week's goals card, in the habit's card on Today (can be turned off in Settings), and on the new 2027 screen.
+- Forgot to log something? Tap a dot from the last 14 days in Week's habit grid to fill that day in. It's marked as added late.
+- Needs database update 0010 (until then, everything else works as before).
+
 ## 0.3.3 — 2026-12-20
 
 - Fuel's week now shows each day's breakfast, lunch and dinner as three small bars, inside a frame that turns green, amber or orange, as in the design.
