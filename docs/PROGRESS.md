@@ -14,7 +14,8 @@ Newest first.
 - **Independent review** (`docs/reviews/2026-12-20-sprint-3.2-habits-meals.md`): one must-fix (before update 0009 a meal tap held up the device's other taps) and five should-fixes, all fixed; notes fixed or parked in BACKLOG.
 - **Moved:** filling in a past day from Week's grid goes to 3.3 (sprint ran large).
 - **Also:** a real school name in the preview's sample calendar replaced with a made-up one.
-- **Waiting on Seth:** apply database update 0009; then test with the checklist in TESTING.
+- **Database update 0009** applied by Seth on December 20, 2026 ("Migration done.").
+- **Next:** Seth tests with the checklist in TESTING; then Sprint 3.3 on his "continue".
 
 ## 2026-12-19 — Sprint 3.1 done: Milestone 3 designs picked (0.3.1)
 
