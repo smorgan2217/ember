@@ -24,6 +24,13 @@ export default function PreviewSettings() {
             ],
             gratitudeTarget: 3,
             streaks: ["water", "checkin", "gratitude"],
+            ready: true,
+            own: [
+              { habitId: "r", name: "Read", kind: "count", direction: "at_least", target: 10, unit: "pages", area: "mind", days: 127, timeOfDay: "evening" },
+              { habitId: "p", name: "Phone down by 9", kind: "yesno", direction: "at_least", target: 1, unit: "", area: "mind", days: 127, timeOfDay: "evening" },
+            ],
+            mealsLimit: 4,
+            mealPrepDays: 64,
           }}
         />
       </section>

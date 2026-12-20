@@ -2,6 +2,20 @@
 
 Newest first.
 
+## 2026-12-20 — Sprint 3.2 built: your own habits, meals, meal prep (0.3.2)
+
+- **Built:**
+  - Database update `0009_more_habits.sql`: habits gain weekdays, at least / at most, unit and area; a meals table (home, out, skipped); one meal-prep habit in use at a time; day summaries for each habit and for meals.
+  - Today: your habits in Today's plan (phone: a Habits card), − and + or a tick; Fuel card option A2 (today's three meals as buttons, the week's days as green / amber / orange, "x of y out", meal prep with Mark done on its day).
+  - Settings > Habits: Your habits (add with ideas, change in place, remove from today on), Meals out per week, Meal prep day.
+  - Week's habit grid and This week show your habits and meals by name.
+  - Taps for habits and meals go through the device's outbox and count toward their own day when they arrive late, like the others.
+- **Checks:** 86 unit tests (also under UTC), 61 database checks, type check, lint, build, layout (Fuel fits at 1280 by 720 after tightening), outbox.
+- **Independent review** (`docs/reviews/2026-12-20-sprint-3.2-habits-meals.md`): one must-fix (before update 0009 a meal tap held up the device's other taps) and five should-fixes, all fixed; notes fixed or parked in BACKLOG.
+- **Moved:** filling in a past day from Week's grid goes to 3.3 (sprint ran large).
+- **Also:** a real school name in the preview's sample calendar replaced with a made-up one.
+- **Waiting on Seth:** apply database update 0009; then test with the checklist in TESTING.
+
 ## 2026-12-19 — Sprint 3.1 done: Milestone 3 designs picked (0.3.1)
 
 - **Picks:** Workout B (enjoyment chart), Fuel A2 (today's three meals as buttons, week strip below; round 2 board), Connection A, Goals A with a setting to also show habit goals in their habit's card, 2027 screen A (one dashboard).

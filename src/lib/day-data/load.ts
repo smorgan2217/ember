@@ -2,10 +2,30 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, buildDay, daysFrom, summarizeDay, weekGrid } from "./build";
-import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, StreakKey, SummaryRow, TargetRow } from "./types";
+import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, MealRow, StreakKey, SummaryRow, TargetRow } from "./types";
 import { STREAK_KEYS } from "./types";
 
-const HABIT_COLS = "id, card, name, time_of_day, sort, active_from, retired_on";
+const BASE_COLS = "id, card, kind, name, time_of_day, sort, active_from, retired_on";
+const HABIT_COLS = `${BASE_COLS}, direction, unit, area, days`;
+const MEAL_COLS = "meal, state, logged_at, undone_at";
+
+type Q<T> = PromiseLike<{ data: T[] | null; error: { message: string; code?: string } | null }>;
+/** Missing column or table: migration 0009 isn't applied yet. Ember keeps working without it. */
+const notYet = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "42P01" || e?.code === "PGRST205" || e?.code === "PGRST204";
+
+/** Habits with the 0009 columns, or without them if that migration isn't applied yet. */
+type Rows<T> = { data: T[] | null; error: { message: string } | null; missing?: boolean };
+async function habitRows(make: (cols: string) => Q<HabitRow>): Promise<Rows<HabitRow>> {
+  const first = await make(HABIT_COLS);
+  if (!notYet(first.error)) return first;
+  return { ...(await make(BASE_COLS)), missing: true };
+}
+
+/** Meals, or none if migration 0009 isn't applied yet. */
+async function mealRows(q: Q<MealRow>): Promise<Rows<MealRow>> {
+  const r = await q;
+  return notYet(r.error) ? { data: [], error: null, missing: true } : r;
+}
 const PAGE = 1000; // Supabase returns at most this many rows per request
 
 /** Reads every row of a query, a page at a time, so the API's row limit never cuts results short. */
@@ -23,8 +43,8 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 /** Loads one person's day. Row rules limit every query to the signed-in person. */
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting] = await Promise.all([
-    supabase.from("habits").select(HABIT_COLS).lte("active_from", day),
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals] = await Promise.all([
+    habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
     supabase.from("daily_items").select("position, text, done_at, list").eq("day", day),
@@ -34,12 +54,14 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     ),
     supabase.from("daily_items").select("text, done_at").eq("day", yesterday).eq("list", "top3"),
     supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
+    mealRows(supabase.from("meal_logs").select(MEAL_COLS).eq("day", day) as unknown as Q<MealRow>),
   ]);
-  const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error;
+  const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
 
+  const needsUpdate = Boolean(habits.missing || meals.missing);
   const chosen = Array.isArray(setting.data?.value) ? (setting.data.value as string[]).filter((k): k is StreakKey => STREAK_KEYS.includes(k as StreakKey)).slice(0, 3) : undefined;
-  return buildDay(
+  const built = buildDay(
     day,
     {
       habits: (habits.data ?? []) as HabitRow[],
@@ -47,6 +69,7 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       logs: (logs.data ?? []) as LogRow[],
       items: (items.data ?? []) as ItemRow[],
       checkins: (checkins.data ?? []) as CheckinRow[],
+      meals: meals.data ?? [],
     },
     {
       summaries: summaries.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })),
@@ -54,14 +77,24 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       streakKeys: chosen,
     },
   );
+  return needsUpdate ? { ...built, needsUpdate } : built;
 }
 
 /** The habit grid for a week that isn't this one (from day summaries; row rules limit it to the person). */
 export async function loadWeekGrid(supabase: SupabaseClient, monday: string, today: string): Promise<DayData["week"]> {
-  const rows = await readAll<SummaryRow>((from, to) =>
-    supabase.from("day_summaries").select("day, key, value, target, met").gte("day", monday).lte("day", addDays(monday, 6)).order("day").order("key").range(from, to),
+  const [rows, habits] = await Promise.all([
+    readAll<SummaryRow>((from, to) =>
+      supabase.from("day_summaries").select("day, key, value, target, met").gte("day", monday).lte("day", addDays(monday, 6)).order("day").order("key").range(from, to),
+    ),
+    habitRows((cols) => supabase.from("habits").select(cols).in("card", ["custom", "mealprep"]) as unknown as Q<HabitRow>),
+  ]);
+  return weekGrid(
+    monday,
+    today,
+    rows.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })),
+    [],
+    habits.data ?? [],
   );
-  return weekGrid(monday, today, rows.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })));
 }
 
 /**
@@ -94,7 +127,7 @@ export async function closePastDays(userId: string, today: string): Promise<void
   if (start > yesterday) return;
 
   const [habits, targets] = await Promise.all([
-    readAll<HabitRow>((f, t) => db.from("habits").select(HABIT_COLS).eq("user_id", userId).lte("active_from", yesterday).order("id").range(f, t)),
+    allHabits(db, userId, yesterday),
     readAll<TargetRow>((f, t) => db.from("habit_targets").select("habit_id, target, effective_from").eq("user_id", userId).lte("effective_from", yesterday).order("id").range(f, t)),
   ]);
 
@@ -105,12 +138,13 @@ export async function closePastDays(userId: string, today: string): Promise<void
     const batch = days.slice(i, i + 14);
     const first = batch[0];
     const last = batch[batch.length - 1];
-    const [logs, items, checkins] = await Promise.all([
+    const [logs, items, checkins, meals] = await Promise.all([
       readAll<LogRow>((f, t) =>
         db.from("log_entries").select("habit_id, value, undone_at, day").eq("user_id", userId).gte("day", first).lte("day", last).is("undone_at", null).order("id").range(f, t),
       ),
       readAll<ItemRow>((f, t) => db.from("daily_items").select("position, text, done_at, list, day").eq("user_id", userId).gte("day", first).lte("day", last).order("id").range(f, t)),
       readAll<CheckinRow>((f, t) => db.from("checkins").select("part, mood, note, day").eq("user_id", userId).gte("day", first).lte("day", last).order("id").range(f, t)),
+      allMeals(db, userId, first, last),
     ]);
 
     const rows: (SummaryRow & { user_id: string })[] = [];
@@ -121,6 +155,7 @@ export async function closePastDays(userId: string, today: string): Promise<void
         logs: logs.filter((l) => l.day === d),
         items: items.filter((it) => it.day === d),
         checkins: checkins.filter((c) => c.day === d),
+        meals: meals.filter((m) => m.day === d),
       };
       for (const r of summarizeDay(d, raw)) rows.push({ ...r, user_id: userId });
     }
@@ -131,5 +166,27 @@ export async function closePastDays(userId: string, today: string): Promise<void
       const { error } = await db.from("day_summaries").upsert(group, { onConflict: "user_id,day,key", ignoreDuplicates: true });
       if (error) throw new Error(`Could not save summaries: ${error.message}`);
     }
+  }
+}
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+/** Every habit of one person up to a day (secret key; limited to that person). */
+export async function allHabits(db: Admin, userId: string, upTo: string): Promise<HabitRow[]> {
+  try {
+    return await readAll<HabitRow>((f, t) => db.from("habits").select(HABIT_COLS).eq("user_id", userId).lte("active_from", upTo).order("id").range(f, t));
+  } catch (e) {
+    if (!/column/i.test(String((e as Error).message))) throw e;
+    return readAll<HabitRow>((f, t) => db.from("habits").select(BASE_COLS).eq("user_id", userId).lte("active_from", upTo).order("id").range(f, t));
+  }
+}
+
+/** One person's meals for a range of days (secret key; limited to that person). None before 0009. */
+export async function allMeals(db: Admin, userId: string, from: string, to: string): Promise<MealRow[]> {
+  try {
+    return await readAll<MealRow>((f, t) => db.from("meal_logs").select(`${MEAL_COLS}, day`).eq("user_id", userId).gte("day", from).lte("day", to).order("id").range(f, t));
+  } catch (e) {
+    if (/meal_logs|relation|schema cache/i.test(String((e as Error).message))) return [];
+    throw e;
   }
 }

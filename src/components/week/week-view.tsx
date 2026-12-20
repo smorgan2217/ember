@@ -7,7 +7,7 @@ import { EventEditor, PullToRefresh } from "@/components/today/agenda";
 import { useDay } from "@/components/today/day-state";
 import { LockIcon, SampleTag } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
-import { STREAK_LABEL, type DayData, type StreakKey } from "@/lib/day-data/types";
+import { weekColor, weekLabel, type DayData } from "@/lib/day-data/types";
 import { denverToUtc } from "@/lib/google/map";
 import { FEED_COLORS, WINDOW_AFTER, WINDOW_BEFORE, bannerLabel, isBanner, rangeLabel, timeLabelFull, type Agenda, type AgendaEvent } from "@/lib/calendar/types";
 import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn, weekDays } from "@/lib/calendar/week";
@@ -27,7 +27,6 @@ export const WEEK_LAYOUT_COOKIE = "ember-week-layout";
 type Props = { monday: string; today: string; initial: Agenda; grid: DayData["week"] | null; layout: WeekLayout };
 type Editing = { kind: "event"; id: string } | { kind: "new"; day: string; start: string; end: string } | null;
 
-const HABIT_COLOR: Record<StreakKey, string> = { water: "var(--water)", supplements: "var(--accent)", gratitude: "var(--amber)", checkin: "var(--green)", top3: "#F0562C" };
 const DAY_NAME = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dateNum = (d: string) => Number(d.slice(8));
 const monthName = (d: string) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
@@ -622,11 +621,11 @@ function HabitRows({ days, habits, labelWidth }: { days: string[]; habits: DayDa
       {habits.map((r) => (
         <div key={r.key} className="flex items-center h-6">
           <span className="text-xs text-sub truncate" style={{ width: labelWidth }}>
-            {STREAK_LABEL[r.key]}
+            {weekLabel(r)}
           </span>
           {days.map((d, i) => (
             <span key={d} className="flex-1 flex justify-center">
-              <HabitDot state={r.days[i]} color={HABIT_COLOR[r.key]} size={12} />
+              <HabitDot state={r.days[i]} color={weekColor(r.key)} size={12} />
             </span>
           ))}
         </div>
@@ -658,7 +657,7 @@ function LanesWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
         </div>
         <div style={{ width: dots * 19 + 16 }} className="flex justify-end gap-[7px] pr-3">
           {habits.map((r) => (
-            <span key={r.key} title={STREAK_LABEL[r.key]} className="w-3 text-center" style={{ color: HABIT_COLOR[r.key] }}>
+            <span key={r.key} title={weekLabel(r)} className="w-3 text-center" style={{ color: weekColor(r.key) }}>
               ●
             </span>
           ))}
@@ -735,7 +734,7 @@ function LanesWeek({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
               </div>
               <div className="shrink-0 flex items-center justify-end gap-[7px] pr-1" style={{ width: dots * 19 + 4 }} aria-label={`Habits on ${DAY_NAME[i]}`}>
                 {habits.map((r) => (
-                  <HabitDot key={r.key} state={r.days[i]} color={HABIT_COLOR[r.key]} size={12} />
+                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={12} />
                 ))}
               </div>
             </div>
@@ -853,10 +852,10 @@ function PhoneGrid({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
         <div className="label text-sub mb-1">This week&apos;s habits</div>
         {habits.map((r) => (
           <div key={r.key} className="flex items-center min-h-8">
-            <span className="flex-1 text-sm">{STREAK_LABEL[r.key]}</span>
+            <span className="flex-1 text-sm">{weekLabel(r)}</span>
             <span className="flex gap-1.5">
               {r.days.map((s, i) => (
-                <HabitDot key={i} state={s} color={HABIT_COLOR[r.key]} size={11} />
+                <HabitDot key={i} state={s} color={weekColor(r.key)} size={11} />
               ))}
             </span>
           </div>
@@ -893,7 +892,7 @@ function PhoneList({ days, today, agenda, kids, habits, editingId, onOpen, onEmp
               {d === today && <span className="text-[10px] font-semibold uppercase text-sub border border-line rounded-full px-1.5">Today</span>}
               <span className="ml-auto flex gap-1">
                 {habits.map((r) => (
-                  <HabitDot key={r.key} state={r.days[i]} color={HABIT_COLOR[r.key]} size={10} />
+                  <HabitDot key={r.key} state={r.days[i]} color={weekColor(r.key)} size={10} />
                 ))}
               </span>
               <button type="button" aria-label={`Add an event on ${DAY_NAME[i]}`} onClick={() => onEmpty(d, 9 * 60)} className="w-9 h-9 -my-1 rounded-full text-lg text-sub">

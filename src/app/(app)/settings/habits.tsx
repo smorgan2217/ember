@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { addSupplement, moveSupplement, renameHabit, retireSupplement, setGratitudeGoal, setStreaks, setSupplementTime, setWaterGoal } from "../day-actions";
+import { OwnHabits, type OwnHabit } from "./own-habits";
 import { DEFAULT_STREAKS, STREAK_KEYS, STREAK_LABEL, TIME_LABEL, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 
 export type HabitSettingsData = {
@@ -9,6 +10,11 @@ export type HabitSettingsData = {
   supplements: { habitId: string; name: string; timeOfDay: TimeOfDay | null }[];
   gratitudeTarget: number | null;
   streaks: StreakKey[];
+  /** False until database update 0009 is applied (your own habits, meals and meal prep need it). */
+  ready?: boolean;
+  own: OwnHabit[];
+  mealsLimit: number | null;
+  mealPrepDays: number;
 };
 
 const fmt = (day: string) =>
@@ -41,6 +47,7 @@ export function HabitSettings({ data, preview = false }: { data: HabitSettingsDa
         <NewSupplement act={act} />
       </div>
       <GratitudeGoal current={data.gratitudeTarget} act={act} />
+      <OwnHabits data={data} act={act} />
       <StreakChoice current={data.streaks} act={act} />
       {error && (
         <p role="alert" className="text-sm text-danger">
@@ -51,7 +58,7 @@ export function HabitSettings({ data, preview = false }: { data: HabitSettingsDa
   );
 }
 
-type Act = (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+export type Act = (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
 
 function WaterGoal({ data, act }: { data: HabitSettingsData["water"]; act: Act }) {
   const current = data?.history[0]?.target ?? 8;

@@ -10,6 +10,7 @@ import { bannerLabel, eventsOn, FEED_COLORS, isBanner, rangeLabel, timeLabel, ti
 import { Card, CardHead, LockIcon } from "./parts";
 import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
+import { HabitRows } from "./habit-cards";
 
 /**
  * Today's calendar (Sprint 2.1): feed events on Today's plan and Next up. Shown at once from what
@@ -364,6 +365,7 @@ export function PlanCard() {
           )}
         </ul>
       )}
+      <PlanHabits />
     </Card>
   );
 }
@@ -536,6 +538,7 @@ function SamplePlan() {
           </div>
         ))}
       </div>
+      <PlanHabits />
     </Card>
   );
 }
@@ -557,5 +560,19 @@ function SampleNextUp() {
         </div>
       ))}
     </Card>
+  );
+}
+
+/** Your own habits at the foot of Today's plan, as in the approved design (computer only). */
+function PlanHabits() {
+  const { data } = useDay();
+  if (!data.habits.length) return null;
+  return (
+    <div className="pt-2 mt-auto border-t border-line flex flex-col gap-1.5 shrink-0 max-h-[45%] min-h-0">
+      <span className="label text-sub">Habits</span>
+      <div className="min-h-0 overflow-y-auto">
+        <HabitRows />
+      </div>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
 import { AgendaProvider, KidsNote, NextUpCard, PlanCard } from "./agenda";
+import { Fuel, HabitsCard } from "./habit-cards";
 import type { Agenda } from "@/lib/calendar/types";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 import { headerDate } from "@/lib/day";
@@ -69,6 +70,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
         <NextUpCard />
         <Water />
         <Supplements />
+        <HabitsCard />
         <Experiment />
         <Fuel />
         <CheckIn />
@@ -149,35 +151,6 @@ function Experiment() {
     </Card>
   );
 }
-
-function Fuel() {
-  return (
-    <Card label="Fuel this week">
-      <CardHead title="Fuel · this week" color="text-green" right={`Eat out ≤ ${SAMPLE.fuel.limit}`} />
-      <div className="flex gap-1.5">
-        {SAMPLE.fuel.week.map((d, i) => (
-          <div key={i} className="flex-1 flex flex-col items-center gap-1">
-            <div
-              className={`w-full h-[30px] rounded-lg ${d.kind === "home" ? "bg-green shadow-[0_0_14px_-4px_var(--green)]" : d.kind === "out" ? "bg-accent" : "bg-track"}`}
-              title={d.kind === "home" ? "Ate at home" : d.kind === "out" ? "Ate out" : "Not logged"}
-            />
-            <span className="text-[11px] text-sub">{d.day}</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-3.5 text-[13px]">
-        <span>
-          <b className="num">{SAMPLE.fuel.week.filter((d) => d.kind === "home").length}</b> home
-        </span>
-        <span>
-          <b className="num">{SAMPLE.fuel.week.filter((d) => d.kind === "out").length}</b> eaten out
-        </span>
-        <span className="text-sub">{SAMPLE.fuel.prep}</span>
-      </div>
-    </Card>
-  );
-}
-
 
 function Connection({ grow }: { grow?: boolean }) {
   return (

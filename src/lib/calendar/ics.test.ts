@@ -26,14 +26,14 @@ describe("reading a calendar feed", () => {
           "RRULE:FREQ=WEEKLY;COUNT=4",
           "EXDATE;TZID=America/Denver:20261228T150000",
           "SUMMARY:School pickup",
-          "LOCATION:Dean Morgan",
+          "LOCATION:Main St School",
         ),
       ),
       "2026-12-15",
       "2027-01-31",
     );
     expect(out.map((e) => e.startDay)).toEqual(["2026-12-21", "2027-01-04", "2027-01-11"]);
-    expect(out[0]).toMatchObject({ title: "School pickup", location: "Dean Morgan", allDay: false, startsAt: "2026-12-21T22:00:00.000Z" });
+    expect(out[0]).toMatchObject({ title: "School pickup", location: "Main St School", allDay: false, startsAt: "2026-12-21T22:00:00.000Z" });
     expect(new Set(out.map((e) => e.uid)).size).toBe(3);
   });
   it("gives an evening event in UTC its Mountain Time day, and an overnight one both days", () => {

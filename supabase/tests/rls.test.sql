@@ -600,4 +600,133 @@ begin
 end $$;
 reset role;
 
-select 'All 54 database checks passed' as result;
+-- 55. Someone can add their own habit with the new details, and log a meal for today (0009).
+set role authenticated;
+do $$
+declare n int; h uuid; c uuid := gen_random_uuid();
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.habits (card, kind, direction, name, unit, area, days, active_from)
+    values ('custom', 'count', 'at_most', 'Coffee', 'cups', 'fuel', 31, public.app_today()) returning id into h;
+  insert into public.habits (card, kind, name, active_from) values ('meals', 'count', 'Meals', public.app_today());
+  insert into public.meal_logs (day, meal, state, client_id) values (public.app_today(), 'lunch', 'out', c);
+  select count(*) into n from public.meal_logs where client_id = c;
+  if n <> 1 then raise exception 'FAIL 55: could not log a meal'; end if;
+
+  -- 56. The same meal tap sent twice is recorded once; past days can't be logged.
+  begin
+    insert into public.meal_logs (day, meal, state, client_id) values (public.app_today(), 'lunch', 'out', c);
+    raise exception 'FAIL 56: the same meal tap was recorded twice';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.meal_logs (day, meal, state) values (public.app_today() - 1, 'dinner', 'home');
+    raise exception 'FAIL 56b: logged a meal on a past day';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  -- 57. Weekdays and at-least/at-most can't be changed after the fact; a second meals habit is refused.
+  begin
+    update public.habits set days = 127 where id = h;
+    raise exception 'FAIL 57: changed a habit''s weekdays';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.habits set direction = 'at_least' where id = h;
+    raise exception 'FAIL 57b: changed a habit''s direction';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.habits (card, kind, name, active_from) values ('meals', 'count', 'Meals again', public.app_today());
+    raise exception 'FAIL 57c: two meals habits';
+  exception when unique_violation then null;
+  end;
+end $$;
+reset role;
+
+-- 58. Nobody else sees someone's meals; nobody signed in can write a day summary.
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.meal_logs;
+  if n <> 0 then raise exception 'FAIL 58: saw another person''s meals'; end if;
+  begin
+    insert into public.day_summaries (user_id, day, key, value, target, met) values (current_setting('test.admin_id')::uuid, current_date, 'meals', 0, 0, true);
+    raise exception 'FAIL 58b: wrote a day summary';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 59. Day summaries take a row per habit and for meals, and nothing else new.
+do $$
+begin
+  insert into public.day_summaries (user_id, day, key, value, target, met) values
+    (current_setting('test.third_id')::uuid, current_date - 3, 'meals', 1, 3, false),
+    (current_setting('test.third_id')::uuid, current_date - 3, 'h:' || gen_random_uuid()::text, 2, 2, true);
+  begin
+    insert into public.day_summaries (user_id, day, key) values (current_setting('test.third_id')::uuid, current_date - 3, 'h:not-a-uuid');
+    raise exception 'FAIL 59: took a malformed habit key';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- 60. Changing the meal-prep day: the old one retires today and a new one starts (one in use at a time).
+set role authenticated;
+do $$
+declare old uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.habits (card, kind, name, days, active_from) values ('mealprep', 'yesno', 'Meal prep', 64, public.app_today()) returning id into old;
+  begin
+    insert into public.habits (card, kind, name, days, active_from) values ('mealprep', 'yesno', 'Meal prep', 32, public.app_today());
+    raise exception 'FAIL 60: two meal-prep habits in use';
+  exception when unique_violation then null;
+  end;
+  update public.habits set retired_on = public.app_today() where id = old;
+  insert into public.habits (card, kind, name, days, active_from) values ('mealprep', 'yesno', 'Meal prep', 32, public.app_today());
+end $$;
+reset role;
+
+-- 61. Meals: a past day's meal can't be undone, an undo can't be taken back, only undone_at can change, and nothing is deleted.
+insert into public.meal_logs (user_id, day, meal, state) values (current_setting('test.third_id')::uuid, current_date - 2, 'dinner', 'home');
+set role authenticated;
+do $$
+declare n int; m uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.meal_logs set undone_at = now() where day = current_date - 2;
+    raise exception 'FAIL 61: undid a past day''s meal';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  insert into public.meal_logs (day, meal, state) values (public.app_today(), 'breakfast', 'skip') returning id into m;
+  update public.meal_logs set undone_at = now() where id = m;
+  begin
+    update public.meal_logs set undone_at = null where id = m;
+    raise exception 'FAIL 61b: took back an undo';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.meal_logs set state = 'out' where id = m;
+    raise exception 'FAIL 61c: changed a meal''s state in place';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.meal_logs where id = m;
+    raise exception 'FAIL 61d: deleted a meal';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+select 'All 61 database checks passed' as result;

@@ -14,6 +14,8 @@
 
 - **Week, overlap note on the event:** Today shows "Overlaps …" on your event; Week shows it only right after a drag. Add it to Week's event panel (gate review N1).
 - **Refresh floor:** pull to refresh can be repeated without a pause; add a floor of about 10 seconds (gate review N2).
+- **Streaks for your own habits:** let "Streaks on Today" pick one of your own habits or meals (Sprint 3.2 kept the five fixed groups).
+- **Habits, from the 3.2 review notes:** a limit of 0 ("no soda") for "at most" habits; a number field beside − and + for big targets; a past meal day with nothing out but a meal not logged shows amber like one meal out (could get its own lighter look); a "clear this meal" tap retried after a newer choice on another device can clear that newer choice (rare).
 - **Colour tokens:** Week and a few other screens write the orange and kids' tint as fixed values; move them into tokens so all three themes can tune them (review 2.3 note).
 
 ## Ideas

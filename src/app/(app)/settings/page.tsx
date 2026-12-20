@@ -21,7 +21,7 @@ import { GoogleRow, type GoogleInfo } from "./google";
 import { linkHint, type FeedColor, type FeedInfo } from "@/lib/calendar/types";
 import { dayKey } from "@/lib/day";
 import { activeOn } from "@/lib/day-data/build";
-import { STREAK_KEYS, type StreakKey } from "@/lib/day-data/types";
+import { STREAK_KEYS, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 
 const STATUS_TEXT: Record<InviteStatus, string> = {
   pending: "Waiting",
@@ -210,12 +210,18 @@ async function loadFeeds(supabase: Awaited<ReturnType<typeof createClient>>): Pr
 
 async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClient>>): Promise<HabitSettingsData> {
   const day = dayKey();
-  const [{ data: habits }, { data: targets }, { data: setting }] = await Promise.all([
-    supabase.from("habits").select("id, card, name, time_of_day, sort, active_from, retired_on").order("sort"),
+  const base = "id, card, kind, name, time_of_day, sort, active_from, retired_on";
+  const full = await supabase.from("habits").select(`${base}, direction, unit, area, days`).order("sort");
+  // Before database update 0009 the new columns don't exist; everything else still shows.
+  const ready = !full.error;
+  const habitsQuery = ready ? full : await supabase.from("habits").select(base).order("sort");
+  const [{ data: targets }, { data: setting }] = await Promise.all([
     supabase.from("habit_targets").select("habit_id, target, effective_from").order("effective_from", { ascending: false }),
     supabase.from("settings").select("value").eq("key", "streaks").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const active = (habits ?? []).filter((h) => activeOn(h, day));
+  type Row = { id: string; card: string; kind: "count" | "yesno"; name: string; time_of_day: TimeOfDay | null; sort: number; active_from: string; retired_on: string | null; direction?: "at_least" | "at_most"; unit?: string | null; area?: string | null; days?: number };
+  const habits = (habitsQuery.data ?? []) as Row[];
+  const active = habits.filter((h) => activeOn(h, day));
   const water = active.find((h) => h.card === "water");
   const grat = active.find((h) => h.card === "gratitude");
   const inForce = (id: string) => (targets ?? []).filter((t) => t.habit_id === id && t.effective_from <= day);
@@ -230,5 +236,25 @@ async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClien
     supplements: active.filter((h) => h.card === "supplements").map((h) => ({ habitId: h.id, name: h.name, timeOfDay: h.time_of_day })),
     gratitudeTarget: grat ? Number(inForce(grat.id)[0]?.target ?? 3) : null,
     streaks: Array.isArray(setting?.value) ? (setting.value as StreakKey[]).filter((k) => STREAK_KEYS.includes(k)) : [],
+    ready,
+    own: active
+      .filter((h) => h.card === "custom")
+      .map((h) => ({
+        habitId: h.id,
+        name: h.name,
+        kind: h.kind,
+        direction: h.direction ?? "at_least",
+        target: h.kind === "count" ? Number(inForce(h.id)[0]?.target ?? 1) : 1,
+        unit: h.unit ?? "",
+        area: (h.area ?? null) as HabitSettingsData["own"][number]["area"],
+        days: h.days ?? 127,
+        timeOfDay: h.time_of_day ?? "any",
+      })),
+    mealsLimit: (() => {
+      const m = active.find((h) => h.card === "meals");
+      const t = m ? inForce(m.id)[0] : undefined;
+      return t ? Number(t.target) : null;
+    })(),
+    mealPrepDays: active.find((h) => h.card === "mealprep")?.days ?? 0,
   };
 }

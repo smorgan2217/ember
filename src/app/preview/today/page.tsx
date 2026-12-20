@@ -47,7 +47,7 @@ function previewAgenda(day: string, none: boolean): Agenda {
           ev("1", "Winter break", at(-12), at(12), "School", "blue", { allDay: true }),
           ev("2", "Staff meeting", at(-3), at(-2), "Work", "violet"),
           ev("3", "Dentist", at(0, -20), at(0, 40), "Family", "green", { location: "Main St Dental" }),
-          ev("4", "School pickup", at(2), at(2, 30), "Coparent", "orange", { location: "Dean Morgan" }),
+          ev("4", "School pickup", at(2), at(2, 30), "Coparent", "orange", { location: "Main St School" }),
           ev("5", "Exchange", at(4), at(4, 15), "Coparent", "orange"),
           ev("6", "Gym with Alex", at(1), at(2), "Life", "orange", { source: "life" }),
         ],

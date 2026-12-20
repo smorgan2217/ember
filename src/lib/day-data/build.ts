@@ -1,5 +1,5 @@
-import type { DayData, DayRaw, HabitRow, StreakKey, SummaryRow, TargetRow } from "./types";
-import { DEFAULT_STREAKS } from "./types";
+import type { CustomHabit, DayData, DayRaw, HabitRow, Meal, MealRow, MealState, StreakKey, SummaryRow, TargetRow, WeekKey } from "./types";
+import { DEFAULT_STREAKS, MEALS } from "./types";
 
 /** Is a habit in use on this day? (Added on or before it, and not retired by it.) */
 export function activeOn(h: Pick<HabitRow, "active_from" | "retired_on">, day: string): boolean {
@@ -15,6 +15,43 @@ export function targetOn(targets: TargetRow[], habitId: string, day: string): nu
   }
   return best ? Number(best.target) : null;
 }
+
+/** Does a habit apply on this weekday? (`days` is a bitmask: Monday = 1 ... Sunday = 64.) */
+export function appliesOn(h: Pick<HabitRow, "days">, day: string): boolean {
+  const mask = h.days ?? 127;
+  return (mask & (1 << weekOf(day).index)) !== 0;
+}
+
+/** Each meal's state on a day: its newest entry that isn't undone. */
+export function mealsOn(rows: MealRow[]): Record<Meal, MealState | null> {
+  const out: Record<Meal, MealState | null> = { breakfast: null, lunch: null, dinner: null };
+  const latest: Partial<Record<Meal, string>> = {};
+  for (const r of rows) {
+    if (r.undone_at) continue;
+    if (!latest[r.meal] || r.logged_at > latest[r.meal]!) {
+      latest[r.meal] = r.logged_at;
+      out[r.meal] = r.state;
+    }
+  }
+  return out;
+}
+
+/**
+ * A day's meals as a result: `value` is meals eaten out, `target` is meals logged (a skipped meal
+ * counts as logged), and the day is met (green) when nothing was eaten out and all three are logged.
+ */
+export function mealsResult(m: Record<Meal, MealState | null>): { out: number; logged: number; met: boolean } {
+  const out = MEALS.filter((k) => m[k] === "out").length;
+  const logged = MEALS.filter((k) => m[k] !== null).length;
+  return { out, logged, met: out === 0 && logged === 3 };
+}
+
+/** Is one of your own habits met with this total? "At most" habits are met while under their limit. */
+export function habitMet(h: Pick<HabitRow, "direction">, total: number, target: number): boolean {
+  return h.direction === "at_most" ? total <= target : total >= target;
+}
+
+const isOwn = (h: HabitRow) => h.card === "custom" || h.card === "mealprep";
 
 const listOf = (raw: DayRaw, list: "top3" | "gratitude") => raw.items.filter((i) => (i.list ?? "top3") === list);
 
@@ -55,6 +92,20 @@ export function summarizeDay(day: string, raw: DayRaw): SummaryRow[] {
   if (top.length) {
     const done = top.filter((i) => i.done_at).length;
     rows.push({ day, key: "top3", value: done, target: top.length, met: done === top.length });
+  }
+
+  // Your own habits and meal prep, on the weekdays they apply.
+  for (const h of active.filter((x) => isOwn(x) && appliesOn(x, day))) {
+    const t = h.kind === "yesno" ? 1 : targetOn(raw.targets, h.id, day);
+    if (!t) continue;
+    const v = total(h.id);
+    rows.push({ day, key: `h:${h.id}`, value: v, target: t, met: habitMet(h, v, t) });
+  }
+
+  // Meals, once any meal was logged that day.
+  if (active.some((h) => h.card === "meals") && (raw.meals ?? []).some((m) => !m.undone_at)) {
+    const r = mealsResult(mealsOn(raw.meals ?? []));
+    rows.push({ day, key: "meals", value: r.out, target: r.logged, met: r.met });
   }
   return rows;
 }
@@ -131,10 +182,26 @@ export function buildDay(
   const byKey = (k: StreakKey) => new Map(summaries.filter((s) => s.key === k).map((s) => [s.day, s.met]));
 
   const { monday, index } = weekOf(day);
-  const groups: StreakKey[] = ["water", "supplements", "gratitude", "checkin", "top3"];
-  const week = groups
-    .map((key) => ({ key, days: Array.from({ length: 7 }, (_, i) => weekCell(key, addDays(monday, i), day, today, summaries)) }))
-    .filter((r) => r.days.some((d) => d !== null));
+  const week = weekRows(monday, day, today, summaries, raw.habits);
+
+  const ownHabits: CustomHabit[] = active
+    .filter((h) => h.card === "custom" && appliesOn(h, day))
+    .map((h) => ({
+      habitId: h.id,
+      name: h.name,
+      kind: h.kind ?? "count",
+      direction: h.direction ?? "at_least",
+      target: h.kind === "yesno" ? 1 : (targetOn(raw.targets, h.id, day) ?? 1),
+      unit: h.unit ?? null,
+      area: h.area ?? null,
+      timeOfDay: h.time_of_day,
+      count: total(h.id),
+    }))
+    .sort((a, b) => TIME_ORDER.indexOf(a.timeOfDay ?? "any") - TIME_ORDER.indexOf(b.timeOfDay ?? "any"));
+  const mealsHabit = active.find((h) => h.card === "meals");
+  const mealsToday = mealsOn(raw.meals ?? []);
+  const outEarlier = summaries.filter((s) => s.key === "meals" && s.day >= monday && s.day < day).reduce((n, s) => n + Number(s.value), 0);
+  const prep = active.find((h) => h.card === "mealprep");
 
   const todayTexts = new Set(top.map((t) => t.text.trim().toLowerCase()).filter(Boolean));
   return {
@@ -154,6 +221,10 @@ export function buildDay(
         .sort((a, b) => a.position - b.position)
         .map((i) => ({ position: i.position, text: i.text })),
     },
+    habits: ownHabits,
+    meals: mealsToday,
+    mealsWeek: { out: outEarlier + mealsResult(mealsToday).out, limit: mealsHabit ? targetOn(raw.targets, mealsHabit.id, day) : null },
+    mealPrep: prep ? { habitId: prep.id, name: prep.name, days: prep.days ?? 64, dueToday: appliesOn(prep, day), done: total(prep.id) > 0 } : null,
     checkins: [...raw.checkins].sort((a, b) => ["morning", "afternoon", "evening"].indexOf(a.part) - ["morning", "afternoon", "evening"].indexOf(b.part)),
     carryOver: (extra.yesterdayTop ?? []).filter((t) => t.text.trim() && !t.done && !todayTexts.has(t.text.trim().toLowerCase())).map((t) => t.text),
     streaks: keys.map((key) => ({ key, ...streak(byKey(key), day, todayMet(key)) })),
@@ -166,10 +237,29 @@ export function buildDay(
  * The habit grid for any week (Monday first), from day summaries, for the Week view. Today's
  * squares come from today's live rows when the week includes today; future days are empty.
  */
-export function weekGrid(monday: string, today: string, summaries: SummaryRow[], todayRows: SummaryRow[] = []): DayData["week"] {
-  const groups: StreakKey[] = ["water", "supplements", "gratitude", "checkin", "top3"];
-  return groups
-    .map((key) => ({ key, days: Array.from({ length: 7 }, (_, i) => weekCell(key, addDays(monday, i), today, todayRows, summaries)) }))
+export function weekGrid(monday: string, today: string, summaries: SummaryRow[], todayRows: SummaryRow[] = [], habits: HabitRow[] = []): DayData["week"] {
+  return weekRows(monday, today, todayRows, summaries, habits);
+}
+
+const TIME_ORDER = ["morning", "midday", "evening", "any"];
+const FIXED: StreakKey[] = ["water", "supplements", "gratitude", "checkin", "top3"];
+
+/**
+ * The week's rows: the fixed groups, meals, then your own habits (named from `habits`), each
+ * shown when it has anything that week.
+ */
+function weekRows(monday: string, day: string, today: SummaryRow[], summaries: SummaryRow[], habits: HabitRow[]): DayData["week"] {
+  const own = new Map(habits.filter(isOwn).map((h) => [`h:${h.id}`, h.name]));
+  const atMost = new Set(habits.filter((h) => h.direction === "at_most").map((h) => `h:${h.id}`));
+  const inWeek = new Set([...summaries, ...today].filter((s) => s.day >= monday && s.day <= addDays(monday, 6)).map((s) => s.key));
+  const ownKeys = [...own.keys(), ...[...inWeek].filter((k) => k.startsWith("h:") && !own.has(k))] as WeekKey[];
+  const keys: WeekKey[] = [...FIXED, "meals", ...ownKeys];
+  return keys
+    .map((key) => ({
+      key,
+      ...(key === "meals" ? { label: "Meals" } : key.startsWith("h:") ? { label: own.get(key) ?? "Habit" } : {}),
+      days: Array.from({ length: 7 }, (_, i) => weekCell(key, addDays(monday, i), day, today, summaries, atMost.has(key))),
+    }))
     .filter((r) => r.days.some((d) => d !== null));
 }
 
@@ -177,9 +267,12 @@ export function weekGrid(monday: string, today: string, summaries: SummaryRow[],
  * One square of the week: met, partly done, missed, or nothing (a future day, or the habit wasn't
  * set up). A day with no check-in counts as missed once check-ins have started.
  */
-function weekCell(key: StreakKey, d: string, day: string, today: SummaryRow[], summaries: SummaryRow[]): DayData["week"][number]["days"][number] {
+function weekCell(key: WeekKey, d: string, day: string, today: SummaryRow[], summaries: SummaryRow[], atMost = false): DayData["week"][number]["days"][number] {
   if (d > day) return null;
   const row = d === day ? today.find((r) => r.key === key) : summaries.find((s) => s.day === d && s.key === key);
+  // A limit: over it is missed; within it counts as met once the day is over (today stays open until then).
+  if (row && atMost) return row.met ? (d === day ? null : "met") : "missed";
+  if (row && key === "meals") return row.met ? "met" : row.value >= 2 ? "missed" : row.value === 1 || d !== day ? "part" : null; // 1 out: amber; 2 or more: missed
   if (row) return row.met ? "met" : row.value > 0 ? "part" : d === day ? null : "missed"; // today isn't over yet
   if (d === day) return null;
   const summarized = summaries.some((s) => s.day === d && s.key === "day");
@@ -208,6 +301,15 @@ export function dayProgress(d: DayData): { done: number; total: number } {
     total++;
     if (d.gratitude.entries.length >= d.gratitude.target) done++;
   }
+  for (const h of d.habits) {
+    if (h.direction === "at_most") continue; // a limit isn't something to tick off
+    total++;
+    if (h.count >= h.target) done++;
+  }
+  if (d.mealPrep?.dueToday) {
+    total++;
+    if (d.mealPrep.done) done++;
+  }
   if (d.checkins.length > 0 || d.water || d.supplements.length) {
     total++;
     if (d.checkins.length > 0) done++;
@@ -224,6 +326,10 @@ export function emptyDay(day: string, loadFailed = false): DayData {
     top3: ([1, 2, 3] as const).map((position) => ({ position, text: "", done: false })),
     gratitude: { target: null, entries: [] },
     checkins: [],
+    habits: [],
+    meals: { breakfast: null, lunch: null, dinner: null },
+    mealsWeek: { out: 0, limit: null },
+    mealPrep: null,
     carryOver: [],
     streaks: DEFAULT_STREAKS.map((key) => ({ key, current: 0, best: 0 })),
     week: [],
@@ -272,6 +378,10 @@ export function rollDay(d: DayData, next: string): DayData {
     top3: d.top3.map((t) => ({ ...t, text: "", done: false })),
     gratitude: { ...d.gratitude, entries: [] },
     checkins: [],
+    habits: d.habits.map((h) => ({ ...h, count: 0 })), // weekday-only habits settle when the server's day arrives
+    meals: { breakfast: null, lunch: null, dinner: null },
+    mealsWeek: { ...d.mealsWeek, out: sameWeek ? d.mealsWeek.out : 0 },
+    mealPrep: d.mealPrep ? { ...d.mealPrep, dueToday: appliesOn({ days: d.mealPrep.days }, next), done: false } : null,
     carryOver: gap === 1 ? d.top3.filter((t) => t.text.trim() && !t.done).map((t) => t.text) : [],
     streaks: d.streaks.map((s) => {
       const alive = gap === 1 && results[s.key] === "met";
@@ -280,7 +390,7 @@ export function rollDay(d: DayData, next: string): DayData {
     week: d.week.map((r) => {
       if (!sameWeek) return { ...r, days: r.days.map(() => null) };
       const days = [...r.days];
-      const done = results[r.key];
+      const done = results[r.key as StreakKey];
       days[d.weekToday] = done ?? (days[d.weekToday] === null ? null : days[d.weekToday]);
       return { ...r, days };
     }),

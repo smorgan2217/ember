@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardHead, SampleTag } from "./parts";
 import { useDay } from "./day-state";
 import { WaterGlass } from "./water-glass";
-import { MOODS, STREAK_LABEL, TIME_LABEL, type DayPart, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
+import { MOODS, STREAK_LABEL, TIME_LABEL, weekColor, weekLabel, type DayPart, type StreakKey, type TimeOfDay } from "@/lib/day-data/types";
 import { dayPart } from "@/lib/day";
 
 /** Cards with real, saved data (Sprint 1.3): Top 3, Water and Supplements. Edits open in place. */
@@ -601,15 +601,15 @@ export function ThisWeek() {
               key={r.key}
               className="flex-1 min-h-[18px] max-h-10 grid grid-cols-[92px_repeat(7,minmax(0,1fr))] gap-1"
               role="img"
-              aria-label={`${STREAK_LABEL[r.key]}: met on ${r.days.filter((d) => d === "met").length} days this week`}
+              aria-label={`${weekLabel(r)}: met on ${r.days.filter((d) => d === "met").length} days this week`}
             >
-              <span className="text-xs font-semibold self-center truncate">{STREAK_LABEL[r.key]}</span>
+              <span className="text-xs font-semibold self-center truncate">{weekLabel(r)}</span>
               {r.days.map((d, i) => (
                 <span
                   key={i}
                   className={`rounded-md ${i === data.weekToday ? "ring-1 ring-accent-line" : ""}`}
                   style={{
-                    background: d === "met" ? STREAK_COLOR[r.key] : d === "part" ? "color-mix(in srgb, " + STREAK_COLOR[r.key] + " 35%, transparent)" : d === "missed" ? "var(--accent-soft)" : "var(--track)",
+                    background: d === "met" ? weekColor(r.key) : d === "part" ? "color-mix(in srgb, " + weekColor(r.key) + " 35%, transparent)" : d === "missed" ? "var(--accent-soft)" : "var(--track)",
                   }}
                 />
               ))}

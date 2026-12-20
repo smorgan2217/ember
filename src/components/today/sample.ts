@@ -22,7 +22,6 @@ export const SAMPLE = {
     { time: "3:00", title: "School pickup", meta: "From a subscribed feed", kind: "feed" },
     { time: "5:00", title: "Walk + podcast", meta: "Suggested by Claude", kind: "suggested" },
     { time: "5:30", title: "Exchange", meta: "From a subscribed feed", kind: "feed" },
-    { time: "8:30", title: "Phone down, read", meta: "Habit", kind: "own" },
   ] as const,
   experiment: {
     number: 3,
@@ -85,6 +84,13 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
     top3: SAMPLE.top3.map((t, i) => ({ position: (i + 1) as 1 | 2 | 3, text: t.text, done: t.done })),
     gratitude: { target: 3, entries: [{ position: 1, text: SAMPLE.gratitude }] },
     checkins: [{ part: "morning", mood: 4, note: "" }],
+    habits: [
+      { habitId: "sample-read", name: "Read", kind: "count", direction: "at_least", target: 10, unit: "pages", area: "mind", timeOfDay: "evening", count: 4 },
+      { habitId: "sample-phone", name: "Phone down by 9", kind: "yesno", direction: "at_least", target: 1, unit: null, area: "mind", timeOfDay: "evening", count: 0 },
+    ],
+    meals: { breakfast: "skip", lunch: "home", dinner: null },
+    mealsWeek: { out: 3, limit: 4 },
+    mealPrep: { habitId: "sample-prep", name: "Meal prep", days: 64, dueToday: false, done: false },
     carryOver: ["Book the dentist"],
     streaks: [
       { key: "water", current: 12, best: 15 },
@@ -97,8 +103,9 @@ export function sampleDay(day: string): import("@/lib/day-data/types").DayData {
         ["supplements", ["met", "part", "met", "met", "met", null, null]],
         ["gratitude", ["met", "met", "met", "met", "met", null, null]],
         ["checkin", ["met", "missed", "met", "met", "met", null, null]],
+        ["meals", ["met", "part", "met", "missed", null, null, null]],
       ] as const
-    ).map(([key, days]) => ({ key, days: [...days] })),
+    ).map(([key, days]) => ({ key, ...(key === "meals" ? { label: "Meals" } : {}), days: [...days] })),
     weekToday: 4,
   };
 }

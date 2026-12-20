@@ -2,6 +2,14 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.2 — 2026-12-20
+
+- Add your own habits in Settings: a number (at least, or at most) or yes/no, on the days you choose, with a time of day and an area. They show in Today's plan (on the phone, a Habits card) with − and + or a tick.
+- Fuel now logs breakfast, lunch and dinner as home, out or skipped. Each day turns green, amber or orange by meals out, and the card counts meals out this week against your limit.
+- Set a meal-prep day in Settings; that day, Fuel shows "Mark done".
+- Week's habit grid shows your own habits and meals.
+- Needs database update 0009 (until then, everything else works as before).
+
 ## 0.3.1 — 2026-12-19
 
 - No changes to the app. Milestone 3's designs are chosen (workout chart, meals in Fuel, reach-outs, goals, the 2027 screen) and the plan is updated, including a meal-prep page with Claude in Milestone 4.

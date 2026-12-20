@@ -1,4 +1,5 @@
-import type { DayData, DayPart } from "./types";
+import type { DayData, DayPart, Meal, MealState } from "./types";
+import { MEALS } from "./types";
 import { addDays } from "./build";
 import { dayKey } from "../day";
 
@@ -19,7 +20,10 @@ export type TapBody =
   | { kind: "carry"; text: string }
   | { kind: "checkin"; part: DayPart; mood: number; note: string }
   | { kind: "gratAdd"; text: string }
-  | { kind: "gratEdit"; position: number; text: string };
+  | { kind: "gratEdit"; position: number; text: string }
+  | { kind: "habit"; habitId: string; delta: 1 | -1 }
+  | { kind: "habitDone"; habitId: string; done: boolean }
+  | { kind: "meal"; meal: Meal; state: MealState | null };
 
 /** Taps are kept in the browser's storage under the person's ID, so a shared device never mixes them up. */
 export const OUTBOX_PREFIX = "ember-outbox:";
@@ -36,7 +40,7 @@ export const CLOCK_SLACK_MS = 5 * 60_000;
  * Taps that still count toward their own day when they arrive after it has ended (within
  * MAX_AGE_MS). Moving and carrying top-three items plan the day ahead, so a late one is dropped.
  */
-export const LATE_KINDS: Tap["kind"][] = ["water", "supplement", "topText", "topDone", "checkin", "gratAdd", "gratEdit"];
+export const LATE_KINDS: Tap["kind"][] = ["water", "supplement", "topText", "topDone", "checkin", "gratAdd", "gratEdit", "habit", "habitDone", "meal"];
 
 /** Text as the server stores it: single spaces, trimmed, at most `max` characters. */
 export function cleanText(s: string, max = 120): string {
@@ -46,6 +50,7 @@ export function cleanText(s: string, max = 120): string {
 const PARTS: DayPart[] = ["morning", "afternoon", "evening"];
 const isInt = (n: unknown, lo: number, hi: number) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
 const isStr = (s: unknown, max: number) => typeof s === "string" && s.length <= max;
+const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 /** Is this a tap Ember knows how to save? (Stored taps can outlive an app update.) */
 export function isValidTap(t: unknown): t is Tap {
@@ -73,6 +78,12 @@ export function isValidTap(t: unknown): t is Tap {
       return isStr(x.text, 500);
     case "gratEdit":
       return isInt(x.position, 1, 10) && isStr(x.text, 500);
+    case "habit":
+      return isUuid(x.habitId) && (x.delta === 1 || x.delta === -1);
+    case "habitDone":
+      return isUuid(x.habitId) && typeof x.done === "boolean";
+    case "meal":
+      return MEALS.includes(x.meal as Meal) && (x.state === null || x.state === "home" || x.state === "out" || x.state === "skip");
     default:
       return false;
   }
@@ -120,6 +131,16 @@ export function applyTap(d: DayData, t: TapBody): DayData {
       const position = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((p) => !used.has(p));
       if (!position) return d;
       return { ...d, gratitude: { target: d.gratitude.target ?? 3, entries: [...d.gratitude.entries, { position, text }] } };
+    }
+    case "habit":
+      return { ...d, habits: d.habits.map((h) => (h.habitId === t.habitId ? { ...h, count: Math.max(0, h.count + t.delta) } : h)) };
+    case "habitDone":
+      if (d.mealPrep?.habitId === t.habitId) return { ...d, mealPrep: { ...d.mealPrep, done: t.done } };
+      return { ...d, habits: d.habits.map((h) => (h.habitId === t.habitId ? { ...h, count: t.done ? 1 : 0 } : h)) };
+    case "meal": {
+      const was = d.meals[t.meal] === "out" ? 1 : 0;
+      const now = t.state === "out" ? 1 : 0;
+      return { ...d, meals: { ...d.meals, [t.meal]: t.state }, mealsWeek: { ...d.mealsWeek, out: Math.max(0, d.mealsWeek.out - was + now) } };
     }
     case "gratEdit": {
       const text = cleanText(t.text);

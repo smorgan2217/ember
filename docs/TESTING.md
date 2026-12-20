@@ -136,3 +136,13 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Add an event that overlaps a feed event: a note says so, and stays on the event
 - [ ] Disconnect: your Life events leave Ember; the Life calendar stays in Google
 - [ ] Open Week two months back and six months ahead: events show. Try to add an event 13 months out: Ember says it keeps calendars to a year ahead
+
+### Your habits and meals (Sprint 3.2)
+
+- [ ] Settings > Habits > Your habits > Add a habit: try an idea (Read), change the number, pick days and time; it shows in Today's plan under Habits (phone: a Habits card)
+- [ ] Tap + and − on a counted habit, and tick a yes/no one; reload: it's kept. Change the number in Settings: today uses the new one, Week's earlier days keep theirs
+- [ ] Add a weekday-only habit: it's not on Today on the other days
+- [ ] Fuel: tap Home, Out or Skipped for each meal; tap the same again to clear it. The day's bar turns green (no meals out, all three logged), amber (one out) or orange (two or more)
+- [ ] Settings: set "Meals out, at most" a week; Fuel's header shows "x of y out"
+- [ ] Settings: set a meal-prep day; on that day Fuel shows "Mark done"
+- [ ] Airplane mode: log a meal and a habit; turn it off: both save

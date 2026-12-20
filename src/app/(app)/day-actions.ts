@@ -241,6 +241,19 @@ export async function saveCheckin(part: DayPart, mood: number, note: string): Pr
   });
 }
 
+/** Makes sure the meals habit exists (it holds the weekly limit on meals out, if one is set). */
+async function ensureMeals(sb: Awaited<ReturnType<typeof createClient>>, day: string) {
+  const found = await sb.from("habits").select("id").eq("card", "meals").maybeSingle();
+  if (found.error) throw found.error;
+  if (found.data) return found.data.id as string;
+  const { data, error } = await sb.from("habits").insert({ card: "meals", kind: "count", direction: "at_most", name: "Meals", active_from: day }).select("id").single();
+  if (error && !isDuplicate(error)) throw error;
+  if (data) return data.id as string;
+  const again = await sb.from("habits").select("id").eq("card", "meals").single();
+  if (again.error) throw again.error;
+  return again.data.id as string;
+}
+
 /** Makes sure the gratitude habit exists, with a starting target of 3 entries a day. */
 async function ensureGratitude(sb: Awaited<ReturnType<typeof createClient>>, day: string) {
   const found = await sb.from("habits").select("id").eq("card", "gratitude").maybeSingle();
@@ -455,9 +468,265 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
       });
     case "gratEdit":
       return editGratitude(tap.position, tap.text);
+    case "habit":
+      return withDay(async (sb, day) => {
+        const { data: habit, error: lookup } = await sb.from("habits").select("id, kind").eq("id", tap.habitId).eq("card", "custom").maybeSingle();
+        if (lookup) throw lookup;
+        if (!habit || habit.kind !== "count") return "That habit wasn't found.";
+        if (tap.delta === 1) {
+          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id });
+          if (error && !isDuplicate(error)) throw error;
+          return;
+        }
+        const { data: already } = await sb.from("log_entries").select("id").eq("undo_client_id", tap.id).maybeSingle();
+        if (already) return;
+        const { data: last, error: lastErr } = await sb
+          .from("log_entries")
+          .select("id")
+          .eq("habit_id", habit.id)
+          .eq("day", day)
+          .is("undone_at", null)
+          .order("logged_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lastErr) throw lastErr;
+        if (!last) return;
+        const { error } = await sb.from("log_entries").update({ undone_at: new Date().toISOString(), undo_client_id: tap.id }).eq("id", last.id).is("undone_at", null);
+        if (error && !isDuplicate(error)) throw error;
+      });
+    case "habitDone":
+      return withDay(async (sb, day) => {
+        const { data: habit, error: lookup } = await sb.from("habits").select("id, kind").eq("id", tap.habitId).in("card", ["custom", "mealprep"]).maybeSingle();
+        if (lookup) throw lookup;
+        if (!habit || habit.kind !== "yesno") return "That habit wasn't found.";
+        const { data: active, error: listErr } = await sb.from("log_entries").select("id").eq("habit_id", habit.id).eq("day", day).is("undone_at", null);
+        if (listErr) throw listErr;
+        if (tap.done) {
+          if (active?.length) return;
+          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id });
+          if (error && !isDuplicate(error)) throw error;
+        } else if (active?.length) {
+          const { error } = await sb
+            .from("log_entries")
+            .update({ undone_at: new Date().toISOString() })
+            .in(
+              "id",
+              active.map((a) => a.id),
+            );
+          if (error) throw error;
+        }
+      });
+    case "meal":
+      return withDay(async (sb, day) => {
+        const { data: already, error: firstErr } = await sb.from("meal_logs").select("id").eq("client_id", tap.id).maybeSingle();
+        if (firstErr && missingColumn(firstErr)) return NEEDS_0009; // not retried: it can't save until the update
+        if (already) return;
+        try {
+          await ensureMeals(sb, day);
+        } catch (e) {
+          if (missingColumn(e)) return NEEDS_0009;
+          throw e;
+        }
+        const { data: active, error: listErr } = await sb.from("meal_logs").select("id, state").eq("day", day).eq("meal", tap.meal).is("undone_at", null);
+        if (listErr) throw listErr;
+        if (active?.length === 1 && active[0].state === tap.state) return; // already so
+        if (active?.length) {
+          const { error } = await sb
+            .from("meal_logs")
+            .update({ undone_at: new Date().toISOString() })
+            .in(
+              "id",
+              active.map((a) => a.id),
+            );
+          if (error) throw error;
+        }
+        if (tap.state) {
+          const { error } = await sb.from("meal_logs").insert({ day, meal: tap.meal, state: tap.state, client_id: tap.id });
+          if (error && !isDuplicate(error)) throw error;
+        }
+      });
     default: {
       const r = await withDay(async () => {});
       return { ok: false, error: "A saved tap couldn't be read, so it wasn't added.", day: r.day };
     }
   }
+}
+
+// ---- Sprint 3.2: your own habits, meals out per week, meal prep ----
+
+const AREA_IDS = ["body", "fuel", "mind", "people", "home", "other"] as const;
+type HabitInput = {
+  name: string;
+  kind: "count" | "yesno";
+  direction: "at_least" | "at_most";
+  target: number;
+  unit: string;
+  area: (typeof AREA_IDS)[number] | null;
+  days: number;
+  timeOfDay: TimeOfDay;
+};
+const NEEDS_0009 = "Ember's database needs update 0009 for this. Apply it in Supabase, then try again.";
+const missingColumn = (e: unknown) => ["42703", "PGRST204", "42P01", "PGRST205"].includes((e as { code?: string } | null)?.code ?? "");
+
+/** Adds one of your own habits from today on. */
+export async function addHabit(input: HabitInput): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const name = cleanName(input.name);
+    if (!name) return "Type a name.";
+    if (input.kind !== "count" && input.kind !== "yesno") return "Pick a kind.";
+    if (input.direction !== "at_least" && input.direction !== "at_most") return "Pick at least or at most.";
+    const days = Math.round(Number(input.days));
+    if (!Number.isFinite(days) || days < 1 || days > 127) return "Pick at least one day.";
+    if (!TIMES.includes(input.timeOfDay)) return "Pick a time of day.";
+    if (input.area !== null && !AREA_IDS.includes(input.area)) return "Pick an area.";
+    const target = Math.round(Number(input.target));
+    if (input.kind === "count" && (!Number.isFinite(target) || target < 1 || target > 999)) return "Choose a number from 1 to 999.";
+    const unit = input.unit.replace(/\s+/g, " ").trim().slice(0, 20);
+    const { count } = await sb.from("habits").select("id", { count: "exact", head: true }).eq("card", "custom").is("retired_on", null);
+    if ((count ?? 0) >= 30) return "That's the most habits Ember tracks (30).";
+    const { data: last } = await sb.from("habits").select("sort").eq("card", "custom").order("sort", { ascending: false }).limit(1).maybeSingle();
+    const { data, error } = await sb
+      .from("habits")
+      .insert({
+        card: "custom",
+        kind: input.kind,
+        direction: input.kind === "count" ? input.direction : "at_least",
+        name,
+        unit: input.kind === "count" && unit ? unit : null,
+        area: input.area,
+        days,
+        time_of_day: input.timeOfDay,
+        sort: (last?.sort ?? 0) + 1,
+        active_from: day,
+      })
+      .select("id")
+      .single();
+    if (error) {
+      if (missingColumn(error)) return NEEDS_0009;
+      throw error;
+    }
+    if (input.kind === "count") {
+      const { error: tErr } = await sb.from("habit_targets").insert({ habit_id: data.id, target, effective_from: day });
+      if (tErr) {
+        // Don't leave a habit without its number: take it back out (same day, so it never shows).
+        await sb.from("habits").update({ retired_on: day }).eq("id", data.id);
+        throw tErr;
+      }
+    }
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Sets a counted habit's daily number from today on (earlier days keep theirs). Also the meals-out limit, per week. */
+export async function setHabitTarget(habitId: string, target: number): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const t = Math.round(Number(target));
+    if (!Number.isFinite(t) || t < 1 || t > 999) return "Choose a number from 1 to 999.";
+    const { data: habit, error: lookup } = await sb.from("habits").select("id, kind, card").eq("id", habitId).in("card", ["custom", "meals"]).maybeSingle();
+    if (lookup) throw lookup;
+    if (!habit || habit.kind !== "count") return "That habit wasn't found.";
+    if (habit.card === "meals" && t > 21) return "Choose from 1 to 21.";
+    const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", habitId).eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("habit_targets").update({ target: t }).eq("id", same.id)
+      : await sb.from("habit_targets").insert({ habit_id: habitId, target: t, effective_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Changes a habit's unit, area or time of day (none of these change how past days were judged). */
+export async function updateHabitDetails(habitId: string, change: { unit?: string; area?: HabitInput["area"]; timeOfDay?: TimeOfDay }): Promise<Result> {
+  const result = await withDay(async (sb) => {
+    const fields: Record<string, unknown> = {};
+    if (change.unit !== undefined) fields.unit = change.unit.replace(/\s+/g, " ").trim().slice(0, 20) || null;
+    if (change.area !== undefined) {
+      if (change.area !== null && !AREA_IDS.includes(change.area)) return "Pick an area.";
+      fields.area = change.area;
+    }
+    if (change.timeOfDay !== undefined) {
+      if (!TIMES.includes(change.timeOfDay)) return "Pick a time of day.";
+      fields.time_of_day = change.timeOfDay;
+    }
+    if (!Object.keys(fields).length) return;
+    const { error } = await sb.from("habits").update(fields).eq("id", habitId).eq("card", "custom");
+    if (error) {
+      if (missingColumn(error)) return NEEDS_0009;
+      throw error;
+    }
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Removes one of your own habits from today on. Its past days are kept. */
+export async function retireHabit(habitId: string): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", habitId).in("card", ["custom", "mealprep"]).is("retired_on", null);
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** Sets the most meals out a week, from this week on. */
+export async function setMealsLimit(limit: number): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const t = Math.round(Number(limit));
+    if (!Number.isFinite(t) || t < 1 || t > 21) return "Choose from 1 to 21.";
+    let id: string;
+    try {
+      id = await ensureMeals(sb, day);
+    } catch (e) {
+      if (missingColumn(e)) return NEEDS_0009;
+      throw e;
+    }
+    const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", id).eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("habit_targets").update({ target: t }).eq("id", same.id)
+      : await sb.from("habit_targets").insert({ habit_id: id, target: t, effective_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/**
+ * Sets the meal-prep weekdays (Monday = 1 ... Sunday = 64), or turns meal prep off (0). A change
+ * starts a new meal-prep habit from today, so past weeks keep the day they had.
+ */
+export async function setMealPrep(days: number): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const d = Math.round(Number(days));
+    if (!Number.isFinite(d) || d < 0 || d > 127) return "Pick the prep day.";
+    const { data: current, error: lookup } = await sb.from("habits").select("id, days, retired_on").eq("card", "mealprep").is("retired_on", null).maybeSingle();
+    if (lookup) {
+      if (missingColumn(lookup)) return NEEDS_0009;
+      throw lookup;
+    }
+    if (current && current.days === d) return;
+    let doneToday = false;
+    if (current) {
+      const { data: log } = await sb.from("log_entries").select("id").eq("habit_id", current.id).eq("day", day).is("undone_at", null).limit(1);
+      doneToday = Boolean(log?.length);
+      // The old one is retired today and a new one starts today (one in use at a time).
+      const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", current.id);
+      if (error) throw error;
+    }
+    if (d === 0) return;
+    const { data: made, error } = await sb.from("habits").insert({ card: "mealprep", kind: "yesno", name: "Meal prep", days: d, time_of_day: "any", active_from: day }).select("id").single();
+    if (error) {
+      if (missingColumn(error)) return NEEDS_0009;
+      throw error;
+    }
+    // Today's prep, if already marked done, stays done.
+    if (doneToday) {
+      const { error: logErr } = await sb.from("log_entries").insert({ habit_id: made.id, day });
+      if (logErr) throw logErr;
+    }
+  });
+  revalidatePath("/", "layout");
+  return result;
 }

@@ -7,6 +7,19 @@ Newest first. Seth's calls are recorded close to how he said them.
 
 
 
+
+## 2026-12-20 — Sprint 3.2 choices (more habits, meals)
+
+- **Where your own habits show:** in Today's plan, as in the approved design ("Phone down, read · Habit"), under a "Habits" heading; on the phone, where the plan isn't shown, a Habits card after Supplements. A count habit has − and +; a yes/no habit is a tick.
+- **Fixed after creation:** a habit's weekdays and whether it's "at least" or "at most" can't be changed (the database refuses), so past days are always judged by the rules they had. To change them: remove the habit and add a new one. Name, unit, area, time of day and the daily number (from today on) can change.
+- **"At most" habits** (say, coffee) don't count toward the day's progress ring, because a limit isn't a task to tick off; they show amber when over.
+- **Meals:** each meal is home, out or skipped, kept in its own table; the newest entry that isn't undone is the meal's state. A day is green with no meals out and all three logged (skipped counts as logged), amber with one out, orange with two or more (in the week grid: met, part, missed). The weekly limit on meals out is optional (Settings > Habits > Meals out, 1 to 21).
+- **Meal prep:** a yes/no on the prep weekdays; changing the day retires the old one and starts a new one from today.
+- **Ideas offered in Add habit** (Read, Phone down by 9, Walk, Stretch, Coffee) are generic starting points, not anyone's plan.
+- **Streak choices** stay the five fixed groups for now; picking a streak for your own habit is in BACKLOG.
+- **Moved:** filling in a past day from Week's habit grid goes to Sprint 3.3, because this sprint ran large.
+- **Works before the database update:** until Seth applies 0009, Today and Week load as before and Settings says the update is needed for your own habits, meals and meal prep.
+
 ## 2026-12-19 — Fuel A2, a meal-prep page, goals as recommended (Sprint 3.1, round 2)
 
 - **Fuel:** Seth: "I think I prefer A2." Today's three meals as labelled buttons (home, out, skipped), the week as a strip below.

@@ -2,7 +2,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { summarizeDay } from "./build";
 import { cleanText, type Tap } from "./taps";
-import type { CheckinRow, HabitRow, ItemRow, LogRow, TargetRow } from "./types";
+import type { CheckinRow, ItemRow, LogRow, TargetRow } from "./types";
+import { allHabits, allMeals } from "./load";
 
 /**
  * Late taps: a tap made on the device before midnight that only reaches Ember after its day has
@@ -130,6 +131,116 @@ export async function saveLateTap(userId: string, tap: Tap): Promise<string | vo
       if (error && !isDuplicate(error)) throw error;
       return;
     }
+    case "habit":
+    case "habitDone": {
+      const { data: found, error: lookup } = await db
+        .from("habits")
+        .select("id, kind, card, active_from, retired_on")
+        .eq("user_id", userId)
+        .eq("id", tap.habitId)
+        .in("card", ["custom", "mealprep"])
+        .lte("active_from", day)
+        .maybeSingle();
+      if (lookup) throw lookup;
+      if (!found || (found.retired_on !== null && found.retired_on <= day)) return;
+      const at = new Date(tap.at!).toISOString();
+      if (tap.kind === "habit") {
+        if (found.kind !== "count") return;
+        if (tap.delta === 1) {
+          const { error } = await db.from("log_entries").insert({ user_id: userId, habit_id: found.id, day, client_id: tap.id, logged_at: at });
+          if (error && !isDuplicate(error)) throw error;
+          return;
+        }
+        const { data: already } = await db.from("log_entries").select("id").eq("user_id", userId).eq("undo_client_id", tap.id).maybeSingle();
+        if (already) return;
+        const { data: last, error: lastErr } = await db
+          .from("log_entries")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("habit_id", found.id)
+          .eq("day", day)
+          .is("undone_at", null)
+          .order("logged_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lastErr) throw lastErr;
+        if (!last) return;
+        const { error } = await db.from("log_entries").update({ undone_at: new Date().toISOString(), undo_client_id: tap.id }).eq("id", last.id).eq("user_id", userId).is("undone_at", null);
+        if (error && !isDuplicate(error)) throw error;
+        return;
+      }
+      if (found.kind !== "yesno") return;
+      // Only entries older than this tap give way to it; a newer tick or untick (another device) stands.
+      const { data: newer } = await db.from("log_entries").select("id").eq("user_id", userId).eq("habit_id", found.id).eq("day", day).or(`logged_at.gt."${at}",undone_at.gt."${at}"`).limit(1);
+      if (newer?.length) return;
+      const { data: active, error: listErr } = await db.from("log_entries").select("id").eq("user_id", userId).eq("habit_id", found.id).eq("day", day).is("undone_at", null).lt("logged_at", at);
+      if (listErr) throw listErr;
+      if (tap.done) {
+        if (active?.length) return;
+        const { error } = await db.from("log_entries").insert({ user_id: userId, habit_id: found.id, day, client_id: tap.id, logged_at: at });
+        if (error && !isDuplicate(error)) throw error;
+      } else if (active?.length) {
+        const { error } = await db
+          .from("log_entries")
+          .update({ undone_at: new Date().toISOString() })
+          .eq("user_id", userId)
+          .in(
+            "id",
+            active.map((a) => a.id),
+          );
+        if (error) throw error;
+      }
+      return;
+    }
+    case "meal": {
+      // Meals count only once the meals habit exists that day (it's made with the first meal logged).
+      let meals = await habitActive(db, userId, "meals", day);
+      if (!meals) {
+        // The very first meal was logged offline: start meals from that day.
+        const { data: any, error: anyErr } = await db.from("habits").select("id, active_from").eq("user_id", userId).eq("card", "meals").maybeSingle();
+        if (anyErr) throw anyErr;
+        if (any) {
+          // Meals were started (on another device) after this day: start them from this day instead.
+          const { error } = await db.from("habits").update({ active_from: day }).eq("id", any.id).eq("user_id", userId).gt("active_from", day);
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("habits").insert({ user_id: userId, card: "meals", kind: "count", direction: "at_most", name: "Meals", active_from: day });
+          if (error && !isDuplicate(error)) throw error;
+        }
+        meals = await habitActive(db, userId, "meals", day);
+        if (!meals) return;
+      }
+      const { data: already, error: firstErr } = await db.from("meal_logs").select("id").eq("user_id", userId).eq("client_id", tap.id).maybeSingle();
+      if (firstErr && ["42P01", "PGRST205", "42703"].includes(firstErr.code ?? "")) return "Logging meals needs Ember's database update 0009.";
+      if (already) return;
+      const at = new Date(tap.at!).toISOString();
+      // Entries made after this tap (on another device) stay; older ones give way to it.
+      const { data: older, error: listErr } = await db
+        .from("meal_logs")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("day", day)
+        .eq("meal", tap.meal)
+        .is("undone_at", null)
+        .lt("logged_at", at);
+      if (listErr) throw listErr;
+      if (older?.length) {
+        const { error } = await db
+          .from("meal_logs")
+          .update({ undone_at: new Date().toISOString() })
+          .eq("user_id", userId)
+          .in(
+            "id",
+            older.map((o) => o.id),
+          );
+        if (error) throw error;
+      }
+      if (tap.state) {
+        const { error } = await db.from("meal_logs").insert({ user_id: userId, day, meal: tap.meal, state: tap.state, client_id: tap.id, logged_at: at });
+        if (error && !isDuplicate(error)) throw error;
+      }
+      return;
+    }
     case "gratEdit": {
       const { error } = await db
         .from("daily_items")
@@ -156,28 +267,30 @@ export async function rescoreDay(userId: string, day: string): Promise<void> {
   if (markerError) throw markerError;
   if (!marker) return;
 
-  const [habits, targets, logs, items, checkins] = await Promise.all([
-    db.from("habits").select("id, card, name, time_of_day, sort, active_from, retired_on").eq("user_id", userId).lte("active_from", day),
+  const [habits, targets, logs, items, checkins, meals] = await Promise.all([
+    allHabits(db, userId, day),
     db.from("habit_targets").select("habit_id, target, effective_from").eq("user_id", userId).lte("effective_from", day),
     db.from("log_entries").select("habit_id, value, undone_at").eq("user_id", userId).eq("day", day).is("undone_at", null),
     db.from("daily_items").select("position, text, done_at, list").eq("user_id", userId).eq("day", day),
     db.from("checkins").select("part, mood, note").eq("user_id", userId).eq("day", day),
+    allMeals(db, userId, day, day),
   ]);
-  const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error;
+  const err = targets.error ?? logs.error ?? items.error ?? checkins.error;
   if (err) throw err;
 
   const rows = summarizeDay(day, {
-    habits: (habits.data ?? []) as HabitRow[],
+    habits,
     targets: (targets.data ?? []) as TargetRow[],
     logs: (logs.data ?? []) as LogRow[],
     items: (items.data ?? []) as ItemRow[],
     checkins: (checkins.data ?? []) as CheckinRow[],
+    meals,
   }).map((r) => ({ ...r, user_id: userId }));
 
   const { error } = await db.from("day_summaries").upsert(rows, { onConflict: "user_id,day,key" });
   if (error) throw error;
   // A group that no longer has a result that day (rare) loses its old row.
   const keys = rows.map((r) => r.key);
-  const { error: delError } = await db.from("day_summaries").delete().eq("user_id", userId).eq("day", day).not("key", "in", `(${keys.join(",")})`);
+  const { error: delError } = await db.from("day_summaries").delete().eq("user_id", userId).eq("day", day).not("key", "in", `(${keys.map((k) => `"${k}"`).join(",")})`);
   if (delError) throw delError;
 }

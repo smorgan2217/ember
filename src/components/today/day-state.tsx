@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { dayProgress, rollDay } from "@/lib/day-data/build";
-import type { DayData, DayPart, TimeOfDay } from "@/lib/day-data/types";
+import type { DayData, DayPart, Meal, MealState, TimeOfDay } from "@/lib/day-data/types";
 import { applyTap, cleanText, isValidTap, keepWaiting, MAX_AGE_MS, MAX_REFUSALS, newTapId, outboxKey, type Tap, type TapBody } from "@/lib/day-data/taps";
 import { dayKey, msUntilNextDay } from "@/lib/day";
 import { addSupplement, getToday, sendTap, setWaterGoal } from "@/app/(app)/day-actions";
@@ -46,6 +46,12 @@ type DayState = {
   editGrat: (position: number, text: string) => void;
   moveTop: (from: 1 | 2 | 3, to: 1 | 2 | 3) => void;
   carry: (text: string) => void;
+  /** One more (or one fewer) for a counted habit of your own. */
+  bumpHabit: (habitId: string, delta: 1 | -1) => void;
+  /** Ticks or unticks a yes/no habit (including meal prep). */
+  toggleHabit: (habitId: string) => void;
+  /** Sets a meal to home, out or skipped; the same choice again clears it. */
+  setMeal: (meal: Meal, state: MealState) => void;
   done: number;
   total: number;
 };
@@ -377,6 +383,17 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
       }
       tap({ kind: "carry", text });
     },
+    bumpHabit: (habitId, delta) => {
+      const h = data.habits.find((x) => x.habitId === habitId);
+      if (!h || h.kind !== "count" || (delta === -1 && h.count === 0)) return;
+      tap({ kind: "habit", habitId, delta });
+    },
+    toggleHabit: (habitId) => {
+      if (data.mealPrep?.habitId === habitId) return void tap({ kind: "habitDone", habitId, done: !data.mealPrep.done });
+      const h = data.habits.find((x) => x.habitId === habitId);
+      if (h && h.kind === "yesno") tap({ kind: "habitDone", habitId, done: h.count === 0 });
+    },
+    setMeal: (meal, state) => tap({ kind: "meal", meal, state: data.meals[meal] === state ? null : state }),
     done,
     total,
     resync: refresh,
