@@ -60,6 +60,10 @@ export type DayData = {
   goalsOnToday?: boolean;
   /** The running workout experiment and the idea bank (none before database update 0011). */
   experiment?: import("../experiments").ExperimentToday;
+  /** People to stay in touch with, and reach-outs this week (none before database update 0012). */
+  people?: import("../people").PeopleToday;
+  /** The life areas and this week's and last week's reviews (none before database update 0012). */
+  reviews?: import("../reviews").ReviewsToday;
   /** Database update 0009 isn't applied yet: your own habits, meals and meal prep wait for it. */
   needsUpdate?: boolean;
 };

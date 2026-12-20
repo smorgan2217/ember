@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.6 — 2026-12-20
+
+- Connection: keep a list of people to stay in touch with, how and how often. The card shows who's due; tap Done when you've reached out and their clock starts again. Snooze someone for a week, or change them in place.
+- Weekly review: from Sunday 6 pm, write what went well, what was hard, one thing to try next week, and rate each life area 1 to 10. It shows on Week (and on Today until it's saved, through Monday), and you can change it until Saturday. Choose your life areas in Settings.
+- The 2027 screen is complete: each habit's days through the year, your best runs, saved reviews, and what's running now.
+- Needs database update 0012 (until then, everything else works as before).
+
 ## 0.3.5 — 2026-12-20
 
 - Workout experiments: try one workout idea for 7 days and rate how much you enjoyed each session, 1 to 10. The Workout card shows a bar per day. On day 7 it turns into the review: keep it (it becomes a habit), tweak it (one change, 7 more days) or drop it (keep the lesson).

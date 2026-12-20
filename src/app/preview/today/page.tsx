@@ -13,17 +13,17 @@ import type { Agenda } from "@/lib/calendar/types";
  * With `?offline=1` the outbox is switched on, to test taps waiting with the browser offline;
  * `?side=left` puts the edge menu on the left; `?calendar=1` shows the real Plan and Next up
  * cards with made-up events (`?calendar=none` with no calendars); `?exp=review` or `?exp=none` shows
- * the workout experiment at its day 7 review, or with none running.
+ * the workout experiment at its day 7 review, or with none running; `?review=1` opens the weekly review.
  * Returns 404 in production.
  */
 export default async function PreviewToday({ searchParams }: PageProps<"/preview/today">) {
-  const { theme, empty, offline, side, calendar, exp } = await searchParams;
+  const { theme, empty, offline, side, calendar, exp, review } = await searchParams;
   if (process.env.NODE_ENV === "production" && process.env.EMBER_PREVIEW !== "1") notFound();
   const t = typeof theme === "string" ? parseTheme(theme) : undefined;
   return (
     <div data-theme={t} className="relative text-text">
       {t && <div aria-hidden="true" className="fixed inset-0 -z-10 bg-bg" />}
-      <AppShell title="Sam's 2027" theme={t ?? "classic"} side={side === "left" ? "left" : "right"} isAdmin day={empty ? emptyDay(dayKey()) : sampleDay(dayKey(), exp === "review" || exp === "none" ? exp : "run")} sample={!offline} userId={offline ? "00000000-0000-4000-8000-000000000000" : undefined}>
+      <AppShell title="Sam's 2027" theme={t ?? "classic"} side={side === "left" ? "left" : "right"} isAdmin day={empty ? emptyDay(dayKey()) : sampleDay(dayKey(), exp === "review" || exp === "none" ? exp : "run", review === "1")} sample={!offline} userId={offline ? "00000000-0000-4000-8000-000000000000" : undefined}>
         <main>
           <TodayView {...todayHeader("Sam")} agenda={calendar ? previewAgenda(dayKey(), calendar === "none") : undefined} />
         </main>

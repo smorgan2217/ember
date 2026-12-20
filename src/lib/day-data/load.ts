@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, buildDay, daysFrom, summarizeDay, weekGrid, weekOf } from "./build";
 import type { CheckinRow, DayData, DayRaw, HabitRow, ItemRow, LogRow, MealRow, StreakKey, SummaryRow, TargetRow } from "./types";
 import { goalProgress, type GoalRow } from "../goals";
+import { buildPeople, type PeopleToday, type PersonRow, type ReachRow } from "../people";
+import { cleanAreas, mondayOf, toReview, type Review, type ReviewRow, type ReviewsToday } from "../reviews";
 import { buildExperimentToday, buildHistory, type ExperimentRow, type ExperimentToday, type PastExperiment, type SessionRow } from "../experiments";
 import { STREAK_KEYS } from "./types";
 
@@ -11,6 +13,8 @@ const BASE_COLS = "id, card, kind, name, time_of_day, sort, active_from, retired
 const HABIT_COLS = `${BASE_COLS}, direction, unit, area, days`;
 const MEAL_COLS = "meal, state, logged_at, undone_at";
 export const EXP_COLS = "id, title, why, plan, status, start_day, end_day, lesson, change, parent_id, created_at";
+const PERSON_COLS = "id, name, how, every_days, snoozed_until, sort, added_on";
+export const REVIEW_COLS = "week_start, went_well, hard, try_next, ratings, saved_at, updated_at";
 const SESSION_COLS = "experiment_id, day, enjoyment, note, logged_at, undone_at";
 export const GOAL_COLS = "id, title, why, period, period_start, period_end, measure, habit_key, direction, target, sort, done_at";
 
@@ -49,7 +53,7 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
   const monday = weekOf(day).monday;
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting, experiment] = await Promise.all([
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting, experiment, people, reviews] = await Promise.all([
     habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
@@ -66,6 +70,8 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     supabase.from("goals").select(GOAL_COLS).is("removed_at", null).gte("period_end", day).or(`period_start.lte.${day},period.eq.year`).order("sort").order("created_at"),
     supabase.from("settings").select("value").eq("key", "habit_goals_on_today").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
     loadExperimentToday(supabase),
+    loadPeople(supabase, day),
+    loadReviews(supabase, day),
   ]);
   const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error ?? weekMeals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
@@ -106,6 +112,8 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     goals: goalRows.map((g) => goalProgress(g, day, closedRows, todayRows)),
     goalsOnToday: goalsSetting.error ? true : goalsSetting.data?.value !== false,
     ...(experiment ? { experiment } : {}),
+    ...(people ? { people } : {}),
+    ...(reviews ? { reviews } : {}),
   };
   return needsUpdate ? { ...withGoals, needsUpdate } : withGoals;
 }
@@ -126,6 +134,80 @@ export async function loadExperimentToday(supabase: SupabaseClient): Promise<Exp
   ]);
   if (sessions.error) throw new Error(`Could not load sessions: ${sessions.error.message}`);
   return buildExperimentToday(rows, (sessions.data ?? []) as SessionRow[], parent.data ? [parent.data as ExperimentRow] : []);
+}
+
+/** People and their last contacts (a year back covers the longest gap). Undefined before update 0012. */
+export async function loadPeople(supabase: SupabaseClient, day: string): Promise<PeopleToday | undefined> {
+  const { data, error } = await supabase.from("people").select(PERSON_COLS).is("removed_at", null).order("sort").order("created_at");
+  if (error) {
+    if (notYet(error)) return undefined;
+    throw new Error(`Could not load people: ${error.message}`);
+  }
+  const rows = (data ?? []) as PersonRow[];
+  if (!rows.length) return { list: [], weekCount: 0 };
+  const reaches = await readAll<ReachRow>((from, to) =>
+    supabase.from("reach_outs").select("person_id, day, logged_at, undone_at").is("undone_at", null).gte("day", addDays(day, -400)).lte("day", day).order("day").range(from, to),
+  );
+  return buildPeople(rows, reaches, day, weekOf(day).monday);
+}
+
+/** The life areas and the two reviews that can be open (this week's and last week's). Undefined before update 0012. */
+export async function loadReviews(supabase: SupabaseClient, day: string): Promise<ReviewsToday | undefined> {
+  const monday = mondayOf(day);
+  const last = addDays(monday, -7);
+  const [rows, areas] = await Promise.all([
+    supabase.from("weekly_reviews").select(REVIEW_COLS).in("week_start", [monday, last]),
+    supabase.from("settings").select("value").eq("key", "life_areas").lte("effective_from", day).order("effective_from", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (rows.error) {
+    if (notYet(rows.error)) return undefined;
+    throw new Error(`Could not load reviews: ${rows.error.message}`);
+  }
+  const list = ((rows.data ?? []) as ReviewRow[]).map(toReview);
+  return {
+    areas: cleanAreas(areas.error ? null : areas.data?.value),
+    thisWeek: list.find((r) => r.weekStart === monday) ?? null,
+    lastWeek: list.find((r) => r.weekStart === last) ?? null,
+  };
+}
+
+/** One week's saved review, for Week's other weeks. Null if none (or before update 0012). */
+export async function loadWeekReview(supabase: SupabaseClient, monday: string): Promise<Review | null> {
+  const { data, error } = await supabase.from("weekly_reviews").select(REVIEW_COLS).eq("week_start", monday).maybeSingle();
+  if (error || !data) return null;
+  return toReview(data as ReviewRow);
+}
+
+export type YearData = {
+  from: string;
+  to: string;
+  summaries: { day: string; key: string; met: boolean; value: number }[];
+  names: Record<string, string>;
+  reviews: Review[];
+};
+
+/**
+ * The 2027 screen's year: each habit's day results (from day summaries) and the saved weekly
+ * reviews. Before the year starts, the last 52 weeks are shown instead.
+ */
+export async function loadYear(supabase: SupabaseClient, today: string, year: number): Promise<YearData> {
+  const started = today >= `${year}-01-01`;
+  const from = started ? `${year}-01-01` : weekOf(addDays(today, -7 * 51)).monday;
+  const to = started ? `${year}-12-31` : addDays(today, -1);
+  const [summaries, habits, reviews] = await Promise.all([
+    readAll<SummaryRow>((f, t) => supabase.from("day_summaries").select("day, key, value, target, met").gte("day", from).lte("day", to).neq("key", "day").order("day").order("key").range(f, t)),
+    habitRows((cols) => supabase.from("habits").select(cols).in("card", ["custom", "mealprep"]) as unknown as Q<HabitRow>),
+    supabase.from("weekly_reviews").select(REVIEW_COLS).order("week_start", { ascending: false }).limit(120),
+  ]);
+  const names: Record<string, string> = {};
+  for (const h of (habits.data ?? []) as HabitRow[]) names[`h:${h.id}`] = h.card === "mealprep" ? "Meal prep" : h.name;
+  return {
+    from,
+    to,
+    summaries: summaries.map((r) => ({ day: r.day, key: r.key, met: r.met, value: Number(r.value) })),
+    names,
+    reviews: reviews.error ? [] : ((reviews.data ?? []) as ReviewRow[]).map(toReview),
+  };
 }
 
 /** Finished experiments with their ratings, for the 2027 screen. Empty before database update 0011. */

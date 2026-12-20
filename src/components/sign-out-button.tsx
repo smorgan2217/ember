@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { OUTBOX_PREFIX } from "@/lib/day-data/taps";
+import { DRAFT_PREFIX } from "@/lib/reviews";
 
 /** Taps still waiting in this browser, for any account. */
 function waitingTaps(): number {
@@ -24,7 +25,7 @@ function clearTaps() {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(OUTBOX_PREFIX)) keys.push(k);
+      if (k?.startsWith(OUTBOX_PREFIX) || k?.startsWith(DRAFT_PREFIX)) keys.push(k);
     }
     keys.forEach((k) => localStorage.removeItem(k));
   } catch {

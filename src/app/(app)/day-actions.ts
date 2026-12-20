@@ -546,6 +546,37 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
           if (error && !isDuplicate(error)) throw error;
         }
       });
+    case "reach":
+      return withDay(async (sb, day) => {
+        const { data: already, error: firstErr } = await sb.from("reach_outs").select("id").eq("client_id", tap.id).maybeSingle();
+        if (firstErr && missingColumn(firstErr)) return NEEDS_0012; // not retried: it can't save until the update
+        if (firstErr) throw firstErr;
+        if (already) return;
+        const { data: active, error: listErr } = await sb.from("reach_outs").select("id, logged_at").eq("person_id", tap.personId).eq("day", day).is("undone_at", null);
+        if (listErr) throw listErr;
+        if (tap.done) {
+          if (active?.length) return; // already marked today
+          const { error } = await sb.from("reach_outs").insert({ person_id: tap.personId, day, client_id: tap.id });
+          if (error && !isDuplicate(error)) {
+            if (/person wasn.t found/.test(error.message ?? "")) return "That person was removed, so the reach-out wasn't saved.";
+            throw error;
+          }
+          return;
+        }
+        // Take back only what was marked before this tap was made; a newer Done (another device) stays.
+        const made = typeof tap.at === "number" ? tap.at : Date.now();
+        const older = (active ?? []).filter((a) => Date.parse(a.logged_at) <= made);
+        if (older.length) {
+          const { error } = await sb
+            .from("reach_outs")
+            .update({ undone_at: new Date().toISOString() })
+            .in(
+              "id",
+              older.map((a) => a.id),
+            );
+          if (error) throw error;
+        }
+      });
     case "session":
       return withDay(async (sb, day) => {
         const { data: already, error: firstErr } = await sb.from("experiment_sessions").select("id").eq("client_id", tap.id).maybeSingle();
@@ -594,6 +625,7 @@ type HabitInput = {
   timeOfDay: TimeOfDay;
 };
 const NEEDS_0009 = "Ember's database needs update 0009 for this. Apply it in Supabase, then try again.";
+const NEEDS_0012 = "Ember's database needs update 0012 for reach-outs. Apply it in Supabase, then try again.";
 const NEEDS_0011 = "Ember's database needs update 0011 for workout experiments. Apply it in Supabase, then try again.";
 const missingColumn = (e: unknown) => ["42703", "PGRST204", "42P01", "PGRST205"].includes((e as { code?: string } | null)?.code ?? "");
 

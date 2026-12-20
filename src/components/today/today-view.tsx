@@ -7,6 +7,9 @@ import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } f
 import { AgendaProvider, KidsNote, NextUpCard, PlanCard } from "./agenda";
 import { Fuel, HabitsCard } from "./habit-cards";
 import { ExperimentCard } from "./experiment-card";
+import { ConnectionCard } from "./connection-card";
+import { ReviewCard, useDenverHour } from "@/components/reviews/review-card";
+import { showOnToday } from "@/lib/reviews";
 import type { Agenda } from "@/lib/calendar/types";
 import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
 import { headerDate } from "@/lib/day";
@@ -29,6 +32,8 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
   // The date always follows the day on screen (it can move on at midnight before the page reloads).
   const p = state.sample ? props : { ...props, ...headerDate(state.data.day) };
   const pct = state.total ? state.done / state.total : 0;
+  const hour = useDenverHour();
+  const review = showOnToday(state.data.day, hour, state.data.reviews);
   const hint = state.sample
     ? "Sample day shown in the preview."
     : state.data.loadFailed
@@ -44,7 +49,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
       <div className="hidden sm:grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 items-start min-[1100px]:items-stretch min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:h-[max(600px,calc(100dvh-40px))]">
         <Hero {...p} pct={pct} hint={hint} className="col-span-2" />
         <TopThree />
-        <ClaudeNote reply />
+        {review ? <ReviewCard compact className="min-[1100px]:h-0 min-[1100px]:min-h-full" /> : <ClaudeNote reply />}
         <PlanCard />
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
           <ExperimentCard />
@@ -57,7 +62,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
           <Gratitude grow />
         </div>
         <div className="flex flex-col gap-3 min-w-0 min-h-0 self-stretch">
-          <Connection />
+          <ConnectionCard />
           <ThisWeek />
           <Streaks />
         </div>
@@ -66,6 +71,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
       {/* Phone: one column, in the order set out in the spec. */}
       <div className="sm:hidden flex flex-col gap-3">
         <Hero {...p} pct={pct} hint={hint} compact />
+        {review && <ReviewCard compact />}
         <ClaudeNote />
         <TopThree />
         <NextUpCard />
@@ -76,7 +82,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
         <Fuel />
         <CheckIn />
         <Gratitude />
-        <Connection />
+        <ConnectionCard />
         <Streaks />
       </div>
     </AgendaProvider>
@@ -129,23 +135,3 @@ function ClaudeNote({ reply }: { reply?: boolean }) {
     </Card>
   );
 }
-
-function Connection({ grow }: { grow?: boolean }) {
-  return (
-    <Card label="Connection" className={grow ? "flex-1 min-h-0" : "min-h-0 max-h-[45%]"}>
-      <CardHead title="Connection" right="2 this week" />
-      <div className="min-h-0 overflow-y-auto flex flex-col">
-      {SAMPLE.people.map((p) => (
-        <div key={p.name} className="flex items-center justify-between gap-2 min-h-10">
-          <div className="min-w-0">
-            <div className="text-sm font-semibold">{p.name}</div>
-            <div className="text-xs text-sub">{p.meta}</div>
-          </div>
-          <span className="min-h-[34px] px-3 inline-flex items-center rounded-[9px] text-xs font-semibold border border-line text-sub">{p.cta}</span>
-        </div>
-      ))}
-      </div>
-    </Card>
-  );
-}
-

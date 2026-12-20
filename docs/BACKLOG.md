@@ -48,3 +48,11 @@
 - Two ideas added at the very same moment can pass the limit of 15 (no lock on the count).
 - In the day 7 review with Keep's fields open, Supplements below shrinks to its heading on a 1280 by 720 window until the review is done.
 
+## From the Sprint 3.5 review (2026-12-20)
+
+- On the 2027 map, a day over an "at most" limit shows as partly done rather than missed.
+- A draft typed late on Saturday can't be saved once the week's review closes at midnight; it stays on the device.
+- The life areas setting isn't checked by the database (the app falls back to the defaults on anything odd).
+- A reach-out that arrives late for someone removed after midnight is still saved for that day.
+- The 2027 preview's sample reviews have no Sample tag (preview only).
+

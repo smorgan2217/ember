@@ -14,14 +14,14 @@ import type { Agenda, AgendaEvent } from "@/lib/calendar/types";
  */
 export default async function PreviewWeek({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production" && process.env.EMBER_PREVIEW !== "1") notFound();
-  const { theme, layout } = await searchParams;
+  const { theme, layout, review } = await searchParams;
   const t = typeof theme === "string" ? parseTheme(theme) : undefined;
   const today = dayKey();
   const monday = weekOf(today).monday;
   return (
     <div data-theme={t} className="relative text-text">
       {t && <div aria-hidden="true" className="fixed inset-0 -z-10 bg-bg" />}
-      <AppShell title="Sam's 2027" theme={t ?? "classic"} isAdmin day={sampleDay(today)} sample>
+      <AppShell title="Sam's 2027" theme={t ?? "classic"} isAdmin day={sampleDay(today, "run", review === "1")} sample>
         <WeekView monday={monday} today={today} initial={previewWeek(monday)} grid={null} layout={layout === "lanes" ? "lanes" : "grid"} />
       </AppShell>
     </div>

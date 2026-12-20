@@ -27,6 +27,8 @@ type Result = Awaited<ReturnType<typeof getToday>> & { stale?: boolean; retry?: 
 
 type DayState = {
   sample: boolean;
+  /** The signed-in person (none in the preview). */
+  userId?: string;
   data: DayData;
   error: string | null;
   clearError: () => void;
@@ -54,6 +56,8 @@ type DayState = {
   setMeal: (meal: Meal, state: MealState) => void;
   /** Rates today's workout session 1 to 10 with an optional note, or clears it (null). */
   rateSession: (experimentId: string, enjoyment: number | null, note: string) => void;
+  /** Marks a person reached today, or takes it back. */
+  toggleReach: (personId: string) => void;
   /** Saves straight to the server (goals, settings) and settles on the day it returns. */
   save: (fn: () => Promise<{ ok: boolean; error?: string; day?: DayData }>) => Promise<boolean>;
   done: number;
@@ -334,6 +338,7 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
 
   const value: DayState = {
     sample,
+    userId,
     data,
     error,
     clearError: () => setError(null),
@@ -400,6 +405,10 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     save: async (fn) => (sample ? true : direct(fn as () => Promise<Result>)),
     setMeal: (meal, state) => tap({ kind: "meal", meal, state: data.meals[meal] === state ? null : state }),
     rateSession: (experimentId, enjoyment, note) => tap({ kind: "session", experimentId, enjoyment, note: cleanText(note, 200) }),
+    toggleReach: (personId) => {
+      const p = data.people?.list.find((x) => x.id === personId);
+      if (p) tap({ kind: "reach", personId, done: !p.doneToday });
+    },
     done,
     total,
     resync: refresh,

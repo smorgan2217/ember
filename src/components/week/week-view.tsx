@@ -1,5 +1,8 @@
 "use client";
 
+import { ReviewCard, SavedReview, useOpenReview } from "@/components/reviews/review-card";
+import { weekLabel as reviewWeekLabel, type Review } from "@/lib/reviews";
+
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -8,7 +11,7 @@ import { LATE_ENTRY_DAYS, MEAL_LABEL, MEALS, type MealState } from "@/lib/day-da
 import { changeEvent, refreshWeek } from "@/app/(app)/calendar-actions";
 import { EventEditor, PullToRefresh } from "@/components/today/agenda";
 import { useDay } from "@/components/today/day-state";
-import { LockIcon, SampleTag } from "@/components/today/parts";
+import { LockIcon } from "@/components/today/parts";
 import { addDays } from "@/lib/day-data/build";
 import { weekColor, weekLabel, type DayData } from "@/lib/day-data/types";
 import { GoalList, habitOptions } from "@/components/goals/goals";
@@ -31,14 +34,14 @@ import { allDayBars, dropTarget, hhmmOf, hourRange, kidsDays, placeDay, pieceOn,
 export type WeekLayout = "grid" | "lanes";
 export const WEEK_LAYOUT_COOKIE = "ember-week-layout";
 
-type Props = { monday: string; today: string; initial: Agenda; grid: DayData["week"] | null; goals?: Goal[] | null; layout: WeekLayout };
+type Props = { monday: string; today: string; initial: Agenda; grid: DayData["week"] | null; goals?: Goal[] | null; review?: Review | null; layout: WeekLayout };
 type Editing = { kind: "event"; id: string } | { kind: "new"; day: string; start: string; end: string } | null;
 
 const DAY_NAME = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dateNum = (d: string) => Number(d.slice(8));
 const monthName = (d: string) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
-export function WeekView({ monday, today, initial, grid, goals: otherGoals, layout: initialLayout }: Props) {
+export function WeekView({ monday, today, initial, grid, goals: otherGoals, review: otherReview, layout: initialLayout }: Props) {
   const { data, sample, save } = useDay();
   const [agenda, setAgenda] = useState(initial);
   const [layout, setLayout] = useState<WeekLayout>(initialLayout);
@@ -209,13 +212,14 @@ export function WeekView({ monday, today, initial, grid, goals: otherGoals, layo
         </div>
         <aside className="hidden min-[1280px]:flex w-[290px] shrink-0 flex-col gap-3 min-h-0">
           <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} />
-          <ReviewSample />
+          <WeekReview monday={monday} thisWeek={isThisWeek} saved={otherReview ?? null} className="max-h-[60%] shrink-0" />
         </aside>
       </div>
 
       {/* Tablet and small laptops: goals under the week (wide screens have them at the side). */}
       <div className="hidden sm:max-[1279px]:block">
         <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} phone />
+        <WeekReview monday={monday} thisWeek={isThisWeek} saved={otherReview ?? null} />
       </div>
 
       {/* Phone */}
@@ -226,6 +230,7 @@ export function WeekView({ monday, today, initial, grid, goals: otherGoals, layo
           <PhoneList days={days} today={today} agenda={agenda} kids={kids} habits={habits} editingId={selected?.id} onOpen={open} onEmpty={openNew} onMove={move} panelDay={editDay} panel={<InView open={Boolean(editing)}>{panel}</InView>} />
         )}
         <WeekGoals thisWeek={isThisWeek} data={data} other={otherGoals ?? []} save={save} today={today} phone />
+        <WeekReview monday={monday} thisWeek={isThisWeek} saved={otherReview ?? null} />
       </div>
     </main>
     </PickDay.Provider>
@@ -988,20 +993,18 @@ function WeekGoals({ thisWeek, data, other, save, today, phone }: { thisWeek: bo
   );
 }
 
-/** The Sunday review, shown where it will go (sample until Sprint 3.5). */
-function ReviewSample() {
+/**
+ * The weekly review on Week: on this week (and on the week whose review is open) the card to write
+ * it; on other weeks, that week's saved review, read only.
+ */
+function WeekReview({ monday, thisWeek, saved, className = "" }: { monday: string; thisWeek: boolean; saved: Review | null; className?: string }) {
+  const { data } = useDay();
+  const open = useOpenReview();
+  if (thisWeek || open?.weekStart === monday) return <ReviewCard className={className} />;
   return (
-    <section className="card p-4 flex flex-col gap-2 border-accent-line!">
-      <h2 className="label text-accent flex items-center gap-2">
-        Weekly review <SampleTag />
-      </h2>
-      <p className="text-sm">
-        <b>Went well:</b> water every day, two good lifts.
-      </p>
-      <p className="text-sm">
-        <b>Hard:</b> Tuesday supplements.
-      </p>
-      <p className="text-xs text-sub">From Sunday 6 pm you write the week&apos;s review here (Sprint 3.5); Claude drafts it for you from Milestone 4.</p>
+    <section className={`card p-4 flex flex-col gap-2 min-h-0 overflow-y-auto ${className}`} aria-label="Weekly review">
+      <h2 className="label text-sub">Weekly review · {reviewWeekLabel(monday)}</h2>
+      {saved ? <SavedReview r={saved} areas={data.reviews?.areas ?? []} /> : <p className="text-xs text-sub">No review saved for that week.</p>}
     </section>
   );
 }

@@ -4,15 +4,21 @@ import { useDay } from "@/components/today/day-state";
 import { SampleTag } from "@/components/today/parts";
 import { GoalList, habitOptions } from "@/components/goals/goals";
 import { useState } from "react";
+import Link from "next/link";
+import type { YearData } from "@/lib/day-data/load";
+import { weekColor, weekLabel as rowLabel, type WeekKey } from "@/lib/day-data/types";
+import { cellsFor, keysIn, records, weeksOf } from "@/lib/year";
+import { SavedReview } from "@/components/reviews/review-card";
+import { weekLabel as reviewWeekLabel, type Review } from "@/lib/reviews";
 import { NewIdea, Text } from "@/components/today/experiment-card";
 import { removeIdea, startExperiment, updateExperiment } from "@/app/(app)/experiment-actions";
 import { dayNumber, IDEA_LIMIT, OUTCOME_LABEL, RUN_DAYS, stats, type Idea, type PastExperiment } from "@/lib/experiments";
 
 /**
- * The 2027 screen, Seth's pick A (one dashboard): the year's goals (3.3), the idea bank and past
- * workout experiments (3.4); the habit heat maps and records (3.5) show as a labelled sample.
+ * The 2027 screen, Seth's pick A (one dashboard): the year's goals and saved weekly reviews, what's
+ * running now, each habit's year of days with records, the idea bank and past workout experiments.
  */
-export function YearView({ today, year, history = [] }: { today: string; year: number; history?: PastExperiment[] }) {
+export function YearView({ today, year, history = [], yearData }: { today: string; year: number; history?: PastExperiment[]; yearData?: YearData | null }) {
   const { data, save } = useDay();
   const goals = (data.goals ?? []).filter((g) => g.period === "year");
   const before = today < `${year}-01-01`;
@@ -28,33 +34,15 @@ export function YearView({ today, year, history = [] }: { today: string; year: n
         <section className="card p-4 flex flex-col gap-3" aria-label={`${year} goals`}>
           <h2 className="label text-accent">{year} goals</h2>
           <GoalList goals={goals} habits={habitOptions(data)} save={save} today={today} period="year" empty={`What do you want from ${year}? Add a goal and the reason you want it.`} />
+          <SavedReviews reviews={yearData?.reviews ?? []} areas={data.reviews?.areas ?? []} />
         </section>
-        <section className="card p-4 flex flex-col gap-3 opacity-90" aria-label="Habits through the year">
-          <h2 className="label text-sub flex items-center gap-2">
-            Habits through the year <SampleTag />
-          </h2>
-          <HeatSample />
-          <p className="text-xs text-sub">A year of days for each habit, streak records and saved weekly reviews arrive in Sprint 3.5.</p>
-        </section>
+        <div className="flex flex-col gap-3 min-w-0">
+          <NowStrip today={today} />
+          <HabitYear data={yearData ?? null} started={!before} year={year} />
+        </div>
         <Experiments history={history} today={today} />
       </div>
     </main>
-  );
-}
-
-/** A faint sample of the year heat map (no real data). */
-function HeatSample() {
-  return (
-    <div className="flex gap-[3px] overflow-hidden" aria-hidden="true">
-      {Array.from({ length: 52 }, (_, w) => (
-        <span key={w} className="flex flex-col gap-[3px]">
-          {Array.from({ length: 7 }, (_, d) => {
-            const v = (w * 7 + d) % 5;
-            return <span key={d} className="block w-2 h-2 rounded-[2px]" style={{ background: w < 26 && v ? "var(--water)" : "var(--track)", opacity: w < 26 ? 0.25 + v * 0.18 : 0.4 }} />;
-          })}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -187,5 +175,126 @@ function PastRow({ x }: { x: PastExperiment }) {
       {x.status === "tweaked" && x.change && <div className="text-xs">Next run&apos;s change: {x.change}</div>}
       {x.lesson && <div className="text-xs">Learned: {x.lesson}</div>}
     </article>
+  );
+}
+
+/** What's running now: the workout experiment, with a way to Today. */
+function NowStrip({ today }: { today: string }) {
+  const { data } = useDay();
+  const r = data.experiment?.running;
+  if (!r) return null;
+  const s = stats(r.sessions);
+  return (
+    <section className="card px-4 py-3 flex items-center gap-3 flex-wrap" aria-label="Now">
+      <span className="label text-accent">Now</span>
+      <span className="text-sm font-semibold min-w-0 truncate">
+        {r.title}, day {Math.min(dayNumber(r.startDay, today), RUN_DAYS)} of {RUN_DAYS}
+      </span>
+      {s.average !== null && <span className="text-xs text-sub">avg {s.average} so far</span>}
+      <Link href="/" className="btn-quiet min-h-9! text-[13px]! ml-auto">
+        Open on Today
+      </Link>
+    </section>
+  );
+}
+
+const nameOf = (key: string, names: Record<string, string>) => (key.startsWith("h:") ? (names[key] ?? "Habit") : key === "meals" ? "Meals" : rowLabel({ key: key as WeekKey }));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Each habit's year as a map of days (pick a habit), and the longest runs. */
+function HabitYear({ data, started, year }: { data: YearData | null; started: boolean; year: number }) {
+  const { sample } = useDay();
+  const keys = data ? keysIn(data.summaries) : [];
+  const [pick, setPick] = useState<string | null>(null);
+  const key = pick && keys.includes(pick) ? pick : (keys[0] ?? null);
+  const weeks = data ? weeksOf(data.from, data.to) : [];
+  const cells = key && data ? cellsFor(key, data.summaries) : new Map();
+  const recs = data ? records(data.summaries) : [];
+  const color = key ? weekColor(key as WeekKey) : "var(--accent)";
+  return (
+    <section className="card p-4 flex flex-col gap-3 min-w-0" aria-label="Habits through the year">
+      <h2 className="label text-sub flex items-center gap-2">
+        {started ? `Habits through ${year}` : "Habits, the last 12 months"} {sample && <SampleTag />}
+      </h2>
+      {!data || keys.length === 0 ? (
+        <p className="text-xs text-sub">Each habit&apos;s days fill in here as days close: a square per day, brighter when met.</p>
+      ) : (
+        <>
+          <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Habit">
+            {keys.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={k === key}
+                onClick={() => setPick(k)}
+                className={`min-h-8 px-3 rounded-full text-xs font-semibold border ${k === key ? "bg-accent-soft text-accent border-accent-line" : "border-line text-sub"}`}
+              >
+                {nameOf(k, data.names)}
+              </button>
+            ))}
+          </div>
+          <div className="overflow-x-auto">
+            <div className="flex gap-[2px] w-max" role="img" aria-label={`${key ? nameOf(key, data.names) : ""}: one square per day, brighter when met`}>
+              {weeks.map((w, i) => {
+                const first = w.find((d) => d && d.endsWith("-01"));
+                return (
+                  <div key={i} className="flex flex-col gap-[2px]">
+                    <span className="h-3 w-[9px] overflow-visible text-[9.5px] leading-3 text-sub whitespace-nowrap">{first ? MONTHS[Number(first.slice(5, 7)) - 1] : ""}</span>
+                    {w.map((d, j) => {
+                      const c = d ? cells.get(d) : null;
+                      return (
+                        <span
+                          key={j}
+                          title={d ?? undefined}
+                          className="block w-[9px] h-[9px] rounded-[2px]"
+                          style={!d ? { opacity: 0 } : c === "met" ? { background: color } : c === "part" ? { background: color, opacity: 0.4 } : { background: "var(--track)", opacity: c === "missed" ? 1 : 0.45 }}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {recs.length > 0 && (
+            <div className="grid grid-cols-2 min-[700px]:grid-cols-4 gap-2">
+              {recs.map((r) => (
+                <div key={r.key} className="rounded-xl border border-line bg-inset px-3 py-2 flex flex-col">
+                  <span className="num text-xl font-bold" style={{ color: weekColor(r.key as WeekKey) }}>
+                    {r.days}
+                  </span>
+                  <span className="text-[11px] text-sub truncate">{nameOf(r.key, data.names)} · best run</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Saved weekly reviews, newest first; tap one to read it. */
+function SavedReviews({ reviews, areas }: { reviews: Review[]; areas: string[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-1 pt-3 border-t border-line">
+      <h2 className="label text-sub flex items-center">
+        Weekly reviews <span className="ml-auto text-xs normal-case tracking-normal font-normal">{reviews.length} saved</span>
+      </h2>
+      {reviews.length === 0 && <p className="text-xs text-sub">Each Sunday&apos;s review is kept here.</p>}
+      {reviews.map((r) => {
+        const avg = Object.values(r.ratings).filter((v) => typeof v === "number");
+        return (
+          <div key={r.weekStart} className="flex flex-col gap-1">
+            <button type="button" aria-expanded={open === r.weekStart} onClick={() => setOpen(open === r.weekStart ? null : r.weekStart)} className="flex items-center justify-between min-h-9 text-left text-[13px]">
+              <span>Week of {reviewWeekLabel(r.weekStart)}</span>
+              {avg.length > 0 && <span className="text-xs text-sub">avg {Math.round((avg.reduce((a, b) => a + b, 0) / avg.length) * 10) / 10}</span>}
+            </button>
+            {open === r.weekStart && <SavedReview r={r} areas={areas} />}
+          </div>
+        );
+      })}
+    </div>
   );
 }

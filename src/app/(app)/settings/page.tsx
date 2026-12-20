@@ -16,6 +16,8 @@ import { verifiedTotpFactor } from "@/lib/mfa";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { HabitSettings, type HabitSettingsData } from "./habits";
+import { LifeAreas } from "./life-areas";
+import { cleanAreas } from "@/lib/reviews";
 import { CalendarSettings } from "./calendars";
 import { GoogleRow, type GoogleInfo } from "./google";
 import { linkHint, type FeedColor, type FeedInfo } from "@/lib/calendar/types";
@@ -42,7 +44,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   type Invite = { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null };
   // All of Settings' reads at once, rather than one after another.
   const googleResult = (await searchParams).google;
-  const [factor, habits, feeds, invites, google] = await Promise.all([
+  const [factor, habits, feeds, invites, google, areas] = await Promise.all([
     verifiedTotpFactor(supabase),
     loadHabitSettings(supabase),
     loadFeeds(supabase),
@@ -61,6 +63,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       .then(({ data, error }): GoogleInfo | undefined =>
         error ? undefined : data ? { email: data.google_email, lastSyncedAt: data.last_synced_at, failCount: data.fail_count, lastError: data.last_error } : null,
       ),
+    // Life areas (0012). Before that update the review isn't there, so the section says so.
+    supabase
+      .from("weekly_reviews")
+      .select("id", { head: true, count: "exact" })
+      .then(async ({ error }) => {
+        if (error) return { ready: false, list: cleanAreas(null) };
+        const { data } = await supabase.from("settings").select("value").eq("key", "life_areas").lte("effective_from", dayKey()).order("effective_from", { ascending: false }).limit(1).maybeSingle();
+        return { ready: true, list: cleanAreas(data?.value) };
+      }),
   ]);
 
   return (
@@ -95,6 +106,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           Habits
         </h2>
         <HabitSettings data={habits} />
+      </section>
+
+      <section className="card p-5 flex flex-col gap-4" aria-labelledby="areas">
+        <h2 id="areas" className="label text-sub">
+          Life areas
+        </h2>
+        <LifeAreas current={areas.list} ready={areas.ready} />
       </section>
 
       <section className="card p-5 flex flex-col gap-4" aria-labelledby="calendars">

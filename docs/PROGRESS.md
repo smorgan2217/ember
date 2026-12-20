@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 2026-12-20 — Sprint 3.5 built: reach-outs, weekly review, the 2027 screen (0.3.6)
+
+- **Seth:** "Migration done. Continue."
+- **Built:**
+  - Database update `0012_people_reviews.sql`: people (how, how often, snooze), a log of reach-outs (today only for the signed-in client), weekly reviews (written from the week's Sunday to the Saturday after, then kept), and the life areas setting.
+  - Today: the Connection card, option A (due first, Done through the outbox, edits in place); the weekly review in the top-right card from Sunday 6 pm through Monday while unsaved (phone: under the date).
+  - Week: the weekly review in the side column (on other weeks, that week's saved review); on tablet and phone too.
+  - Settings: Life areas.
+  - The 2027 screen: each habit's year of days (pick a habit), best runs, saved reviews, and the running experiment under Now. Sample parts are gone.
+- **Independent review** (`docs/reviews/2026-12-20-sprint-3.5-reach-outs-review.md`): nothing that crosses people's data. Two must-fixes, both fixed: a person whose snooze had run out couldn't be changed; an untouched draft on another device could blank out a saved review (drafts are now written only by typing, kept per person, dropped when the review was saved since, and cleared at sign-out). Should-fixes fixed: undo keeps a newer Done from another device; the first save can't collide; checks 84 to 86. Notes in BACKLOG.
+- **Checks:** 112 unit tests (also under UTC), 86 database checks, type check, lint, build, layout, outbox; screenshots of Today (default, a person open, the review at 1440 by 780 and 1280 by 720), Week, 2027 and the phone.
+- **Next:** Seth applies database update 0012 and tests with the checklist in TESTING; then Sprint 3.6, the Milestone 3 gate, on his "continue".
+
 ## 2026-12-20 — Sprint 3.4 built: workout experiments (0.3.5)
 
 - **Seth:** "Continue." (after applying update 0010)
@@ -13,7 +26,8 @@ Newest first.
   - The edge menu's Move panel rates today's session.
 - **Independent review** (`docs/reviews/2026-12-20-sprint-3.4-workout-experiments.md`): nothing that crosses people's data and no must-fix; six should-fixes, all fixed (start-and-remove at once refused, one rule for a rating's days, tweak in one database step, row checks on keep and drop, the Move panel's Sample tag, database checks 72c and 75 to 78); notes fixed or parked in BACKLOG.
 - **Checks:** 102 unit tests (also under UTC and UTC+14), 78 database checks, type check, lint, build, layout, outbox; screenshots of each state at 1440 by 780 and 1280 by 720, and the phone.
-- **Next:** Seth applies database update 0011, then tests with the checklist in TESTING; then Sprint 3.5 on his "continue".
+- **Database update 0011** applied by Seth on December 20, 2026 ("Migration done. Continue.").
+- **Next:** Sprint 3.5 (reach-outs and the weekly review).
 
 ## 2026-12-20 — Sprint 3.3 built: goals, filling in a past day (0.3.4)
 

@@ -2,6 +2,15 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-20 — Sprint 3.5 choices (reach-outs, weekly review, the 2027 screen)
+
+- **Connection card, option A** (Seth: "Connection card: A."): everyone on the list, due first. A person is due once the days since the last reach-out reach their "how often"; someone never reached is due from the day they're added. Done marks today (tap again to take it back) and goes through the device's outbox like other taps, counting toward its own day when it arrives late. Tap a name to change the name, how (call, text, visit, coffee) and how often, snooze a week, or remove them (their reach-outs stay). Up to 40 people. The architecture's `people` table is split in two: people, and a log of reach-outs (added and undone, never erased), so "last contact" comes from the log rather than being overwritten.
+- **Weekly review:** a week's review opens on its Sunday at 6 pm and can be written until the Saturday after; then it's kept as it was. The database checks the days; the app (on the server's clock) checks the 6 pm. On Today it shows in the top-right card (in place of the sample Claude note) from Sunday 6 pm through Monday while it isn't saved; on Week it's always in the side column. What's typed is kept on the device until saved, so a reload doesn't lose it. Claude's draft of the first two answers comes in Milestone 4.
+- **Where things sit, differing from SPEC's wording:** the review card is in Week's side column rather than above the calendar (the calendar keeps its height); on Today it takes the place of Claude's (sample) note from Sunday 6 pm through Monday; and the Connection card lists everyone, due first, rather than only those due (Seth's pick A shows the whole list).
+- **Device drafts** of a review are kept per person and week, written only when typing, dropped if the review was saved again elsewhere since, and cleared at sign-out.
+- **Life areas** (Settings): names and order, up to 8, from today on; defaults Body, Fuel, Mind, People, Gratitude, Kids (SPEC). Each review keeps the names it was rated with.
+- **The 2027 screen:** each habit's days as a map (pick a habit), brighter when met, from closed days; before 2027 starts it shows the last 12 months. Records are each habit's longest run of met days in that range. Saved reviews are listed under the year's goals; the running experiment shows as "Now".
+
 ## 2026-12-20 — Sprint 3.4 choices (workout experiments)
 
 - **The card is option B** (Seth: "Workout card: B"): a normal card with a bar per day of the run, as high as that day's 1–10 rating, the average as a dashed line, Log session and Change plan opening in place. From day 7 the same card is the review: sessions, average, best, notes, then keep, tweak or drop.

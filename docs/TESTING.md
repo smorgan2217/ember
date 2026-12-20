@@ -168,3 +168,12 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Day 7 (wait a week, or ask me to move a test experiment's start back): the card turns into the review. Keep: a new habit appears on the chosen days. Tweak: a new run starts today with the change. Drop: it's kept with the lesson
 - [ ] 2027 tab: the idea bank (tap an idea to change, remove or start it) and finished experiments with their bars and lessons
 
+### Reach-outs, weekly review, 2027 (Sprint 3.5)
+
+- [ ] Connection card: + Add a person (name, how, how often). They show as due. Tap Done: it turns green and the header count goes up; tap again to take it back
+- [ ] Tap a name: change how often; Snooze a week (they show "snoozed to …"); Remove asks once more
+- [ ] Airplane mode: tap Done; turn it off: it saves
+- [ ] Sunday after 6 pm (or Monday): the weekly review shows on Today (top right) and Week. Type, reload: the text is still there. Save; reload: it's saved. Change it until Saturday
+- [ ] Settings > Life areas: rename, reorder, add or remove; the next review uses them
+- [ ] 2027 tab: pick a habit to see its days; records show best runs; saved reviews open on tap; the running experiment shows under Now
+

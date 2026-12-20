@@ -113,7 +113,62 @@ export function sampleHistory(day: string): import("@/lib/experiments").PastExpe
   ];
 }
 
-export function sampleDay(day: string, exp: "run" | "review" | "none" = "run"): import("@/lib/day-data/types").DayData {
+/** Sample year for the 2027 preview: made-up day results and two saved reviews. */
+export function sampleYear(day: string): import("@/lib/day-data/load").YearData {
+  const at = (n: number) => {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const summaries: import("@/lib/day-data/load").YearData["summaries"] = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let n = 1; n <= 120; n++) {
+    for (const key of ["water", "gratitude", "checkin", "meals"]) {
+      const v = rnd();
+      summaries.push({ day: at(n), key, met: v > 0.3, value: v > 0.15 ? 1 : 0 });
+    }
+  }
+  summaries.sort((a, b) => a.day.localeCompare(b.day));
+  const monday = (n: number) => {
+    const d = new Date(`${at(n)}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  };
+  return {
+    from: at(7 * 52),
+    to: at(1),
+    summaries,
+    names: {},
+    reviews: [
+      { weekStart: monday(7), wentWell: "water every day, two good lifts", hard: "late nights midweek", tryNext: "phone down by 9", ratings: { Body: 7, Fuel: 6, Mind: 8, People: 7, Gratitude: 8, Kids: 9 }, savedAt: at(1) },
+      { weekStart: monday(14), wentWell: "meal prep on Sunday", hard: "skipped two workouts", tryNext: "lift with a friend", ratings: { Body: 5, Fuel: 8, Mind: 6, People: 6, Gratitude: 7, Kids: 8 }, savedAt: at(8) },
+    ],
+  };
+}
+
+/** Sample people for the Connection card (generic names). */
+export function samplePeople(day: string): import("@/lib/people").PeopleToday {
+  const back = (n: number) => {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const p = (id: string, name: string, how: string, everyDays: number, last: number | null) => ({
+    id: `00000000-0000-4000-8000-00000000020${id}`,
+    name,
+    how,
+    everyDays,
+    snoozedUntil: null,
+    addedOn: back(200),
+    lastContact: last === null ? null : back(last),
+    before: last === null ? null : back(last),
+    doneToday: false,
+  });
+  return { list: [p("1", "Mom", "call", 7, 8), p("2", "A friend", "text", 14, 11), p("3", "Grandpa", "call", 14, 5), p("4", "Old roommate", "coffee", 30, 18)], weekCount: 2 };
+}
+
+export function sampleDay(day: string, exp: "run" | "review" | "none" = "run", review = false): import("@/lib/day-data/types").DayData {
   const times = { Morning: "morning", Evening: "evening", "Any time": "any" } as const;
   return {
     day,
@@ -145,6 +200,8 @@ export function sampleDay(day: string, exp: "run" | "review" | "none" = "run"): 
     mealPrep: { habitId: "sample-prep", name: "Meal prep", days: 64, dueToday: false, done: false },
     goalsOnToday: true,
     experiment: sampleExperiment(day, exp),
+    people: samplePeople(day),
+    reviews: { areas: ["Body", "Fuel", "Mind", "People", "Gratitude", "Kids"], thisWeek: null, lastWeek: null, ...(review ? { previewOpen: true } : {}) },
     goals: [
       { id: "sg1", title: "8 glasses, 6 days", why: "more energy in the afternoon", period: "week", periodStart: day, periodEnd: day, measure: "days", habitKey: "water", direction: "at_least", target: 6, done: false, value: 4, pct: 4 / 6, over: false, closed: false },
       { id: "sg2", title: "Read 40 pages", why: "think more, scroll less", period: "week", periodStart: day, periodEnd: day, measure: "total", habitKey: "h:sample-read", direction: "at_least", target: 40, done: false, value: 22, pct: 22 / 40, over: false, closed: false },

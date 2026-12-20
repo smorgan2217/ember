@@ -3,6 +3,7 @@ import { MEALS } from "./types";
 import { addDays } from "./build";
 import { dayKey } from "../day";
 import { applySession } from "../experiments";
+import { applyReach } from "../people";
 
 /**
  * A tap on Today, as kept on the device until the server has it. `id` is made on the device and
@@ -25,7 +26,8 @@ export type TapBody =
   | { kind: "habit"; habitId: string; delta: 1 | -1 }
   | { kind: "habitDone"; habitId: string; done: boolean }
   | { kind: "meal"; meal: Meal; state: MealState | null }
-  | { kind: "session"; experimentId: string; enjoyment: number | null; note: string };
+  | { kind: "session"; experimentId: string; enjoyment: number | null; note: string }
+  | { kind: "reach"; personId: string; done: boolean };
 
 /** Taps are kept in the browser's storage under the person's ID, so a shared device never mixes them up. */
 export const OUTBOX_PREFIX = "ember-outbox:";
@@ -42,7 +44,7 @@ export const CLOCK_SLACK_MS = 5 * 60_000;
  * Taps that still count toward their own day when they arrive after it has ended (within
  * MAX_AGE_MS). Moving and carrying top-three items plan the day ahead, so a late one is dropped.
  */
-export const LATE_KINDS: Tap["kind"][] = ["water", "supplement", "topText", "topDone", "checkin", "gratAdd", "gratEdit", "habit", "habitDone", "meal", "session"];
+export const LATE_KINDS: Tap["kind"][] = ["water", "supplement", "topText", "topDone", "checkin", "gratAdd", "gratEdit", "habit", "habitDone", "meal", "session", "reach"];
 
 /** Text as the server stores it: single spaces, trimmed, at most `max` characters. */
 export function cleanText(s: string, max = 120): string {
@@ -86,6 +88,8 @@ export function isValidTap(t: unknown): t is Tap {
       return isUuid(x.habitId) && typeof x.done === "boolean";
     case "meal":
       return MEALS.includes(x.meal as Meal) && (x.state === null || x.state === "home" || x.state === "out" || x.state === "skip");
+    case "reach":
+      return isUuid(x.personId) && typeof x.done === "boolean";
     case "session":
       return isUuid(x.experimentId) && (x.enjoyment === null || isInt(x.enjoyment, 1, 10)) && isStr(x.note, 500);
     default:
@@ -152,6 +156,8 @@ export function applyTap(d: DayData, t: TapBody): DayData {
         mealsDays: d.mealsDays.map((m, i) => (i === d.weekToday ? meals : m)),
       };
     }
+    case "reach":
+      return { ...d, people: applyReach(d.people, d.day, t.personId, t.done) };
     case "session":
       return { ...d, experiment: applySession(d.experiment, d.day, t.experimentId, t.enjoyment, cleanText(t.note, 200)) };
     case "gratEdit": {

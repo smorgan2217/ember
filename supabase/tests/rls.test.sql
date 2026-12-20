@@ -1276,4 +1276,301 @@ begin
 end $$;
 reset role;
 
-select 'All 78 database checks passed' as result;
+-- Reach-outs and weekly reviews (0012). The third person passes the authenticator step (aal2).
+-- 79. People: own rows only; a reach-out today, undone today; not for a removed person or a past day.
+set role authenticated;
+do $$
+declare n int; p uuid; r uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.people (name, how, every_days, added_on, snoozed_until) values ('Mom', 'call', 7, '2020-01-01', '2020-01-01') returning id into p;
+  select count(*) into n from public.people where id = p and added_on = public.app_today() and snoozed_until is null;
+  if n <> 1 then raise exception 'FAIL 79: a new person kept supplied dates'; end if;
+  insert into public.reach_outs (person_id, day) values (p, public.app_today()) returning id into r;
+  update public.reach_outs set undone_at = now() where id = r;
+  begin
+    update public.reach_outs set undone_at = null where id = r;
+    raise exception 'FAIL 79b: took back an undo';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.reach_outs (person_id, day) values (p, public.app_today() - 1);
+    raise exception 'FAIL 79c: logged a reach-out on a past day';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.people set snoozed_until = public.app_today() + 60 where id = p;
+    raise exception 'FAIL 79d: snoozed for two months';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.people set snoozed_until = public.app_today() + 7, every_days = 14 where id = p;
+  begin
+    update public.people set added_on = '2020-01-01' where id = p;
+    raise exception 'FAIL 79e: changed the day someone was added';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.reach_outs where id = r;
+    raise exception 'FAIL 79f: deleted a reach-out';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('test.person_id', p::text, false);
+end $$;
+reset role;
+
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.people;
+  if n <> 0 then raise exception 'FAIL 80: saw another person''s people'; end if;
+  begin
+    insert into public.reach_outs (person_id, day) values (current_setting('test.person_id')::uuid, public.app_today());
+    raise exception 'FAIL 80b: logged a reach-out for someone else''s person';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.people set name = 'Mine' where id = current_setting('test.person_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 80c: changed someone else''s person'; end if;
+end $$;
+reset role;
+
+set role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  update public.people set removed_at = now() where id = current_setting('test.person_id')::uuid;
+  begin
+    insert into public.reach_outs (person_id, day) values (current_setting('test.person_id')::uuid, public.app_today());
+    raise exception 'FAIL 81: logged a reach-out for a removed person';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.people set removed_at = null where id = current_setting('test.person_id')::uuid;
+    raise exception 'FAIL 81b: a removed person came back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 82. Weekly reviews: written from the week's Sunday to the Saturday after, ratings 1 to 10, then kept.
+set role authenticated;
+do $$
+declare n int; this_mon date := date_trunc('week', public.app_today())::date; open_mon date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  -- The open week: this week's if today is Sunday, else last week's.
+  open_mon := case when extract(isodow from public.app_today()) = 7 then this_mon else this_mon - 7 end;
+  insert into public.weekly_reviews (week_start, went_well, ratings) values (open_mon, 'water every day', '{"Body": 7, "Mind": 8}');
+  update public.weekly_reviews set hard = 'late nights' where week_start = open_mon;
+  begin
+    insert into public.weekly_reviews (week_start, went_well) values (open_mon - 14, 'too late');
+    raise exception 'FAIL 82: wrote a review for a closed week';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.weekly_reviews (week_start, went_well) values (this_mon + 7, 'too early');
+    raise exception 'FAIL 82b: wrote next week''s review';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.weekly_reviews set ratings = '{"Body": 11}' where week_start = open_mon;
+    raise exception 'FAIL 82c: took a rating of 11';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.weekly_reviews set ratings = '{"Body": "high"}' where week_start = open_mon;
+    raise exception 'FAIL 82d: took a rating that isn''t a number';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.weekly_reviews set week_start = open_mon - 7 where week_start = open_mon;
+    raise exception 'FAIL 82e: moved a review to another week';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('test.review_week', open_mon::text, false);
+end $$;
+reset role;
+-- Once its window has passed, it's kept as it was (move it back as the owner to test).
+update public.weekly_reviews set week_start = week_start - 14 where week_start = current_setting('test.review_week')::date and user_id = current_setting('test.third_id')::uuid;
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.weekly_reviews set went_well = 'rewritten' where user_id = current_setting('test.third_id')::uuid;
+    raise exception 'FAIL 82f: changed a closed review';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select count(*) into n from public.weekly_reviews;
+  if n <> 0 then raise exception 'FAIL 82g: saw another person''s reviews'; end if;
+end $$;
+reset role;
+
+-- 83. The authenticator rule covers people, reach-outs and reviews; and the life areas setting is allowed.
+set role authenticated;
+do $$
+declare n int;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.settings (key, value, effective_from) values ('life_areas', '["Body", "Mind"]', public.app_today());
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  select (select count(*) from public.people) + (select count(*) from public.reach_outs) + (select count(*) from public.weekly_reviews) into n;
+  if n <> 0 then raise exception 'FAIL 83: readable before the authenticator step'; end if;
+end $$;
+reset role;
+
+-- 84. More reach-out and review rules. (The third person has an authenticator from check 68: aal2.)
+do $$
+declare p uuid;
+begin
+  insert into public.people (user_id, name, every_days, snoozed_until) values (current_setting('test.third_id')::uuid, 'Grandpa', 14, public.app_today() - 3) returning id into p;
+  insert into public.reach_outs (user_id, person_id, day) values (current_setting('test.third_id')::uuid, p, public.app_today() - 2);
+  perform set_config('test.gp_id', p::text, false);
+end $$;
+set role authenticated;
+do $$
+declare n int; mon date := date_trunc('week', public.app_today())::date; ow date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  -- The open week (this week's on a Sunday, else last week's); its review was saved in check 82 and
+  -- moved back, so a fresh row for it can be tried here.
+  ow := case when extract(isodow from public.app_today()) = 7 then mon else mon - 7 end;
+  -- A person whose snooze has run out can still be changed.
+  update public.people set name = 'Grandpa Joe', every_days = 21 where id = current_setting('test.gp_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL 84: couldn''t change a person whose snooze ran out'; end if;
+  begin
+    update public.reach_outs set undone_at = now() where person_id = current_setting('test.gp_id')::uuid;
+    raise exception 'FAIL 84b: undid a past day''s reach-out';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.people set user_id = current_setting('test.admin_id')::uuid where id = current_setting('test.gp_id')::uuid;
+    raise exception 'FAIL 84c: moved a person to someone else';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.weekly_reviews (week_start) values (ow + 1);
+    raise exception 'FAIL 84d: a review week that doesn''t start on Monday';
+  exception when check_violation then null;
+    when raise_exception then
+      if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    insert into public.weekly_reviews (week_start, ratings) values (ow, '{"": 5}');
+    raise exception 'FAIL 84e: took a rating with no area name';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' or sqlerrm like '%written from its Sunday%' then raise; end if;
+  end;
+  begin
+    insert into public.weekly_reviews (week_start, ratings) values (ow, '{"Body": 7.5}');
+    raise exception 'FAIL 84f: took a rating of 7.5';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' or sqlerrm like '%written from its Sunday%' then raise; end if;
+  end;
+  begin
+    insert into public.weekly_reviews (week_start, ratings) values (ow, '{"a":1,"b":1,"c":1,"d":1,"e":1,"f":1,"g":1,"h":1,"i":1,"j":1,"k":1,"l":1,"m":1}');
+    raise exception 'FAIL 84g: took 13 areas';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' or sqlerrm like '%written from its Sunday%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 85. The review window's edges (the owner moves a review's week to test them): the Sunday it opens
+-- and the Saturday after are open; the day before and the day after are closed.
+do $$
+declare mon date := date_trunc('week', public.app_today())::date; d date := public.app_today();
+begin
+  -- Weeks whose window starts today (its Sunday is today) and ends today (its Saturday after is today).
+  perform set_config('test.opens_today', (d - 6)::text, false);
+  perform set_config('test.closes_today', (d - 12)::text, false);
+  perform set_config('test.closed_yesterday', (d - 13)::text, false);
+  perform set_config('test.opens_tomorrow', (d - 5)::text, false);
+end $$;
+-- The test needs Mondays: run only when today falls so those dates are Mondays (today a Sunday), else check the rule directly.
+set role authenticated;
+do $$
+declare today date := public.app_today(); w date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  if extract(isodow from today) = 7 then
+    insert into public.weekly_reviews (week_start, went_well) values (current_setting('test.opens_today')::date, 'opens today');
+    begin
+      insert into public.weekly_reviews (week_start, went_well) values (current_setting('test.opens_today')::date + 7, 'next');
+      raise exception 'FAIL 85: wrote a review before its Sunday';
+    exception when raise_exception then
+      if sqlerrm like 'FAIL%' then raise; end if;
+    end;
+  else
+    -- On other days: last week's review is open, the week before is closed.
+    w := date_trunc('week', today)::date - 7;
+    insert into public.weekly_reviews (week_start, went_well) values (w, 'open') on conflict do nothing;
+    begin
+      insert into public.weekly_reviews (week_start, went_well) values (w - 7, 'closed');
+      raise exception 'FAIL 85b: wrote a closed week''s review';
+    exception when raise_exception then
+      if sqlerrm like 'FAIL%' then raise; end if;
+    end;
+  end if;
+end $$;
+reset role;
+
+-- 86. Times are set by the database, not the person; the 40-people limit; writes need the authenticator step.
+set role authenticated;
+do $$
+declare n int; p uuid; x uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.reach_outs (person_id, day, logged_at, undone_at) values (current_setting('test.gp_id')::uuid, public.app_today(), '2000-01-01', now()) returning id into x;
+  select count(*) into n from public.reach_outs where id = x and logged_at > now() - interval '1 minute' and undone_at is null;
+  if n <> 1 then raise exception 'FAIL 86: a reach-out kept a forged time'; end if;
+  select count(*) into n from public.people where removed_at is null;
+  for k in (n + 1)..40 loop
+    insert into public.people (name) values ('Person ' || k);
+  end loop;
+  begin
+    insert into public.people (name) values ('Forty-one');
+    raise exception 'FAIL 86b: took a 41st person';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  begin
+    insert into public.people (name) values ('Before the step');
+    raise exception 'FAIL 86c: added a person before the authenticator step';
+  exception when insufficient_privilege then null;
+  end;
+  update public.people set name = 'x' where id = current_setting('test.gp_id')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 86d: changed a person before the authenticator step'; end if;
+end $$;
+reset role;
+
+select 'All 86 database checks passed' as result;

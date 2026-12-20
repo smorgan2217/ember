@@ -241,6 +241,38 @@ export async function saveLateTap(userId: string, tap: Tap): Promise<string | vo
       }
       return;
     }
+    case "reach": {
+      const { data: person, error: pErr } = await db.from("people").select("id, added_on").eq("user_id", userId).eq("id", tap.personId).maybeSingle();
+      if (pErr && ["42P01", "PGRST205", "42703"].includes(pErr.code ?? "")) return "Reach-outs need Ember's database update 0012.";
+      if (pErr) throw pErr;
+      if (!person) return "A reach-out from an earlier day couldn't be added: that person was removed.";
+      const { data: already, error: firstErr } = await db.from("reach_outs").select("id").eq("user_id", userId).eq("client_id", tap.id).maybeSingle();
+      if (firstErr) throw firstErr;
+      if (already) return;
+      const at = new Date(tap.at!).toISOString();
+      const { data: active, error: listErr } = await db.from("reach_outs").select("id, logged_at").eq("user_id", userId).eq("person_id", person.id).eq("day", day).is("undone_at", null);
+      if (listErr) throw listErr;
+      if (tap.done) {
+        if (active?.length) return;
+        const { error } = await db.from("reach_outs").insert({ user_id: userId, person_id: person.id, day, client_id: tap.id, logged_at: at });
+        if (error && !isDuplicate(error)) throw error;
+        return;
+      }
+      // Undo only what was marked before this tap was made; a newer mark (another device) stays.
+      const older = (active ?? []).filter((a) => Date.parse(a.logged_at) < tap.at!);
+      if (older.length) {
+        const { error } = await db
+          .from("reach_outs")
+          .update({ undone_at: new Date().toISOString() })
+          .eq("user_id", userId)
+          .in(
+            "id",
+            older.map((o) => o.id),
+          );
+        if (error) throw error;
+      }
+      return;
+    }
     case "session": {
       const { data: exp, error: expErr } = await db.from("experiments").select("id, status, start_day, end_day").eq("user_id", userId).eq("id", tap.experimentId).maybeSingle();
       if (expErr && ["42P01", "PGRST205", "42703"].includes(expErr.code ?? "")) return "Workout experiments need Ember's database update 0011.";
