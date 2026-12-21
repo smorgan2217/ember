@@ -1,5 +1,7 @@
 "use client";
 
+import { RUN_DAYS, stats } from "@/lib/experiments";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -252,6 +254,9 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
 
   const p = panel ? PANELS[panel] : null;
   const w = day.data.water;
+  // The Move ring: sessions logged in the running workout experiment, out of its 7 days.
+  const run = day.data.experiment?.running ?? null;
+  const runStats = run ? stats(run.sessions) : null;
 
   return (
     <>
@@ -344,12 +349,12 @@ export function EdgeMenu({ theme, side = "right", version, isAdmin }: Props) {
                   active: pathname.startsWith("/year"),
                 })}
                 {item("notes", "Notes", <Icon name="notes" />, {
-                  later: "Milestone 3",
+                  later: "Later",
                 })}
                 <Divider />
               </>
             )}
-            {ring("move", "Move", 3 / 4, "3/4", "#ff6a3d")}
+            {ring("move", "Move", run ? runStats!.count / RUN_DAYS : 0, run ? `${runStats!.count}/${RUN_DAYS}` : "–", "#ff6a3d")}
             {ring("water", "Water", w ? w.count / w.target : 0, w ? `${w.count}/${w.target}` : "–", "#4cc3ff")}
             {ring("habits", "Habits", day.total ? day.done / day.total : 0, day.total ? `${Math.round((day.done / day.total) * 100)}%` : "–", "#3dd68c")}
             <Divider />

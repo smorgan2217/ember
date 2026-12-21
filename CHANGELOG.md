@@ -2,6 +2,12 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.7 — 2026-12-20
+
+- The edge menu's Move ring now shows your running workout experiment (sessions out of 7).
+- Opening a past day on Week no longer changes it; filling in an entry can't be added twice by trying again.
+- On smaller laptop screens, Supplements and Gratitude keep enough room.
+
 ## 0.3.6 — 2026-12-20
 
 - Connection: keep a list of people to stay in touch with, how and how often. The card shows who's due; tap Done when you've reached out and their clock starts again. Snooze someone for a week, or change them in place.

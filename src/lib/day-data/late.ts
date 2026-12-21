@@ -356,8 +356,9 @@ export async function rescoreDay(userId: string, day: string): Promise<void> {
     items: (items.data ?? []) as ItemRow[],
     checkins: (checkins.data ?? []) as CheckinRow[],
     meals,
-  }).map((r) => ({ ...r, user_id: userId }));
+  }).map((r) => ({ ...r, user_id: userId, written_at: new Date().toISOString() }));
 
+  // written_at marks when the day was last worked out (so a missed re-score can be spotted).
   const { error } = await db.from("day_summaries").upsert(rows, { onConflict: "user_id,day,key" });
   if (error) throw error;
   // A group that no longer has a result that day (rare) loses its old row.

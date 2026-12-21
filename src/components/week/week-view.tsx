@@ -1028,12 +1028,18 @@ function LateDay({ day, thisWeek, onClose }: { day: string; thisWeek: boolean; o
       live = false;
     };
   }, [day]);
+  // Each entry keeps its ID until it's saved, so trying again after a lost reply doesn't add it twice.
+  const [pending] = useState(() => new Map<string, string>());
   const add = async (body: LateBody) => {
     if (busy) return;
     setBusy(true);
     setError(null);
+    const k = JSON.stringify(body);
+    const id = pending.get(k) ?? crypto.randomUUID();
+    pending.set(k, id);
     await save(async () => {
-      const r = await addLateEntry(day, body);
+      const r = await addLateEntry(day, body, id);
+      if (r.ok || r.past) pending.delete(k);
       if (r.past) setPast(r.past);
       if (!r.ok) setError(r.error);
       return r.ok ? r : { ok: false, error: r.error, day: r.day };

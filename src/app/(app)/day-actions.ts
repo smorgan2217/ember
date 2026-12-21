@@ -832,6 +832,23 @@ function addDaysTo(day: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Was an entry added to this past day after its results were last worked out? */
+async function needsRescore(userId: string, day: string): Promise<boolean> {
+  try {
+    const db = createAdminClient();
+    const [sums, logs, meals] = await Promise.all([
+      db.from("day_summaries").select("written_at").eq("user_id", userId).eq("day", day).order("written_at", { ascending: false }).limit(1).maybeSingle(),
+      db.from("log_entries").select("logged_at, undone_at").eq("user_id", userId).eq("day", day).eq("added_late", true).order("logged_at", { ascending: false }).limit(20),
+      db.from("meal_logs").select("logged_at, undone_at").eq("user_id", userId).eq("day", day).eq("added_late", true).order("logged_at", { ascending: false }).limit(20),
+    ]);
+    const scored = sums.data?.written_at ? Date.parse(sums.data.written_at) : 0;
+    const latest = [...(logs.data ?? []), ...(meals.data ?? [])].reduce((m, r) => Math.max(m, Date.parse(r.logged_at), r.undone_at ? Date.parse(r.undone_at) : 0), 0);
+    return latest > scored;
+  } catch {
+    return false;
+  }
+}
+
 async function rescore(userId: string, day: string, today: string): Promise<boolean> {
   try {
     await closePastDays(userId, today);
@@ -848,7 +865,9 @@ export async function getPastDay(day: string): Promise<PastResult> {
   const sb = await createClient();
   const today = dayKey();
   if (!validPast(day, today)) return { ok: false, error: `Entries can be added to the last ${LATE_DAYS} days.` };
-  await rescore(user.id, day, today);
+  // Opening a day doesn't change it. Only if an entry was added to it after it was last scored (a
+  // re-score that failed after a save) is it scored again.
+  if (await needsRescore(user.id, day)) await rescore(user.id, day, today);
   try {
     return { ok: true, past: await loadDay(sb, day), day: await loadDay(sb, today) };
   } catch {
@@ -861,7 +880,7 @@ export async function getPastDay(day: string): Promise<PastResult> {
  * entries added late can be taken back there; what was logged on the day stays. The day is then
  * scored again, so streaks and the week include it (the same re-score as late taps).
  */
-export async function addLateEntry(day: string, body: LateBody): Promise<PastResult> {
+export async function addLateEntry(day: string, body: LateBody, clientId?: string): Promise<PastResult> {
   const user = await requireUser();
   const sb = await createClient();
   // Past days are closed to the signed-in client; the server writes them with the secret key, only
@@ -870,6 +889,7 @@ export async function addLateEntry(day: string, body: LateBody): Promise<PastRes
   const today = dayKey();
   if (!validPast(day, today)) return { ok: false, error: `Entries can be added to the last ${LATE_DAYS} days.` };
   if (!validLateBody(body)) return { ok: false, error: "Unknown entry." };
+  const client_id = typeof clientId === "string" && UUID.test(clientId) ? clientId : null;
 
   const activeHabit = async (filter: { card?: string; cards?: string[]; id?: string }) => {
     let q = db.from("habits").select("id, kind, days, active_from, retired_on").eq("user_id", user.id).lte("active_from", day);
@@ -892,8 +912,8 @@ export async function addLateEntry(day: string, body: LateBody): Promise<PastRes
     if (error) throw error;
     if (on) {
       if (active?.length) return;
-      const { error: iErr } = await db.from("log_entries").insert({ user_id: user.id, habit_id: habitId, day, added_late: true });
-      if (iErr) throw iErr;
+      const { error: iErr } = await db.from("log_entries").insert({ user_id: user.id, habit_id: habitId, day, added_late: true, client_id });
+      if (iErr && !isDuplicate(iErr)) throw iErr; // already saved by an earlier try
       return;
     }
     if (active?.some((a) => !a.added_late)) return "That was ticked on the day, so it stays.";
@@ -917,8 +937,8 @@ export async function addLateEntry(day: string, body: LateBody): Promise<PastRes
         const h = await activeHabit({ card: "water" });
         if (!h) return { ok: false, error: "Water wasn't set up on that day." };
         if (body.delta === 1) {
-          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true });
-          if (error) throw error;
+          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true, client_id });
+          if (error && !isDuplicate(error)) throw error; // already saved by an earlier try
         } else problem = await undoLatest(h.id);
         break;
       }
@@ -933,8 +953,8 @@ export async function addLateEntry(day: string, body: LateBody): Promise<PastRes
         const h = await activeHabit({ card: "custom", id: body.habitId });
         if (!h || h.kind !== "count") return { ok: false, error: "That wasn't tracked on that day." };
         if (body.delta === 1) {
-          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true });
-          if (error) throw error;
+          const { error } = await db.from("log_entries").insert({ user_id: user.id, habit_id: h.id, day, added_late: true, client_id });
+          if (error && !isDuplicate(error)) throw error; // already saved by an earlier try
         } else problem = await undoLatest(h.id);
         break;
       }
@@ -961,8 +981,8 @@ export async function addLateEntry(day: string, body: LateBody): Promise<PastRes
           if (uErr) throw uErr;
         }
         if (body.state) {
-          const { error: iErr } = await db.from("meal_logs").insert({ user_id: user.id, day, meal: body.meal, state: body.state, added_late: true });
-          if (iErr) throw iErr;
+          const { error: iErr } = await db.from("meal_logs").insert({ user_id: user.id, day, meal: body.meal, state: body.state, added_late: true, client_id });
+          if (iErr && !isDuplicate(iErr)) throw iErr; // already saved by an earlier try
         }
         break;
       }

@@ -264,7 +264,7 @@ export function Supplements({ grow }: { grow?: boolean }) {
   if (data.loadFailed) return <LoadFailed label="Supplements" />;
 
   return (
-    <Card label="Supplements" className={grow ? "flex-1 min-h-0" : ""}>
+    <Card label="Supplements" className={grow ? "flex-1 min-h-[112px]" : ""}>
       <CardHead
         title="Supplements"
         sample={sample}
@@ -463,7 +463,7 @@ export function Gratitude({ grow }: { grow?: boolean }) {
   const target = g.target ?? 3;
   if (data.loadFailed) return <LoadFailed label="Grateful for" />;
   return (
-    <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-0" : ""}>
+    <Card tone="amber" label="Gratitude" className={grow ? "flex-1 min-h-[112px]" : ""}>
       <CardHead title={`Grateful for · ${g.entries.length} of ${target}`} color="text-amber" sample={sample} />
       <div className={grow ? "flex-1 min-h-0 overflow-y-auto flex flex-col" : "flex flex-col"}>
         {g.entries.map((e) => (

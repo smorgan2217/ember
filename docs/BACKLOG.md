@@ -6,11 +6,15 @@
 
 ## Fixes needed in approved documents
 
-
+From the Milestone 3 gate review, waiting on Seth (each needs his approval, a DECISIONS entry and an "Approved change" note):
+- **ARCHITECTURE / CLAUDE.md, late writes:** filling in one of the last 14 days from Week writes a closed day with the secret key and re-scores it; late taps now cover more kinds than the approved list (habits, meals, workout ratings, reach-outs); a meals entry arriving late can move the meals habit's start back to that day.
+- **SPEC, weekly review placement:** in Week's side column, and on Today in place of Claude's note (Sunday 6 pm through Monday), not at the top.
+- **SPEC, Connection card:** lists everyone, due first (Seth's pick A), not only those due.
+- **ARCHITECTURE, data:** `people` split into people and a log of reach-outs.
+- **SPEC, goals:** up to 12 per period (SPEC says three to five week goals).
 
 ## Scheduled later
 
-- **Week: fill in a habit for an earlier day** from the week grid (in the spec). Not in Sprint 2.3; planned for Milestone 3 with habit goals.
 
 - **Week, overlap note on the event:** Today shows "Overlaps …" on your event; Week shows it only right after a drag. Add it to Week's event panel (gate review N1).
 - **Refresh floor:** pull to refresh can be repeated without a pause; add a floor of about 10 seconds (gate review N2).
@@ -55,4 +59,12 @@
 - The life areas setting isn't checked by the database (the app falls back to the defaults on anything odd).
 - A reach-out that arrives late for someone removed after midnight is still saved for that day.
 - The 2027 preview's sample reviews have no Sample tag (preview only).
+
+## From the Milestone 3 gate review (2026-12-20)
+
+- Notes and the gratitude archive are in SPEC but in no milestone: Seth to place them.
+- Workout sessions don't count in day results, streaks, the Week grid or the 2027 map; SPEC's "workouts a week" target isn't built: Seth to say now or Milestone 4.
+- Database check 18 wouldn't catch a new table that forgot to turn on row rules (all 20 have them).
+- Changing the meal-prep day is two writes, not one step.
+- On sample data, the Sample tag on the streaks card covers the third number.
 

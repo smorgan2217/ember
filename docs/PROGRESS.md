@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-20 — Sprint 3.6, Milestone 3 gate: tests, review, fixes (0.3.7)
+
+- **Seth:** "Migration done. Continue."
+- **Full tests:** 112 unit tests (in Mountain Time, UTC, UTC+14 and UTC−11), 86 database checks, type check, lint, build, layout, outbox: all pass.
+- **Independent gate review** (`docs/reviews/2026-12-20-milestone-3-gate.md`): ready after the listed fixes. Data safety holds across all 20 tables.
+- **Fixed in code:** opening a past day on Week no longer re-scores it unless an entry was added after it was last scored (re-scores now stamp their time); filling in an entry sends an ID so trying again after a lost reply doesn't add it twice; the edge menu's Move ring shows the running experiment's sessions (it showed a made-up 3/4); Supplements and Gratitude keep room on a 1280 by 720 screen; Notes in the edge menu says "Later".
+- **Waiting on Seth:** approvals for the document differences (BACKLOG, "Fixes needed in approved documents"), where Notes and the gratitude archive go, when workouts count in the week and streaks; then days of use and his approval.
+
 ## 2026-12-20 — Sprint 3.5 built: reach-outs, weekly review, the 2027 screen (0.3.6)
 
 - **Seth:** "Migration done. Continue."
@@ -13,7 +21,8 @@ Newest first.
   - The 2027 screen: each habit's year of days (pick a habit), best runs, saved reviews, and the running experiment under Now. Sample parts are gone.
 - **Independent review** (`docs/reviews/2026-12-20-sprint-3.5-reach-outs-review.md`): nothing that crosses people's data. Two must-fixes, both fixed: a person whose snooze had run out couldn't be changed; an untouched draft on another device could blank out a saved review (drafts are now written only by typing, kept per person, dropped when the review was saved since, and cleared at sign-out). Should-fixes fixed: undo keeps a newer Done from another device; the first save can't collide; checks 84 to 86. Notes in BACKLOG.
 - **Checks:** 112 unit tests (also under UTC), 86 database checks, type check, lint, build, layout, outbox; screenshots of Today (default, a person open, the review at 1440 by 780 and 1280 by 720), Week, 2027 and the phone.
-- **Next:** Seth applies database update 0012 and tests with the checklist in TESTING; then Sprint 3.6, the Milestone 3 gate, on his "continue".
+- **Database update 0012** applied by Seth on December 20, 2026 ("Migration done. Continue.").
+- **Next:** Sprint 3.6, the Milestone 3 gate.
 
 ## 2026-12-20 — Sprint 3.4 built: workout experiments (0.3.5)
 
