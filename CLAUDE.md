@@ -82,7 +82,7 @@ Next.js (App Router), TypeScript, Tailwind · Supabase (Postgres, row-level secu
 - **Three themes:** Light, Dark (blue-black) and Classic Dark (default), as colour tokens.
 - **Desktop Today fills the window without scrolling** (four columns from 1100 px wide; checked at 1440 by 780, a MacBook with the dock showing, up to 1920 by 1080). Below about 680 px tall it scrolls.
 - **Navigation is the edge menu** (tab, icon bar, panels as one surface), on the right by default or the left (a per-device setting). On the phone it holds the rings, Claude and Settings, opens on a tap, and every panel reaches past both ends of the bar; the phone also keeps its bottom tab bar.
-- **Late taps** (approved December 19, 2026): a tap that arrives after its day ended counts toward that day within 48 hours, written by the server with the secret key and followed by re-scoring that day. No other path writes to a closed day.
+- **Late writes** (approved December 19 and 20, 2026): a tap that arrives after its day ended counts toward that day within 48 hours, and a forgotten entry can be filled in from Week for the last 14 days (marked added late). Both are written by the server with the secret key after `requireUser()`, limited to that person, and followed by re-scoring that day. No other path writes to a closed day.
 - **Nothing personal is hard-coded:** no names, supplements, targets or reminder times in code. No screen names Seth unless he is the signed-in user.
 - **Sample data** shown before a feature is real is clearly labelled as sample.
 - **Claude reaches data only through the tools** listed in `docs/ARCHITECTURE.md`. Every call is logged to `claude_actions`.

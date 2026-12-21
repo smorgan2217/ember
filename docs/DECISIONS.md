@@ -2,6 +2,14 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-20 — Milestone 3 gate: Seth's approvals
+
+Asked four questions after the gate review (`docs/reviews/2026-12-20-milestone-3-gate.md`):
+- **Late writes and filling in a past day:** "Approve as built" (ARCHITECTURE and CLAUDE.md updated with Approved change notes).
+- **Differences from SPEC:** approved all four as built: the review card's placement, the Connection card listing everyone, people plus a reach-out log, up to 12 goals per period (SPEC and ARCHITECTURE notes).
+- **Workouts in the week and streaks:** "Fix before the gate": Sprint 3.7, a short sprint before Milestone 3 closes.
+- **Notes and the gratitude archive:** "Milestone 4, with Claude".
+
 ## 2026-12-20 — Sprint 3.5 choices (reach-outs, weekly review, the 2027 screen)
 
 - **Connection card, option A** (Seth: "Connection card: A."): everyone on the list, due first. A person is due once the days since the last reach-out reach their "how often"; someone never reached is due from the day they're added. Done marks today (tap again to take it back) and goes through the device's outbox like other taps, counting toward its own day when it arrives late. Tap a name to change the name, how (call, text, visit, coffee) and how often, snooze a week, or remove them (their reach-outs stay). Up to 40 people. The architecture's `people` table is split in two: people, and a log of reach-outs (added and undone, never erased), so "last contact" comes from the log rather than being overwritten.

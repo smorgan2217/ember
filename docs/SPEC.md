@@ -275,3 +275,12 @@ Apple Health data comes in through Ember Health, a small personal iPhone app, be
 **Approved change, December 19, 2026: day-long events and which events mean kids' days (Sprint 2.3).** Seth: "For events that are 5pm to 5pm the next day should be shown as all day events." Timed events of 24 hours or more are shown with the all-day events. And, because the coparent calendar holds both parents' time ("every single day says Kids"), "Counts as kids' days" gains an optional "Only events whose name includes" (for example "with Dad"); Seth chose this over turning the label off. Empty keeps the old rule: every event counts. Stored as `calendar_feeds.kids_match` (migration 0008).
 
 **Approved change, December 19, 2026: meals and meal-prep help (Sprint 3.1).** Seth asked to log breakfast, lunch and dinner, rank days and weeks by meals eaten out (a skipped meal counts neither way), and for "help with meal prep planning and execution. Help in finding recipes that are easy to prep in bulk." Fuel logs each meal as home, out or didn't eat. Meal prep gets its own page in Milestone 4 (Seth, later the same day): pick from a list of meal options, check the meals wanted for the coming week, and Claude prepares the recipes, step-by-step cooking instructions and the shopping list; the Fuel card then shows that the plan is ready. In Milestone 3 the Fuel card has a meal-prep line (prep day, marked done).
+
+**Approved change, December 20, 2026: placement, the Connection list and goals (Milestone 3 gate).** Asked which differences from this spec to approve as built, Seth approved all four:
+- **Weekly review:** the card sits in Week's side column (the calendar keeps its height), and on Today it takes the place of Claude's note from Sunday 6 pm through Monday while it isn't saved; it can be written until the Saturday after.
+- **Connection card:** lists everyone, due first (Seth's pick A), not only those due.
+- **Goals:** up to 12 per period, rather than three to five week goals.
+- **Filling in a past day:** from Week's habit grid, for the last 14 days.
+
+**Approved change, December 20, 2026: workouts count, and Notes with Claude (Milestone 3 gate).** Asked when workout sessions should count in the week and streaks, Seth chose "Fix before the gate": a short Sprint 3.7 makes workouts a habit with a weekly target before Milestone 3 closes. Asked where Notes and the gratitude archive go, Seth chose "Milestone 4, with Claude".
+

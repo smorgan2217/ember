@@ -6,12 +6,7 @@
 
 ## Fixes needed in approved documents
 
-From the Milestone 3 gate review, waiting on Seth (each needs his approval, a DECISIONS entry and an "Approved change" note):
-- **ARCHITECTURE / CLAUDE.md, late writes:** filling in one of the last 14 days from Week writes a closed day with the secret key and re-scores it; late taps now cover more kinds than the approved list (habits, meals, workout ratings, reach-outs); a meals entry arriving late can move the meals habit's start back to that day.
-- **SPEC, weekly review placement:** in Week's side column, and on Today in place of Claude's note (Sunday 6 pm through Monday), not at the top.
-- **SPEC, Connection card:** lists everyone, due first (Seth's pick A), not only those due.
-- **ARCHITECTURE, data:** `people` split into people and a log of reach-outs.
-- **SPEC, goals:** up to 12 per period (SPEC says three to five week goals).
+(None waiting: the Milestone 3 gate's were approved on December 20, 2026.)
 
 ## Scheduled later
 
@@ -47,7 +42,6 @@ From the Milestone 3 gate review, waiting on Seth (each needs his approval, a DE
 
 ## From the Sprint 3.4 review (2026-12-20)
 
-- Workout sessions don't feed day summaries, streaks, This week or the Week grid, nor SPEC's "workouts a week" target. Decide where they should show.
 - A rating that arrives late can bring back one that was cleared later on another device ("Clear today" leaves no dated trace). The same holds for meals.
 - Two ideas added at the very same moment can pass the limit of 15 (no lock on the count).
 - In the day 7 review with Keep's fields open, Supplements below shrinks to its heading on a 1280 by 720 window until the review is done.
@@ -62,8 +56,6 @@ From the Milestone 3 gate review, waiting on Seth (each needs his approval, a DE
 
 ## From the Milestone 3 gate review (2026-12-20)
 
-- Notes and the gratitude archive are in SPEC but in no milestone: Seth to place them.
-- Workout sessions don't count in day results, streaks, the Week grid or the 2027 map; SPEC's "workouts a week" target isn't built: Seth to say now or Milestone 4.
 - Database check 18 wouldn't catch a new table that forgot to turn on row rules (all 20 have them).
 - Changing the meal-prep day is two writes, not one step.
 - On sample data, the Sample tag on the streaks card covers the third number.
