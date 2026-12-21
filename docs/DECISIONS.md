@@ -2,6 +2,11 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-21 — Milestone 3 approved; Milestone 4 begins
+
+- **Milestone 3 approved** by Seth: "Approve, start Milestone 4." He approved without the gate's days of real use; anything he finds in use is sorted into fix now, next milestone or backlog as usual.
+- **Milestone 4 sprint plan** written and proposed (PLAN, "Milestone 4 sprint plan"): designs first, then Claude's tools and chat, Memory and Activity with the test set, the connector, Notes, the shopping list, the meal-prep page, and the gate.
+
 ## 2026-12-21 — Sprint 3.7 choices (workouts count)
 
 - **What counts:** a day with a rated experiment session, or with "Log a workout" ticked (shown on the Workout card when no experiment is running). One a day at most.

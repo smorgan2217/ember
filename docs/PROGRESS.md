@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-21 — Milestone 3 approved; Milestone 4 planned
+
+- **Seth:** "Approve, start Milestone 4."
+- Milestone 3 closed (0.3.8). Milestone 4 sprint plan proposed in PLAN; waiting on Seth's approval and the Anthropic API key before Sprint 4.2.
+
 ## 2026-12-21 — Sprint 3.7 built: workouts count (0.3.8)
 
 - **Seth:** "continue." (after choosing "Fix before the gate" for workouts)
