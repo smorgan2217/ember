@@ -144,6 +144,7 @@ export function applyTap(d: DayData, t: TapBody): DayData {
       return { ...d, habits: d.habits.map((h) => (h.habitId === t.habitId ? { ...h, count: Math.max(0, h.count + t.delta) } : h)) };
     case "habitDone":
       if (d.mealPrep?.habitId === t.habitId) return { ...d, mealPrep: { ...d.mealPrep, done: t.done } };
+      if (d.workout?.habitId === t.habitId) return withWorkout(d, t.done);
       return { ...d, habits: d.habits.map((h) => (h.habitId === t.habitId ? { ...h, count: t.done ? 1 : 0 } : h)) };
     case "meal": {
       const was = d.meals[t.meal] === "out" ? 1 : 0;
@@ -158,8 +159,10 @@ export function applyTap(d: DayData, t: TapBody): DayData {
     }
     case "reach":
       return { ...d, people: applyReach(d.people, d.day, t.personId, t.done) };
-    case "session":
-      return { ...d, experiment: applySession(d.experiment, d.day, t.experimentId, t.enjoyment, cleanText(t.note, 200)) };
+    case "session": {
+      const next = { ...d, experiment: applySession(d.experiment, d.day, t.experimentId, t.enjoyment, cleanText(t.note, 200)) };
+      return withWorkout(next, next.workout?.logged ?? false);
+    }
     case "gratEdit": {
       const text = cleanText(t.text);
       return {
@@ -220,4 +223,21 @@ export function checkLate(tap: Tap, today: string, now: number): LateCheck {
   const at = tap.at;
   if (![at, at - CLOCK_SLACK_MS, at + CLOCK_SLACK_MS].some((t) => dayKey(new Date(t)) === tap.day)) return refused;
   return { ok: true };
+}
+
+/** Today's workout after a tap: done if a workout is logged or today's session is rated. */
+function withWorkout(d: DayData, logged: boolean): DayData {
+  if (!d.workout) return d;
+  const r = d.experiment?.running;
+  const i = r ? Math.round((Date.parse(`${d.day}T12:00:00Z`) - Date.parse(`${r.startDay}T12:00:00Z`)) / 86_400_000) : -1;
+  const rated = Boolean(r && i >= 0 && i < r.sessions.length && r.sessions[i]);
+  const doneToday = logged || rated;
+  if (doneToday === d.workout.doneToday && logged === d.workout.logged) return d;
+  const week = Math.max(0, d.workout.week + (doneToday === d.workout.doneToday ? 0 : doneToday ? 1 : -1));
+  const target = d.workout.target;
+  // This week joins the run once it meets the target (and leaves it if it drops below).
+  const metBefore = Boolean(target && d.workout.week >= target);
+  const metNow = Boolean(target && week >= target);
+  const weeksInARow = d.workout.weeksInARow + (metNow === metBefore ? 0 : metNow ? 1 : -1);
+  return { ...d, workout: { ...d.workout, logged, doneToday, week, weeksInARow: Math.max(0, weeksInARow) } };
 }

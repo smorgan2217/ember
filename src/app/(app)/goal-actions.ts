@@ -29,7 +29,7 @@ function targetProblem(measure: GoalMeasure, direction: string, t: number, start
   return null;
 }
 const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
-const FIXED_KEYS = ["water", "supplements", "gratitude", "checkin", "top3", "meals"];
+const FIXED_KEYS = ["water", "supplements", "gratitude", "checkin", "top3", "meals", "workout"];
 const isKey = (k: unknown): k is WeekKey => typeof k === "string" && (FIXED_KEYS.includes(k) || /^h:[0-9a-f-]{36}$/.test(k));
 
 async function run(work: (sb: Db, day: string) => Promise<string | void>): Promise<Result> {
@@ -42,6 +42,7 @@ async function run(work: (sb: Db, day: string) => Promise<string | void>): Promi
     revalidatePath("/", "layout");
     return problem ? { ok: false, error: problem, day: fresh } : { ok: true, day: fresh };
   } catch (e) {
+    if (/goals_habit_key_check/.test(String((e as { message?: string } | null)?.message ?? ""))) return { ok: false, error: "Ember's database needs update 0013 for workout goals. Apply it in Supabase, then try again." };
     if (missing(e)) return { ok: false, error: NEEDS_0010 };
     if (over(e)) return { ok: false, error: "That goal's period is over, so it's kept as it was." };
     return { ok: false, error: "That didn't save. Check your connection and try again." };

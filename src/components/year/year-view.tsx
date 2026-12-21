@@ -198,7 +198,7 @@ function NowStrip({ today }: { today: string }) {
   );
 }
 
-const nameOf = (key: string, names: Record<string, string>) => (key.startsWith("h:") ? (names[key] ?? "Habit") : key === "meals" ? "Meals" : rowLabel({ key: key as WeekKey }));
+const nameOf = (key: string, names: Record<string, string>) => (key.startsWith("h:") ? (names[key] ?? "Habit") : key === "meals" ? "Meals" : key === "workout" ? "Workouts" : rowLabel({ key: key as WeekKey }));
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Each habit's year as a map of days (pick a habit), and the longest runs. */

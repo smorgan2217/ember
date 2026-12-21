@@ -30,6 +30,62 @@ export function ExperimentCard() {
   return reviewDue(e.running, data.day) ? <Review r={e.running} /> : <RunningCard r={e.running} />;
 }
 
+/**
+ * This week's workouts against the weekly target, and weeks in a row that met it. With no
+ * experiment running, a workout can be logged here (a rated session counts on its own).
+ */
+function WorkoutLine({ log }: { log?: boolean }) {
+  const { data, toggleHabit } = useDay();
+  const w = data.workout;
+  if (!w) return null;
+  if (!w.habitId || !w.target) {
+    return (
+      <div className="text-xs text-sub">
+        Workouts this week: {w.week}.{" "}
+        <Link href="/settings#habits" className="underline underline-offset-2">
+          Set a weekly target
+        </Link>
+      </div>
+    );
+  }
+  const met = w.week >= w.target;
+  return (
+    <div className="flex items-center gap-2 min-h-9">
+      <span className="text-xs text-sub flex-1 min-w-0">
+        <b className={met ? "text-green" : "text-text"}>
+          {w.week} of {w.target}
+        </b>{" "}
+        workouts this week{w.weeksInARow > 1 ? ` · ${w.weeksInARow} weeks in a row` : ""}
+      </span>
+      {log && (
+        <button
+          type="button"
+          aria-pressed={w.logged}
+          onClick={() => toggleHabit(w.habitId!)}
+          className={`min-h-[34px] px-3 rounded-[9px] text-xs font-semibold border shrink-0 ${w.logged ? "bg-green text-[#06210f] border-transparent" : "border-line text-sub"}`}
+        >
+          {w.logged ? "✓ Worked out" : "Log a workout"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** This week's workouts against the target, small, beside a running experiment's title. */
+function WeekCount() {
+  const { data } = useDay();
+  const w = data.workout;
+  if (!w?.target) return null;
+  return (
+    <span className="ml-auto text-xs text-sub shrink-0" title="Workouts this week">
+      <b className={w.week >= w.target ? "text-green" : "text-text"}>
+        {w.week}/{w.target}
+      </b>{" "}
+      this week
+    </span>
+  );
+}
+
 /** On the desktop grid the card can shrink and scroll inside itself when it opens up, so Today still fits. */
 const FIT = "min-h-0 overflow-y-auto [&>*]:shrink-0";
 
@@ -75,9 +131,10 @@ function RunningCard({ r }: { r: Running }) {
       <div className="flex items-baseline gap-2 min-w-0">
         <span className="text-[17px] font-bold leading-tight truncate">{r.title}</span>
         {s.average !== null && <span className="text-xs text-sub shrink-0">avg {s.average}</span>}
+        <WeekCount />
       </div>
-      {r.why && open === null && <div className="text-xs text-sub truncate -mt-1.5">Why I want this: {r.why}</div>}
-      <Bars r={r} today={data.day} />
+      {r.why && open === null && <div className="text-xs text-sub truncate -mt-1.5 [@media(max-height:760px)]:hidden">Why I want this: {r.why}</div>}
+      <Bars r={r} today={data.day} height={52} />
       {open === null && (
         <div className="flex gap-2">
           <button type="button" className="btn-accent min-h-9! px-3.5! text-[13px]!" onClick={() => setOpen("log")}>
@@ -308,6 +365,7 @@ function NextIdea() {
       <p className="text-[13px] text-sub -mt-1">
         {ideas.length ? "Pick the next 7 days to try. Judge it by how much you enjoy it." : "Add a workout idea to try for 7 days, judged by how much you enjoy it."}
       </p>
+      <WorkoutLine log />
       {!adding && (
         <div className="flex flex-col gap-1.5 min-h-0 overflow-y-auto">
           {ideas.slice(0, 3).map((i) => (

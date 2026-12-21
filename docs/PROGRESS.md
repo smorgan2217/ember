@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-21 — Sprint 3.7 built: workouts count (0.3.8)
+
+- **Seth:** "continue." (after choosing "Fix before the gate" for workouts)
+- **Built:**
+  - Database update `0013_workouts.sql`: a workout habit (one each; its target is workouts a week), "workout" as a day result, and goals tied to workouts.
+  - A day with a rated session or a logged workout counts; day closing, re-scoring and late taps include sessions.
+  - The Workout card shows this week's count against the target (beside the title while an experiment runs) and weeks in a row; with nothing running it has Log a workout. Settings > Habits > Workouts sets the target.
+  - This week and the Week grid have a Workout row (rest days blank); the 2027 map has Workouts; goals can use it.
+- **Checks:** 117 unit tests, 87 database checks, type check, lint, build, layout, outbox; screenshots at 1440 by 780 and 1280 by 720.
+- **Next:** Seth applies database update 0013; then days of real use and his approval of Milestone 3.
+
 ## 2026-12-20 — Sprint 3.6, Milestone 3 gate: tests, review, fixes (0.3.7)
 
 - **Seth:** "Migration done. Continue."

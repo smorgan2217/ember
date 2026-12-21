@@ -1573,4 +1573,31 @@ begin
 end $$;
 reset role;
 
-select 'All 86 database checks passed' as result;
+-- 87. Workouts (0013): one workout habit per person, its day result, and goals tied to it.
+set role authenticated;
+do $$
+declare n int; w uuid; wk date := date_trunc('week', public.app_today())::date;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.habits (card, kind, name, active_from) values ('workout', 'yesno', 'Workout', public.app_today()) returning id into w;
+  insert into public.habit_targets (habit_id, target, effective_from) values (w, 3, public.app_today());
+  begin
+    insert into public.habits (card, kind, name, active_from) values ('workout', 'yesno', 'Workout again', public.app_today());
+    raise exception 'FAIL 87: two workout habits';
+  exception when unique_violation then null;
+  end;
+  insert into public.log_entries (habit_id, day) values (w, public.app_today());
+  insert into public.goals (title, period, period_start, period_end, measure, habit_key, target) values ('Work out 3 times', 'week', wk, wk + 6, 'days', 'workout', 3);
+end $$;
+reset role;
+-- The server writes the day result under "workout".
+insert into public.day_summaries (user_id, day, key, value, target, met) values (current_setting('test.third_id')::uuid, public.app_today() - 1, 'workout', 1, 3, true);
+do $$
+declare n int;
+begin
+  select count(*) into n from public.day_summaries where user_id = current_setting('test.third_id')::uuid and key = 'workout';
+  if n <> 1 then raise exception 'FAIL 87b: the workout day result wasn''t saved'; end if;
+end $$;
+
+select 'All 87 database checks passed' as result;

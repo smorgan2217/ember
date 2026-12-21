@@ -125,6 +125,7 @@ const WORDS: [RegExp, WeekKey][] = [
   [/\b(check[- ]?in|mood)/i, "checkin"],
   [/\b(top ?3|top three|priorit)/i, "top3"],
   [/\b(eat|eating|ate|meal|meals|restaurant|takeout|take-out|cook)/i, "meals"],
+  [/\b(workout|workouts|work out|gym|exercise|lift|lifting|train|training|run|runs|ride|rides)/i, "workout"],
 ];
 
 /**

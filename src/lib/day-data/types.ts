@@ -3,7 +3,7 @@ export type TimeOfDay = "morning" | "midday" | "evening" | "any";
 export type DayPart = "morning" | "afternoon" | "evening";
 export type StreakKey = "water" | "supplements" | "gratitude" | "checkin" | "top3";
 /** A row of the week grid: a fixed habit group, meals, or one of your own habits ('h:' + its ID). */
-export type WeekKey = StreakKey | "meals" | `h:${string}`;
+export type WeekKey = StreakKey | "meals" | "workout" | `h:${string}`;
 export type Meal = "breakfast" | "lunch" | "dinner";
 export type MealState = "home" | "out" | "skip";
 export const MEALS: Meal[] = ["breakfast", "lunch", "dinner"];
@@ -44,6 +44,11 @@ export type DayData = {
   mealsWeek: { out: number; limit: number | null };
   /** Each day of this week (Monday first): its three meals, or null for days still ahead. */
   mealsDays: (Record<Meal, MealState | null> | null)[];
+  /**
+   * Workouts: today done (a workout logged or a session rated), this week's count against the
+   * weekly target, and weeks in a row that met it. habitId is null until a target is set.
+   */
+  workout?: { habitId: string | null; target: number | null; doneToday: boolean; logged: boolean; week: number; weeksInARow: number };
   /** Meal prep: the prep weekdays (bitmask) and whether today's prep is done. */
   mealPrep: { habitId: string; name: string; days: number; dueToday: boolean; done: boolean } | null;
   /** Unfinished top-three items from yesterday that aren't on today's list. */
@@ -90,7 +95,7 @@ export const MOODS = ["Rough", "Low", "Okay", "Good", "Great"] as const;
 /** Raw rows as they come from the database. */
 export type HabitRow = {
   id: string;
-  card: "water" | "supplements" | "gratitude" | "custom" | "meals" | "mealprep";
+  card: "water" | "supplements" | "gratitude" | "custom" | "meals" | "mealprep" | "workout";
   kind?: "count" | "yesno";
   name: string;
   time_of_day: TimeOfDay | null;
@@ -119,10 +124,13 @@ export type DayRaw = {
   meals?: MealRow[];
   /** This week's meals before today (with their day), for the Fuel card's week. */
   weekMeals?: MealRow[];
+  /** Rated workout sessions (not undone) on the day. */
+  sessions?: { day: string }[];
 };
 
 const OWN_COLORS = ["#A98BFF", "#FF7AA8", "#2EC4B6", "#4C8DFF", "#C9A0FF", "#7AD3FF"];
-const FIXED_COLOR: Record<StreakKey | "meals", string> = {
+const FIXED_COLOR: Record<StreakKey | "meals" | "workout", string> = {
+  workout: "#FF6A3D",
   water: "var(--water)",
   supplements: "var(--accent)",
   gratitude: "var(--amber)",

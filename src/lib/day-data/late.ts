@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, summarizeDay } from "./build";
 import { cleanText, type Tap } from "./taps";
 import type { CheckinRow, ItemRow, LogRow, TargetRow } from "./types";
-import { allHabits, allMeals } from "./load";
+import { allHabits, allMeals, allSessions } from "./load";
 
 /**
  * Late taps: a tap made on the device before midnight that only reaches Ember after its day has
@@ -138,7 +138,7 @@ export async function saveLateTap(userId: string, tap: Tap): Promise<string | vo
         .select("id, kind, card, active_from, retired_on")
         .eq("user_id", userId)
         .eq("id", tap.habitId)
-        .in("card", ["custom", "mealprep"])
+        .in("card", ["custom", "mealprep", "workout"])
         .lte("active_from", day)
         .maybeSingle();
       if (lookup) throw lookup;
@@ -338,13 +338,14 @@ export async function rescoreDay(userId: string, day: string): Promise<void> {
   if (markerError) throw markerError;
   if (!marker) return;
 
-  const [habits, targets, logs, items, checkins, meals] = await Promise.all([
+  const [habits, targets, logs, items, checkins, meals, sessions] = await Promise.all([
     allHabits(db, userId, day),
     db.from("habit_targets").select("habit_id, target, effective_from").eq("user_id", userId).lte("effective_from", day),
     db.from("log_entries").select("habit_id, value, undone_at").eq("user_id", userId).eq("day", day).is("undone_at", null),
     db.from("daily_items").select("position, text, done_at, list").eq("user_id", userId).eq("day", day),
     db.from("checkins").select("part, mood, note").eq("user_id", userId).eq("day", day),
     allMeals(db, userId, day, day),
+    allSessions(db, userId, day, day),
   ]);
   const err = targets.error ?? logs.error ?? items.error ?? checkins.error;
   if (err) throw err;
@@ -356,6 +357,7 @@ export async function rescoreDay(userId: string, day: string): Promise<void> {
     items: (items.data ?? []) as ItemRow[],
     checkins: (checkins.data ?? []) as CheckinRow[],
     meals,
+    sessions,
   }).map((r) => ({ ...r, user_id: userId, written_at: new Date().toISOString() }));
 
   // written_at marks when the day was last worked out (so a missed re-score can be spotted).

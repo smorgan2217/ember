@@ -30,7 +30,7 @@ export function cellsFor(key: string, rows: DayResult[]): Map<string, Cell> {
 
 /** The habits that have any results in the range, in a steady order (fixed groups first). */
 export function keysIn(rows: DayResult[]): string[] {
-  const order = ["water", "supplements", "gratitude", "checkin", "top3", "meals"];
+  const order = ["water", "supplements", "gratitude", "checkin", "top3", "meals", "workout"];
   const keys = [...new Set(rows.map((r) => r.key))].filter((k) => k !== "day");
   return keys.sort((a, b) => {
     const ia = order.indexOf(a);
@@ -59,6 +59,7 @@ export function longestRun(key: string, rows: DayResult[]): number {
 /** The habits' best runs, longest first. */
 export function records(rows: DayResult[], limit = 4): { key: string; days: number }[] {
   return keysIn(rows)
+    .filter((key) => key !== "workout") // workouts aren't daily, so a run of days isn't a record
     .map((key) => ({ key, days: longestRun(key, rows) }))
     .filter((r) => r.days > 0)
     .sort((a, b) => b.days - a.days)

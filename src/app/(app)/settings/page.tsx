@@ -275,6 +275,11 @@ async function loadHabitSettings(supabase: Awaited<ReturnType<typeof createClien
       return t ? Number(t.target) : null;
     })(),
     mealPrepDays: active.find((h) => h.card === "mealprep")?.days ?? 0,
+    workoutTarget: (() => {
+      const w = active.find((h) => h.card === "workout");
+      const t = w ? inForce(w.id)[0] : undefined;
+      return t ? Number(t.target) : null;
+    })(),
     goalsOnToday: goalsSetting.error ? true : goalsSetting.data?.value !== false,
   };
 }

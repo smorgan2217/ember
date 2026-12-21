@@ -2,6 +2,14 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-21 — Sprint 3.7 choices (workouts count)
+
+- **What counts:** a day with a rated experiment session, or with "Log a workout" ticked (shown on the Workout card when no experiment is running). One a day at most.
+- **The weekly target** is the workout habit's target (Settings > Habits > Workouts, 1 to 7 a week), stored with the date it starts, so each week is judged by the target in force then.
+- **Rest days aren't misses:** on the Week grid and the 2027 map a day without a workout is blank, not red.
+- **The streak is weeks in a row** that met the target (shown on the Workout card), since workouts aren't daily; the 2027 records leave workouts out for the same reason.
+- **Goals** can be tied to workouts (days worked out); words like workout, gym, lift, run or ride suggest it.
+
 ## 2026-12-20 — Milestone 3 gate: Seth's approvals
 
 Asked four questions after the gate review (`docs/reviews/2026-12-20-milestone-3-gate.md`):

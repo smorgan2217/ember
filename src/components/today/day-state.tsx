@@ -399,6 +399,7 @@ export function DayProvider({ initial, userId, sample = false, children }: { ini
     },
     toggleHabit: (habitId) => {
       if (data.mealPrep?.habitId === habitId) return void tap({ kind: "habitDone", habitId, done: !data.mealPrep.done });
+      if (data.workout?.habitId === habitId) return void tap({ kind: "habitDone", habitId, done: !data.workout.logged });
       const h = data.habits.find((x) => x.habitId === habitId);
       if (h && h.kind === "yesno") tap({ kind: "habitDone", habitId, done: h.count === 0 });
     },

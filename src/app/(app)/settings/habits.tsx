@@ -15,6 +15,8 @@ export type HabitSettingsData = {
   ready?: boolean;
   own: OwnHabit[];
   mealsLimit: number | null;
+  /** Workouts a week (null: not set yet). */
+  workoutTarget?: number | null;
   mealPrepDays: number;
   /** A habit's goal also shows inside its card on Today. */
   goalsOnToday: boolean;

@@ -52,6 +52,7 @@ export function habitMet(h: Pick<HabitRow, "direction">, total: number, target: 
 }
 
 const isOwn = (h: HabitRow) => h.card === "custom" || h.card === "mealprep";
+// (The workout habit is its own row: see summarizeDay.)
 
 const listOf = (raw: DayRaw, list: "top3" | "gratitude") => raw.items.filter((i) => (i.list ?? "top3") === list);
 
@@ -102,6 +103,12 @@ export function summarizeDay(day: string, raw: DayRaw): SummaryRow[] {
     rows.push({ day, key: `h:${h.id}`, value: v, target: t, met: habitMet(h, v, t) });
   }
 
+  // Workouts: a day with a workout logged or a rated session; days without one are rest days.
+  const workout = active.find((h) => h.card === "workout");
+  if ((workout && total(workout.id) > 0) || (raw.sessions ?? []).some((x) => x.day === day)) {
+    rows.push({ day, key: "workout", value: 1, target: workout ? (targetOn(raw.targets, workout.id, day) ?? 0) : 0, met: true });
+  }
+
   // Meals, once any meal was logged that day.
   if (active.some((h) => h.card === "meals") && (raw.meals ?? []).some((m) => !m.undone_at)) {
     const r = mealsResult(mealsOn(raw.meals ?? []));
@@ -149,6 +156,22 @@ export function streak(metByDay: Map<string, boolean>, today: string, todayMet: 
     best = Math.max(best, run);
   }
   return { current, best: Math.max(best, current) };
+}
+
+/**
+ * Weeks in a row that met the workout target: each finished week is judged against the target in
+ * force that week (carried on its workout days); this week counts too once it has met its target.
+ */
+export function weeksInARow(summaries: SummaryRow[], monday: string, thisWeek: number, target: number | null): number {
+  const rows = summaries.filter((s) => s.key === "workout");
+  let n = target && thisWeek >= target ? 1 : 0;
+  for (let m = addDays(monday, -7); ; m = addDays(m, -7)) {
+    const week = rows.filter((s) => s.day >= m && s.day <= addDays(m, 6));
+    const t = Math.max(0, ...week.map((s) => Number(s.target)));
+    if (!week.length || !t || week.length < t) break;
+    n++;
+  }
+  return n;
 }
 
 /** Monday (YYYY-MM-DD) of the week a day is in, and the day's index (0 = Monday). */
@@ -211,6 +234,10 @@ export function buildDay(
     ? mealsDays.slice(0, index).reduce((n, m) => n + (m ? mealsResult(m).out : 0), 0)
     : summaries.filter((s) => s.key === "meals" && s.day >= monday && s.day < day).reduce((n, s) => n + Number(s.value), 0);
   const prep = active.find((h) => h.card === "mealprep");
+  const workoutHabit = active.find((h) => h.card === "workout");
+  const workoutTarget = workoutHabit ? targetOn(raw.targets, workoutHabit.id, day) : null;
+  const workoutToday = today.some((r) => r.key === "workout");
+  const workoutWeek = summaries.filter((s) => s.key === "workout" && s.day >= monday && s.day < day).length + (workoutToday ? 1 : 0);
 
   const todayTexts = new Set(top.map((t) => t.text.trim().toLowerCase()).filter(Boolean));
   return {
@@ -234,6 +261,14 @@ export function buildDay(
     meals: mealsToday,
     mealsWeek: { out: outEarlier + mealsResult(mealsToday).out, limit: mealsHabit ? targetOn(raw.targets, mealsHabit.id, day) : null },
     mealsDays,
+    workout: {
+      habitId: workoutHabit?.id ?? null,
+      target: workoutTarget,
+      doneToday: workoutToday,
+      logged: workoutHabit ? total(workoutHabit.id) > 0 : false,
+      week: workoutWeek,
+      weeksInARow: weeksInARow(summaries, monday, workoutWeek, workoutTarget),
+    },
     mealPrep: prep ? { habitId: prep.id, name: prep.name, days: prep.days ?? 64, dueToday: appliesOn(prep, day), done: total(prep.id) > 0 } : null,
     checkins: [...raw.checkins].sort((a, b) => ["morning", "afternoon", "evening"].indexOf(a.part) - ["morning", "afternoon", "evening"].indexOf(b.part)),
     carryOver: (extra.yesterdayTop ?? []).filter((t) => t.text.trim() && !t.done && !todayTexts.has(t.text.trim().toLowerCase())).map((t) => t.text),
@@ -263,11 +298,11 @@ function weekRows(monday: string, day: string, today: SummaryRow[], summaries: S
   const atMost = new Set(habits.filter((h) => h.direction === "at_most").map((h) => `h:${h.id}`));
   const inWeek = new Set([...summaries, ...today].filter((s) => s.day >= monday && s.day <= addDays(monday, 6)).map((s) => s.key));
   const ownKeys = [...own.keys(), ...[...inWeek].filter((k) => k.startsWith("h:") && !own.has(k))] as WeekKey[];
-  const keys: WeekKey[] = [...FIXED, "meals", ...ownKeys];
+  const keys: WeekKey[] = [...FIXED, "meals", "workout", ...ownKeys];
   return keys
     .map((key) => ({
       key,
-      ...(key === "meals" ? { label: "Meals" } : key.startsWith("h:") ? { label: own.get(key) ?? "Habit" } : {}),
+      ...(key === "meals" ? { label: "Meals" } : key === "workout" ? { label: "Workout" } : key.startsWith("h:") ? { label: own.get(key) ?? "Habit" } : {}),
       days: Array.from({ length: 7 }, (_, i) => weekCell(key, addDays(monday, i), day, today, summaries, atMost.has(key))),
     }))
     .filter((r) => r.days.some((d) => d !== null));
@@ -280,6 +315,7 @@ function weekRows(monday: string, day: string, today: SummaryRow[], summaries: S
 function weekCell(key: WeekKey, d: string, day: string, today: SummaryRow[], summaries: SummaryRow[], atMost = false): DayData["week"][number]["days"][number] {
   if (d > day) return null;
   const row = d === day ? today.find((r) => r.key === key) : summaries.find((s) => s.day === d && s.key === key);
+  if (key === "workout") return row ? "met" : null; // a day without one is a rest day, not a miss
   // A limit: over it is missed; within it counts as met once the day is over (today stays open until then).
   if (row && atMost) return row.met ? (d === day ? null : "met") : "missed";
   if (row && key === "meals") return row.met ? "met" : row.value >= 2 ? "missed" : row.value === 1 || d !== day ? "part" : null; // 1 out: amber; 2 or more: missed
@@ -396,6 +432,18 @@ export function rollDay(d: DayData, next: string): DayData {
       ? d.mealsDays.map((m, i) => (i === index ? { breakfast: null, lunch: null, dinner: null } : m))
       : d.mealsDays.map((_, i) => (i === index ? { breakfast: null, lunch: null, dinner: null } : null)),
     mealPrep: d.mealPrep ? { ...d.mealPrep, dueToday: appliesOn({ days: d.mealPrep.days }, next), done: false } : null,
+    ...(d.workout
+      ? {
+          workout: {
+            ...d.workout,
+            doneToday: false,
+            logged: false,
+            week: sameWeek ? d.workout.week : 0,
+            // A new week starts with last week's run if it met its target (settled by the server on load).
+            weeksInARow: sameWeek ? d.workout.weeksInARow : d.workout.target && d.workout.week >= d.workout.target ? d.workout.weeksInARow : 0,
+          },
+        }
+      : {}),
     carryOver: gap === 1 ? d.top3.filter((t) => t.text.trim() && !t.done).map((t) => t.text) : [],
     streaks: d.streaks.map((s) => {
       const alive = gap === 1 && results[s.key] === "met";

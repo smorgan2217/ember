@@ -53,7 +53,7 @@ const STREAK_DAYS = 400; // enough history for this year's streaks
 export async function loadDay(supabase: SupabaseClient, day: string): Promise<DayData> {
   const yesterday = addDays(day, -1);
   const monday = weekOf(day).monday;
-  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting, experiment, people, reviews] = await Promise.all([
+  const [habits, targets, logs, items, checkins, summaries, yTop, setting, meals, weekMeals, goals, goalsSetting, experiment, people, reviews, sessions] = await Promise.all([
     habitRows((cols) => supabase.from("habits").select(cols).lte("active_from", day) as unknown as Q<HabitRow>),
     supabase.from("habit_targets").select("habit_id, target, effective_from").lte("effective_from", day),
     supabase.from("log_entries").select("habit_id, value, undone_at").eq("day", day).is("undone_at", null),
@@ -72,6 +72,13 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     loadExperimentToday(supabase),
     loadPeople(supabase, day),
     loadReviews(supabase, day),
+    // Rated workout sessions today (none before 0011).
+    supabase
+      .from("experiment_sessions")
+      .select("day")
+      .eq("day", day)
+      .is("undone_at", null)
+      .then(({ data, error }) => (error ? [] : ((data ?? []) as { day: string }[]))),
   ]);
   const err = habits.error ?? targets.error ?? logs.error ?? items.error ?? checkins.error ?? yTop.error ?? setting.error ?? meals.error ?? weekMeals.error;
   if (err) throw new Error(`Could not load the day: ${err.message}`);
@@ -88,6 +95,7 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
       checkins: (checkins.data ?? []) as CheckinRow[],
       meals: meals.data ?? [],
       weekMeals: weekMeals.data ?? [],
+      sessions,
     },
     {
       summaries: summaries.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) })),
@@ -105,6 +113,7 @@ export async function loadDay(supabase: SupabaseClient, day: string): Promise<Da
     items: (items.data ?? []) as ItemRow[],
     checkins: (checkins.data ?? []) as CheckinRow[],
     meals: meals.data ?? [],
+    sessions,
   });
   const closedRows = summaries.map((s) => ({ ...s, value: Number(s.value), target: Number(s.target) }));
   const withGoals: DayData = {
@@ -292,13 +301,14 @@ export async function closePastDays(userId: string, today: string): Promise<void
     const batch = days.slice(i, i + 14);
     const first = batch[0];
     const last = batch[batch.length - 1];
-    const [logs, items, checkins, meals] = await Promise.all([
+    const [logs, items, checkins, meals, sessions] = await Promise.all([
       readAll<LogRow>((f, t) =>
         db.from("log_entries").select("habit_id, value, undone_at, day").eq("user_id", userId).gte("day", first).lte("day", last).is("undone_at", null).order("id").range(f, t),
       ),
       readAll<ItemRow>((f, t) => db.from("daily_items").select("position, text, done_at, list, day").eq("user_id", userId).gte("day", first).lte("day", last).order("id").range(f, t)),
       readAll<CheckinRow>((f, t) => db.from("checkins").select("part, mood, note, day").eq("user_id", userId).gte("day", first).lte("day", last).order("id").range(f, t)),
       allMeals(db, userId, first, last),
+      allSessions(db, userId, first, last),
     ]);
 
     const rows: (SummaryRow & { user_id: string })[] = [];
@@ -310,6 +320,7 @@ export async function closePastDays(userId: string, today: string): Promise<void
         items: items.filter((it) => it.day === d),
         checkins: checkins.filter((c) => c.day === d),
         meals: meals.filter((m) => m.day === d),
+        sessions: sessions.filter((x) => x.day === d),
       };
       for (const r of summarizeDay(d, raw)) rows.push({ ...r, user_id: userId });
     }
@@ -343,6 +354,16 @@ export async function allMeals(db: Admin, userId: string, from: string, to: stri
     if (/meal_logs|relation|schema cache/i.test(String((e as Error).message))) return [];
     throw e;
   }
+}
+
+/** One person's rated workout sessions (not undone) for a range of days (secret key; limited to that person). None before 0011. */
+export async function allSessions(db: Admin, userId: string, from: string, to: string): Promise<{ day: string }[]> {
+  const { data, error } = await db.from("experiment_sessions").select("day").eq("user_id", userId).gte("day", from).lte("day", to).is("undone_at", null).limit(5000);
+  if (error) {
+    if (notYet(error)) return [];
+    throw error;
+  }
+  return (data ?? []) as { day: string }[];
 }
 
 /** A past or future week's goals with their progress (row rules limit it to the person). None before 0010. */

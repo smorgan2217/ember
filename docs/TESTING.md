@@ -177,3 +177,11 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] Settings > Life areas: rename, reorder, add or remove; the next review uses them
 - [ ] 2027 tab: pick a habit to see its days; records show best runs; saved reviews open on tap; the running experiment shows under Now
 
+### Workouts count (Sprint 3.7)
+
+- [ ] Settings > Habits > Workouts: Set a target, then change it with − and +
+- [ ] With no experiment running, the Workout card shows "0 of 3 workouts this week" and Log a workout. Tap it: the count goes up; tap again to take it back
+- [ ] With an experiment running, rating today's session counts as today's workout (the count beside the title goes up)
+- [ ] This week and the Week grid show a Workout row with dots on workout days only
+- [ ] Week > add a goal "Work out 3 times": Ember picks Workout
+

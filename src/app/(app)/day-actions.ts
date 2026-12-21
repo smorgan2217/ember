@@ -497,7 +497,7 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
       });
     case "habitDone":
       return withDay(async (sb, day) => {
-        const { data: habit, error: lookup } = await sb.from("habits").select("id, kind").eq("id", tap.habitId).in("card", ["custom", "mealprep"]).maybeSingle();
+        const { data: habit, error: lookup } = await sb.from("habits").select("id, kind").eq("id", tap.habitId).in("card", ["custom", "mealprep", "workout"]).maybeSingle();
         if (lookup) throw lookup;
         if (!habit || habit.kind !== "yesno") return "That habit wasn't found.";
         const { data: active, error: listErr } = await sb.from("log_entries").select("id").eq("habit_id", habit.id).eq("day", day).is("undone_at", null);
@@ -725,7 +725,7 @@ export async function updateHabitDetails(habitId: string, change: { unit?: strin
 /** Removes one of your own habits from today on. Its past days are kept. */
 export async function retireHabit(habitId: string): Promise<Result> {
   const result = await withDay(async (sb, day) => {
-    const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", habitId).in("card", ["custom", "mealprep"]).is("retired_on", null);
+    const { error } = await sb.from("habits").update({ retired_on: day }).eq("id", habitId).in("card", ["custom", "mealprep", "workout"]).is("retired_on", null);
     if (error) throw error;
   });
   revalidatePath("/", "layout");
@@ -742,6 +742,43 @@ export async function setMealsLimit(limit: number): Promise<Result> {
       id = await ensureMeals(sb, day);
     } catch (e) {
       if (missingColumn(e)) return NEEDS_0009;
+      throw e;
+    }
+    const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", id).eq("effective_from", day).maybeSingle();
+    const { error } = same
+      ? await sb.from("habit_targets").update({ target: t }).eq("id", same.id)
+      : await sb.from("habit_targets").insert({ habit_id: id, target: t, effective_from: day });
+    if (error) throw error;
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+const NEEDS_0013 = "Ember's database needs update 0013 for workouts. Apply it in Supabase, then try again.";
+
+/** Makes sure the workout habit exists (yes/no; its target is workouts a week). */
+async function ensureWorkout(sb: Awaited<ReturnType<typeof createClient>>, day: string) {
+  const found = await sb.from("habits").select("id").eq("card", "workout").is("retired_on", null).maybeSingle();
+  if (found.error) throw found.error;
+  if (found.data) return found.data.id as string;
+  const { data, error } = await sb.from("habits").insert({ card: "workout", kind: "yesno", direction: "at_least", name: "Workout", area: "body", active_from: day }).select("id").single();
+  if (error && !isDuplicate(error)) throw error;
+  if (data) return data.id as string;
+  const again = await sb.from("habits").select("id").eq("card", "workout").is("retired_on", null).single();
+  if (again.error) throw again.error;
+  return again.data.id as string;
+}
+
+/** Sets workouts a week (1 to 7), from today on; earlier weeks keep their own target. */
+export async function setWorkoutTarget(perWeek: number): Promise<Result> {
+  const result = await withDay(async (sb, day) => {
+    const t = Math.round(Number(perWeek));
+    if (!Number.isFinite(t) || t < 1 || t > 7) return "Choose from 1 to 7 a week.";
+    let id: string;
+    try {
+      id = await ensureWorkout(sb, day);
+    } catch (e) {
+      if (missingColumn(e) || /habits_card_check/.test(String((e as { message?: string })?.message ?? ""))) return NEEDS_0013;
       throw e;
     }
     const { data: same } = await sb.from("habit_targets").select("id").eq("habit_id", id).eq("effective_from", day).maybeSingle();

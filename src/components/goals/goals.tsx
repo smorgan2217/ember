@@ -22,6 +22,7 @@ export function habitOptions(d: DayData): HabitOption[] {
   if (d.supplements.length) out.push({ key: "supplements", name: "Supplements" });
   out.push({ key: "gratitude", name: "Gratitude", unit: "entries" }, { key: "checkin", name: "Check-in" }, { key: "top3", name: "Top 3" });
   if (!d.needsUpdate) out.push({ key: "meals", name: "Meals", unit: "meals out" });
+  if (d.workout) out.push({ key: "workout", name: "Workout", unit: "workouts" });
   const seen = new Set(out.map((o) => o.key));
   for (const h of d.habits) {
     const key = `h:${h.habitId}` as WeekKey;

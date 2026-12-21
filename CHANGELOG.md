@@ -2,6 +2,11 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.3.8 — 2026-12-21
+
+- Workouts count: set how many workouts a week in Settings. A rated experiment session, or "Log a workout" on the Workout card, counts for the day. See this week's count, weeks in a row that hit the target, and a Workout row on This week, the Week grid and the 2027 screen. Goals can be tied to workouts.
+- Needs database update 0013.
+
 ## 0.3.7 — 2026-12-20
 
 - The edge menu's Move ring now shows your running workout experiment (sessions out of 7).

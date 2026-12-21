@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addHabit, renameHabit, retireHabit, setHabitTarget, setMealPrep, setMealsLimit, updateHabitDetails } from "../day-actions";
+import { addHabit, renameHabit, retireHabit, setHabitTarget, setMealPrep, setMealsLimit, setWorkoutTarget, updateHabitDetails } from "../day-actions";
 import { AREA_LABEL, AREAS, TIME_LABEL, WEEKDAY_SHORT, type Area, type TimeOfDay } from "@/lib/day-data/types";
 import type { Act, HabitSettingsData } from "./habits";
 
@@ -80,6 +80,7 @@ export function OwnHabits({ data, act }: { data: HabitSettingsData; act: Act }) 
         )}
       </div>
       <MealsLimit current={data.mealsLimit} act={act} />
+      <WorkoutTarget current={data.workoutTarget ?? null} act={act} />
       <MealPrepDays current={data.mealPrepDays} act={act} />
     </>
   );
@@ -267,6 +268,35 @@ function NewHabit({ act, onDone }: { act: Act; onDone: () => void }) {
         <button type="button" className="btn-quiet" onClick={onDone}>
           Cancel
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** Workouts a week: a rated experiment session or a logged workout counts. */
+function WorkoutTarget({ current, act }: { current: number | null; act: Act }) {
+  const value = current ?? 3;
+  return (
+    <div className="border-t border-line pt-4 flex items-center justify-between gap-3 min-h-11">
+      <div>
+        <div className="text-sm text-sub">Workouts</div>
+        <div className="text-[15px] font-semibold">{current === null ? "No weekly target yet" : `${value} a week`}</div>
+      </div>
+      <div className="flex items-center gap-2">
+        {current === null ? (
+          <button type="button" className="btn-quiet" onClick={() => act(() => setWorkoutTarget(3))}>
+            Set a target
+          </button>
+        ) : (
+          <>
+            <button type="button" aria-label="Fewer workouts a week" disabled={value <= 1} onClick={() => act(() => setWorkoutTarget(value - 1))} className="w-11 h-11 rounded-full border border-line text-xl disabled:opacity-30">
+              −
+            </button>
+            <button type="button" aria-label="More workouts a week" disabled={value >= 7} onClick={() => act(() => setWorkoutTarget(value + 1))} className="w-11 h-11 rounded-full border border-line text-xl disabled:opacity-30">
+              +
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

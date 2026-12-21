@@ -201,6 +201,7 @@ export function sampleDay(day: string, exp: "run" | "review" | "none" = "run", r
     goalsOnToday: true,
     experiment: sampleExperiment(day, exp),
     people: samplePeople(day),
+    workout: { habitId: "00000000-0000-4000-8000-000000000300", target: 3, doneToday: false, logged: false, week: 2, weeksInARow: 3 },
     reviews: { areas: ["Body", "Fuel", "Mind", "People", "Gratitude", "Kids"], thisWeek: null, lastWeek: null, ...(review ? { previewOpen: true } : {}) },
     goals: [
       { id: "sg1", title: "8 glasses, 6 days", why: "more energy in the afternoon", period: "week", periodStart: day, periodEnd: day, measure: "days", habitKey: "water", direction: "at_least", target: 6, done: false, value: 4, pct: 4 / 6, over: false, closed: false },
