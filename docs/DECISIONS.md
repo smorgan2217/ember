@@ -7,7 +7,8 @@ Newest first. Seth's calls are recorded close to how he said them.
 - **Claude, phone and computer:** as built today. Seth: "a small card that has an action button, depending on what's displayed (last message), that pops out the interface for chat from the side bar menu. And the full chat experience lives in the side bar menu, in both mobile and desktop." So Chat, Memory and Activity live in the edge menu's Claude panel; Today keeps the small Claude card.
 - **Shopping list:** A, "by store and aisle."
 - **Meal-prep page:** A, with days added from B, but uncluttered and phone first ("this will be a mobile first system"). Two phone options drawn on the canvas for him to pick: A2, days on each picked meal; A3, days as a step Ember fills in.
-- **Notes and the gratitude archive:** not picked yet.
+- **Meal prep, round 2:** A3, "days as a step": three short steps in place (meals, days, plan); in the days step Ember fills a compact Monday-to-Friday list of lunch and dinner slots, and Seth changes any slot or marks a night out.
+- **Notes and the gratitude archive:** B, one journal by day: each day's gratitude, check-in mood and notes together, with search and a month jump.
 
 ## 2026-12-21 — Milestone 3 approved; Milestone 4 begins
 

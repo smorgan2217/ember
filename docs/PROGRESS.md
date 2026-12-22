@@ -6,7 +6,8 @@ Newest first.
 
 - **Seth:** "Approve. Start." (the Milestone 4 sprint plan)
 - On the Ember design canvas, page "Milestone 4 options" (sample data, three themes as a board setting, tappable states): Claude on the computer (A column on Today, B card plus edge panel, C a Claude page), Claude on the phone (A tab, B sheet), Notes and the gratitude archive (A side by side, B journal by day), the shopping list (A grouped by store, B one store at a time), the meal-prep page (A pick then plan, B week board) with Fuel's "Plan ready".
-- **Next:** Seth picks a direction for each; then Sprint 4.2 needs his Anthropic API key.
+- **Seth's picks** (December 22): Claude as built today, in the edge menu's panel on phone and computer; shopping A; meal prep A3 (drawn as a second round, phone first); Notes B.
+- **Sprint 4.1 done.** Next: Sprint 4.2 on Seth's "continue", after he adds the Anthropic API key in Vercel.
 
 ## 2026-12-21 — Milestone 3 approved; Milestone 4 planned
 
