@@ -2,6 +2,13 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-22 — Sprint 4.1 picks (Milestone 4 designs)
+
+- **Claude, phone and computer:** as built today. Seth: "a small card that has an action button, depending on what's displayed (last message), that pops out the interface for chat from the side bar menu. And the full chat experience lives in the side bar menu, in both mobile and desktop." So Chat, Memory and Activity live in the edge menu's Claude panel; Today keeps the small Claude card.
+- **Shopping list:** A, "by store and aisle."
+- **Meal-prep page:** A, with days added from B, but uncluttered and phone first ("this will be a mobile first system"). Two phone options drawn on the canvas for him to pick: A2, days on each picked meal; A3, days as a step Ember fills in.
+- **Notes and the gratitude archive:** not picked yet.
+
 ## 2026-12-21 — Milestone 3 approved; Milestone 4 begins
 
 - **Milestone 3 approved** by Seth: "Approve, start Milestone 4." He approved without the gate's days of real use; anything he finds in use is sorted into fix now, next milestone or backlog as usual.
