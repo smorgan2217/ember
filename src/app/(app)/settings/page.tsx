@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getClaudeSpend } from "../claude-actions";
+import { ClaudeSpend } from "./claude-spend";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteStatus, type InviteStatus } from "@/lib/invites";
@@ -44,7 +46,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   type Invite = { id: string; email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; accepted_user_id: string | null };
   // All of Settings' reads at once, rather than one after another.
   const googleResult = (await searchParams).google;
-  const [factor, habits, feeds, invites, google, areas] = await Promise.all([
+  const [factor, habits, feeds, invites, google, areas, claudeMine] = await Promise.all([
     verifiedTotpFactor(supabase),
     loadHabitSettings(supabase),
     loadFeeds(supabase),
@@ -72,6 +74,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         const { data } = await supabase.from("settings").select("value").eq("key", "life_areas").lte("effective_from", dayKey()).order("effective_from", { ascending: false }).limit(1).maybeSingle();
         return { ready: true, list: cleanAreas(data?.value) };
       }),
+    getClaudeSpend().catch(() => null),
   ]);
 
   return (
@@ -140,6 +143,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <SidePicker current={side} />
         </div>
       </section>
+
+      <ClaudeSpend mine={claudeMine} />
 
       {user.isAdmin && (
         <section className="card p-5 flex flex-col gap-4" aria-labelledby="invites">

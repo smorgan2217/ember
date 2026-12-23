@@ -10,6 +10,10 @@
 
 ## Scheduled later
 
+- **Claude audit trail (4.3):** a person can still add rows to their own `claude_actions` directly, and a failed write there isn't reported. Look at this when Activity is built.
+- **Undo right at midnight:** an undo started in the last second of the day could apply to the new day. Pass the checked day through.
+- **Admin sets each person's Claude cap** (SPEC, Invites): built, then held back until Seth approves the secret-key use.
+
 
 - **Week, overlap note on the event:** Today shows "Overlaps …" on your event; Week shows it only right after a drag. Add it to Week's event panel (gate review N1).
 - **Refresh floor:** pull to refresh can be repeated without a pause; add a floor of about 10 seconds (gate review N2).

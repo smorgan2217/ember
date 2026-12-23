@@ -2,6 +2,23 @@
 
 Newest first.
 
+## 2026-12-22 — Sprint 4.2 built: Claude's tools and chat (0.4.1)
+
+- **Seth:** "key added. Continue."
+- **Built:**
+  - Database update `0014_claude.sql`: chat messages, Claude's notes, every Claude action, suggestion cards and usage, each private to its person. Undo, removing a note and deciding a suggestion are final. Each person has a monthly cap (default $10). Log entries keep who made them (the app or a Claude).
+  - The tool layer (`src/lib/claude/`): the twelve tools from ARCHITECTURE. Logs and the top three go through the same path as the app's taps. Feed events can't be changed. Every call is recorded in `claude_actions`.
+  - The chat (`claude-actions.ts`), with AGENT.md's instructions (a test ties the two), fresh data each message, the last 20 messages and up to six tool rounds. Usage is saved and the cap checked each round.
+  - The edge menu's Claude panel, on the phone and the computer: the chat, receipts with Undo, suggestion cards with Accept and Dismiss, quick replies by time of day, a typing state and this month's spend.
+  - Today's Claude card shows the latest message, with one button that fits it and opens the panel.
+  - Settings shows Claude's spend this month against the cap.
+- **Checks:** 142 unit tests, 91 database checks, type check, lint, build, layout, outbox; screenshots of the panel at 1440 by 780 and on the phone.
+- **Independent review** (`docs/reviews/2026-12-22-sprint-4.2-claude-chat.md`): ready after the listed fixes. All three must-fixes are fixed; see its Outcome.
+- **Deviations:**
+  - The admin's per-person cap control is held back until Seth approves the secret-key use it needs.
+  - The check-in card's earlier-today line hides on short computer windows, so Today still fits at 1280 by 720 in the evening.
+- **Waiting on Seth:** applying database update 0014, then trying the chat. Next: Sprint 4.3 on his "continue".
+
 ## 2026-12-21 — Sprint 4.1: Milestone 4 designs on the canvas
 
 - **Seth:** "Approve. Start." (the Milestone 4 sprint plan)

@@ -421,7 +421,7 @@ export function CheckIn() {
       </div>
       {mine && (noteOpen || mine.note) && <CheckinNote key={`${part}:${mine.note}`} initial={mine.note} onSave={(n) => n !== mine.note && checkin(part, mine.mood, n)} />}
       {earlier.length > 0 && (
-        <div className="text-xs text-sub">
+        <div className="text-xs text-sub min-[1100px]:[@media(max-height:760px)]:hidden">
           {earlier.map((c) => `${PART_LABEL[c.part]}: ${MOODS[c.mood - 1]}`).join(" · ")}
         </div>
       )}

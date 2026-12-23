@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { canLog, dayNumber, reviewDue, RUN_DAYS, stats } from "@/lib/experiments";
+import { ChatBody } from "@/components/claude/chat";
 import { Spark } from "@/components/icons";
 import { SampleTag } from "@/components/today/parts";
 import { SAMPLE } from "@/components/today/sample";
@@ -168,6 +169,7 @@ export function HabitsPanel({ onClose }: { onClose: () => void }) {
 }
 
 export function ClaudePanel({ onClose }: { onClose: () => void }) {
+  const { sample } = useDay();
   return (
     <div className="h-full flex flex-col">
       <div className="px-[18px] pt-4 pb-3 flex items-center gap-2.5 border-b border-line">
@@ -175,41 +177,12 @@ export function ClaudePanel({ onClose }: { onClose: () => void }) {
           <Spark size={18} />
         </span>
         <div className="flex-1">
-          <div className="text-[15px] font-bold flex items-center gap-2">
-            Claude <SampleTag />
-          </div>
-          <div className="text-xs text-sub">Chat arrives in Milestone 4</div>
+          <div className="text-[15px] font-bold flex items-center gap-2">Claude {sample && <SampleTag />}</div>
+          <div className="text-xs text-sub">Sees today, your week and your calendar</div>
         </div>
         <CloseButton onClose={onClose} />
       </div>
-      <div className="flex-1 overflow-hidden px-4 py-3.5 flex flex-col justify-end gap-2.5">
-        {SAMPLE.chat.map((m, i) => (
-          <div
-            key={i}
-            className={`max-w-[88%] px-3 py-2.5 text-sm leading-snug ${
-              m.from === "you" ? "self-end rounded-[16px_16px_4px_16px] bg-[#f0562c] text-[#1a0b06]" : "self-start rounded-[16px_16px_16px_4px] bg-bubble"
-            }`}
-          >
-            {m.text}
-          </div>
-        ))}
-      </div>
-      <div className="px-4 pb-2.5 flex flex-wrap gap-1.5">
-        {SAMPLE.quickReplies.map((q) => (
-          <span key={q} className="min-h-8 px-3 inline-flex items-center rounded-full text-xs font-semibold border border-line text-sub">
-            {q}
-          </span>
-        ))}
-      </div>
-      <div className="px-4 pb-4 flex gap-2">
-        <label htmlFor="edge-claude-msg" className="sr-only">
-          Message Claude
-        </label>
-        <input id="edge-claude-msg" disabled placeholder="Ask or log anything…" className="field rounded-full! text-sm! flex-1 min-w-0 opacity-70" />
-        <button type="button" disabled aria-label="Send" className="w-11 h-11 shrink-0 rounded-full bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06] opacity-60 flex items-center justify-center">
-          ↑
-        </button>
-      </div>
+      <ChatBody autoFocus={typeof window !== "undefined" && window.matchMedia("(min-width: 640px) and (pointer: fine)").matches} />
     </div>
   );
 }

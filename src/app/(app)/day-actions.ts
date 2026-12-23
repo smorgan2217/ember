@@ -10,6 +10,7 @@ import type { DayData, DayPart, StreakKey, TimeOfDay } from "@/lib/day-data/type
 import { LATE_ENTRY_DAYS, STREAK_KEYS } from "@/lib/day-data/types";
 import { checkLate, cleanText, isValidTap, type Tap } from "@/lib/day-data/taps";
 import { rescoreDay, saveLateTap } from "@/lib/day-data/late";
+import { CLAUDE_SOURCE, type ClaudeBy } from "@/lib/claude/source-token";
 
 /**
  * Logging on Today. Every action works on the signed-in person's own rows (row rules enforce it)
@@ -372,7 +373,9 @@ const isDuplicate = (e: unknown) => (e as { code?: string } | null)?.code === "2
  * A tap from a day that has ended still counts toward that day if it arrives within 48 hours
  * (see lib/day-data/late.ts); moving or carrying top-three items late is not saved.
  */
-export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; later?: boolean }> {
+export async function sendTap(tap: Tap, by?: ClaudeBy): Promise<Result & { stale?: boolean; later?: boolean }> {
+  // Who made the entry: the app, unless server code for one of the Claudes says so (see source-token).
+  const source = by && by.token === CLAUDE_SOURCE && ["claude_dashboard", "claude_app", "duet"].includes(by.source) ? by.source : "app";
   if (!isValidTap(tap)) {
     // An unknown or damaged tap (say, from an older version of Ember): let it go rather than retry.
     const r = await withDay(async () => {});
@@ -403,7 +406,7 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
         if (!found.data) return "Set a water goal first.";
         const habitId = found.data.id;
         if (tap.delta === 1) {
-          const { error } = await sb.from("log_entries").insert({ habit_id: habitId, day, client_id: tap.id });
+          const { error } = await sb.from("log_entries").insert({ habit_id: habitId, day, client_id: tap.id, source });
           if (error && !isDuplicate(error)) throw error;
           return;
         }
@@ -475,7 +478,7 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
         if (lookup) throw lookup;
         if (!habit || habit.kind !== "count") return "That habit wasn't found.";
         if (tap.delta === 1) {
-          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id });
+          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id, source });
           if (error && !isDuplicate(error)) throw error;
           return;
         }
@@ -504,7 +507,7 @@ export async function sendTap(tap: Tap): Promise<Result & { stale?: boolean; lat
         if (listErr) throw listErr;
         if (tap.done) {
           if (active?.length) return;
-          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id });
+          const { error } = await sb.from("log_entries").insert({ habit_id: habit.id, day, client_id: tap.id, source });
           if (error && !isDuplicate(error)) throw error;
         } else if (active?.length) {
           const { error } = await sb

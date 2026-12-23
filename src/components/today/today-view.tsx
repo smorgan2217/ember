@@ -1,7 +1,6 @@
 "use client";
 
 import { Card, CardHead, Ring } from "./parts";
-import { SAMPLE } from "./sample";
 import { useDay } from "./day-state";
 import { CheckIn, Gratitude, Streaks, Supplements, ThisWeek, TopThree, Water } from "./live-cards";
 import { AgendaProvider, KidsNote, NextUpCard, PlanCard } from "./agenda";
@@ -11,7 +10,7 @@ import { ConnectionCard } from "./connection-card";
 import { ReviewCard, useDenverHour } from "@/components/reviews/review-card";
 import { showOnToday } from "@/lib/reviews";
 import type { Agenda } from "@/lib/calendar/types";
-import { OPEN_CLAUDE_EVENT } from "@/components/edge-menu/events";
+import { openClaude, useClaudeCard } from "@/components/claude/chat";
 import { headerDate } from "@/lib/day";
 
 type Props = {
@@ -72,7 +71,7 @@ export function TodayView({ agenda, ...props }: Props & { agenda?: Agenda }) {
       <div className="sm:hidden flex flex-col gap-3">
         <Hero {...p} pct={pct} hint={hint} compact />
         {review && <ReviewCard compact />}
-        <ClaudeNote />
+        <ClaudeNote reply />
         <TopThree />
         <NextUpCard />
         <Water />
@@ -117,18 +116,19 @@ function Hero({ weekday, month, day, daysToNewYear, nextYear, greeting, pct, hin
 }
 
 function ClaudeNote({ reply }: { reply?: boolean }) {
+  const c = useClaudeCard();
   return (
     <Card tone="accent" label="Claude" className="relative overflow-hidden">
-      <CardHead title="Claude" color="text-accent" />
-      <p className="text-sm leading-relaxed">{SAMPLE.chat[SAMPLE.chat.length - 1].text}</p>
+      <CardHead title="Claude" color="text-accent" sample={c.sample} />
+      <p className="text-sm leading-snug line-clamp-3">{c.note ?? c.text}</p>
       {reply && (
         <div className="flex gap-2 mt-auto">
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new Event(OPEN_CLAUDE_EVENT))}
+            onClick={openClaude}
             className="min-h-9 px-3.5 rounded-[10px] text-[13px] font-bold bg-[linear-gradient(135deg,#ff8a4d,#e8502a)] text-[#1a0b06]"
           >
-            Reply
+            {c.action.label}
           </button>
         </div>
       )}

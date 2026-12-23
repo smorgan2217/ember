@@ -185,3 +185,12 @@ Before checking: apply `supabase/migrations/0002_mfa.sql` and update the Magic L
 - [ ] This week and the Week grid show a Workout row with dots on workout days only
 - [ ] Week > add a goal "Work out 3 times": Ember picks Workout
 
+### Claude's chat (Sprint 4.2)
+
+- [ ] Open Claude from the edge menu (phone and computer): the chat opens, with quick replies and this month's spend
+- [ ] Send "I had 2 glasses of water": the count goes up by 2 once, and a receipt with Undo shows. Tap Undo: the count goes back, and the receipt says undone
+- [ ] Ask Claude to suggest a new workout idea: a card shows, and nothing changes until you tap Accept (the idea shows under Workout ideas) or Dismiss
+- [ ] Ask Claude to move a school (feed) event: it says it can't
+- [ ] Today's Claude card shows the latest reply, and its button opens the panel
+- [ ] Settings > Claude shows the spend this month against the cap
+

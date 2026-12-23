@@ -2,6 +2,17 @@
 
 Newest first. Seth's calls are recorded close to how he said them.
 
+## 2026-12-22 — Sprint 4.2 choices (Claude's tools and chat)
+
+- **The model** is a current Sonnet (`claude-sonnet-5-5`), changeable with `EMBER_CLAUDE_MODEL` in Vercel. Spend is counted at Sonnet prices ($3 in, $15 out per million tokens).
+- **The cap** counts each calendar month in Mountain Time. Usage is saved after every round with Claude, and the cap is checked before the next round. Each person's default cap is $10.
+- **Today's Claude card** shows Claude's latest message and one button: See suggestion, Reply, Review (when there's something to undo), or Open chat. It only opens the panel, and sends nothing.
+- **Claude's taps** carry IDs worked out from the action, so a retry or a second Undo press changes nothing twice. A log that fails partway is taken back.
+- **Who made an entry** is saved as Claude only by server code (a symbol the browser can't send). Log entries may now name "claude_dashboard", "claude_app" or "duet" (database check 29 updated).
+- **Gratitude added by Claude has no Undo** from the receipt (it can be removed on the card), and a check-in has Undo only when it replaced an earlier one.
+- **Held back:** the admin setting each person's cap (SPEC, Invites) needs the secret key, which ARCHITECTURE doesn't list for it. That waits for Seth's approval.
+- **Short windows:** on a computer window under 760 px tall, the check-in card's "earlier today" line is hidden, so Today fits without scrolling.
+
 ## 2026-12-22 — Sprint 4.1 picks (Milestone 4 designs)
 
 - **Claude, phone and computer:** as built today. Seth: "a small card that has an action button, depending on what's displayed (last message), that pops out the interface for chat from the side bar menu. And the full chat experience lives in the side bar menu, in both mobile and desktop." So Chat, Memory and Activity live in the edge menu's Claude panel; Today keeps the small Claude card.

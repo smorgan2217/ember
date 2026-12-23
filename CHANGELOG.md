@@ -2,6 +2,13 @@
 
 Newest first. Versions read 0.milestone.push.
 
+## 0.4.1 — 2026-12-22
+
+- Claude: chat in the edge menu's Claude panel, on the phone and the computer. Ask it to log water, supplements, habits, workouts, ratings, moods, meals, gratitude or reach-outs, set your top three, or add or move your own calendar events. Each action shows a receipt you can undo today. Its suggestions (a workout idea, a goal, someone to stay in touch with) change nothing until you tap Accept.
+- Today's Claude card shows Claude's latest message, with a button that opens the chat.
+- Settings shows Claude's spend this month against your cap.
+- Needs database update 0014.
+
 ## 0.3.8 — 2026-12-21
 
 - Workouts count: set how many workouts a week in Settings. A rated experiment session, or "Log a workout" on the Workout card, counts for the day. See this week's count, weeks in a row that hit the target, and a Workout row on This week, the Week grid and the 2027 screen. Goals can be tied to workouts.

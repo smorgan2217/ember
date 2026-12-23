@@ -191,7 +191,7 @@ begin
   perform set_config('request.jwt.claim.aal', 'aal1', false);
   insert into public.habits (card, kind, name, time_of_day, active_from) values ('supplements', 'yesno', 'Vitamin D', 'morning', '2020-01-01') returning id into s1;
   insert into public.habit_targets (habit_id, target, effective_from) values (w, 10, public.app_today());
-  insert into public.log_entries (habit_id, day, source, logged_at) values (w, public.app_today(), 'claude_app', '2001-01-01'), (w, public.app_today(), 'app', now()), (s1, public.app_today(), 'app', now());
+  insert into public.log_entries (habit_id, day, source, logged_at) values (w, public.app_today(), 'forged', '2001-01-01'), (w, public.app_today(), 'app', now()), (s1, public.app_today(), 'app', now());
   update public.log_entries set undone_at = now()
     where id = (select id from public.log_entries where habit_id = w and day = public.app_today() limit 1);
   insert into public.daily_items (day, position, text) values (public.app_today(), 1, 'Plan the week');
@@ -227,7 +227,7 @@ begin
   select count(*) into n from public.habits where id = s1 and active_from = public.app_today();
   if n <> 1 then raise exception 'FAIL 28: a new habit should start today'; end if;
 
-  -- 29. Who and when are set by the database, not the caller.
+  -- 29. Who and when are set by the database, not the caller (since 0014 only the app or one of the Claudes may be named).
   select string_agg(distinct source, ',') into src from public.log_entries where day = public.app_today();
   if src <> 'app' then raise exception 'FAIL 29: source could be chosen by the caller (%)', src; end if;
   select count(*) into n from public.log_entries where day = public.app_today() and logged_at < now() - interval '1 minute';
@@ -1600,4 +1600,149 @@ begin
   if n <> 1 then raise exception 'FAIL 87b: the workout day result wasn''t saved'; end if;
 end $$;
 
-select 'All 87 database checks passed' as result;
+-- 88. Claude (0014): each person sees only their own chat, notes, actions, suggestions and usage.
+set role authenticated;
+do $$
+declare n int; a uuid; m uuid; pr uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  insert into public.claude_messages (role, content) values ('user', 'hello');
+  insert into public.claude_memory (note, added_by) values ('Lifts on Tuesdays', 'claude_dashboard') returning id into m;
+  insert into public.claude_actions (source, tool, input, result, ok, summary, undo)
+    values ('claude_dashboard', 'log_habit', '{}', '{}', true, 'Logged water', '[{"kind":"water","delta":-1}]') returning id into a;
+  insert into public.claude_proposals (kind, payload, status) values ('goal', '{"title":"Read"}', 'accepted') returning id into pr;
+  insert into public.claude_usage (model, input_tokens, output_tokens, cost_cents) values ('m', 10, 5, 0.01);
+  perform set_config('test.c_action', a::text, false);
+  perform set_config('test.c_note', m::text, false);
+  perform set_config('test.c_prop', pr::text, false);
+  select count(*) into n from public.claude_proposals where id = pr and status = 'open' and decided_at is null;
+  if n <> 1 then raise exception 'FAIL 88: a suggestion was added already decided'; end if;
+
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  select (select count(*) from public.claude_messages) + (select count(*) from public.claude_memory) + (select count(*) from public.claude_actions)
+       + (select count(*) from public.claude_proposals) + (select count(*) from public.claude_usage) into n;
+  if n <> 0 then raise exception 'FAIL 88b: saw someone else''s Claude rows'; end if;
+  update public.claude_memory set removed_at = now() where id = m;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL 88c: removed someone else''s note'; end if;
+  begin
+    insert into public.claude_messages (user_id, role, content) values (current_setting('test.admin_id')::uuid, 'assistant', 'forged');
+    raise exception 'FAIL 88d: wrote into someone else''s chat';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 89. Undo, removal and a decision are final; usage and messages can't be changed or deleted.
+set role authenticated;
+do $$
+declare n int; a uuid := current_setting('test.c_action')::uuid; m uuid := current_setting('test.c_note')::uuid; pr uuid := current_setting('test.c_prop')::uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  update public.claude_actions set undone_at = '2000-01-01' where id = a;
+  select count(*) into n from public.claude_actions where id = a and undone_at > now() - interval '1 minute';
+  if n <> 1 then raise exception 'FAIL 89: the undo time wasn''t set by the database'; end if;
+  begin
+    update public.claude_actions set undone_at = null where id = a;
+    raise exception 'FAIL 89b: took an undo back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.claude_actions set summary = 'changed' where id = a;
+    raise exception 'FAIL 89c: changed an action''s summary';
+  exception when insufficient_privilege then null;
+  end;
+  update public.claude_memory set removed_at = now() where id = m;
+  begin
+    update public.claude_memory set removed_at = null where id = m;
+    raise exception 'FAIL 89d: a removed note came back';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  update public.claude_proposals set status = 'dismissed' where id = pr;
+  begin
+    update public.claude_proposals set status = 'accepted' where id = pr;
+    raise exception 'FAIL 89e: a suggestion was decided twice';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.claude_usage set cost_cents = 0;
+    raise exception 'FAIL 89f: changed usage';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.claude_usage;
+    raise exception 'FAIL 89g: deleted usage';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.claude_usage (model, input_tokens, output_tokens, cost_cents) values ('m', 0, 0, -5);
+    raise exception 'FAIL 89h: negative usage lowered the spend';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.claude_messages set content = 'x';
+    raise exception 'FAIL 89i: changed a message';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- 90. An undo is only for today's actions that have one.
+insert into public.claude_actions (user_id, source, tool, input, result, ok, summary, undo, day)
+  values (current_setting('test.admin_id')::uuid, 'claude_dashboard', 'log_habit', '{}', '{}', true, 'Yesterday', '[]', public.app_today() - 1),
+         (current_setting('test.admin_id')::uuid, 'claude_dashboard', 'log_habit', '{}', '{}', true, 'No undo', null, public.app_today());
+set role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.claude_actions set undone_at = now() where summary = 'Yesterday';
+    raise exception 'FAIL 90: undid yesterday''s action';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    update public.claude_actions set undone_at = now() where summary = 'No undo';
+    raise exception 'FAIL 90b: undid an action with no undo';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 91. The cap is the admin's to set; entries keep who made them; nothing before the authenticator step.
+set role authenticated;
+do $$
+declare n int; w uuid;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.admin_id'), false);
+  perform set_config('request.jwt.claim.aal', 'aal2', false);
+  begin
+    update public.profiles set claude_cap_cents = 100000 where user_id = current_setting('test.admin_id')::uuid;
+    raise exception 'FAIL 91: raised own Claude cap';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub', current_setting('test.third_id'), false);
+  select id into w from public.habits where card = 'workout' limit 1;
+  insert into public.log_entries (habit_id, day, source) values (w, public.app_today(), 'claude_dashboard');
+  insert into public.log_entries (habit_id, day, source) values (w, public.app_today(), 'made_up');
+  select count(*) into n from public.log_entries where habit_id = w and day = public.app_today() and source = 'claude_dashboard';
+  if n <> 1 then raise exception 'FAIL 91b: Claude''s entry lost its source'; end if;
+  select count(*) into n from public.log_entries where habit_id = w and day = public.app_today() and source = 'made_up';
+  if n <> 0 then raise exception 'FAIL 91c: kept a made-up source'; end if;
+  perform set_config('request.jwt.claim.aal', 'aal1', false);
+  begin
+    insert into public.claude_messages (role, content) values ('user', 'before the step');
+    raise exception 'FAIL 91d: wrote to the chat before the authenticator step';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+select 'All 91 database checks passed' as result;
