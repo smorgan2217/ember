@@ -17,7 +17,8 @@ Newest first.
 - **Deviations:**
   - The admin's per-person cap control is held back until Seth approves the secret-key use it needs.
   - The check-in card's earlier-today line hides on short computer windows, so Today still fits at 1280 by 720 in the evening.
-- **Waiting on Seth:** applying database update 0014, then trying the chat. Next: Sprint 4.3 on his "continue".
+- **Database update 0014** applied by Seth on December 22, 2026 ("Migration done.").
+- **Waiting on Seth:** trying the chat, and whether to approve the secret-key use for the admin's cap control. Next: Sprint 4.3 on his "continue".
 
 ## 2026-12-21 — Sprint 4.1: Milestone 4 designs on the canvas
 
